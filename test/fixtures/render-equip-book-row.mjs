@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
 import { buildSync } from 'esbuild'
 
 const source = fs.readFileSync(new URL('../../src/renderer/modules/ji.ts', import.meta.url), 'utf8')
@@ -13,7 +14,10 @@ assert.ok(start >= 0 && end > start, '缺少 equipBookRowHtml')
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kuma-equip-book-row-'))
 const entry = path.join(dir, 'row.ts')
 const outfile = path.join(dir, 'row.cjs')
+// 框的档由 shared/holo-card 定（引真的，不打桩）；路径里有中文，用 fileURLToPath 转，别拿 URL 的 pathname（会被编码）
+const HOLO = fileURLToPath(new URL('../../src/shared/holo-card.ts', import.meta.url)).replace(/\\/g, '/')
 fs.writeFileSync(entry, `
+import { holoTierOfEquip } from '${HOLO}'
 let instances = new Map<number, [string, any][]>()
 let once = new Set<number>()
 let equippedIds = new Set<number>()

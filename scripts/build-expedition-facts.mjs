@@ -96,8 +96,9 @@ if (!wiki['44'].composition.includes('空母(水母,护卫空母可)')
 compositionCorrections.push({
   id: '44', field: 'compositionBranches',
   // 坑位按整队计数，舰种重叠会让同一艘水母被数两次，因此按 ElectronicObserver 的或条件拆成两支。
-  // 显式列出轻空母/空母，避免括号替代条件被丢弃；普通轻空母也收，解析得到 [7, 11, 18] 且 cve=false。
-  value: parseCompositionBranches('水母*2、轻巡*1、驱逐/海防*2、其他*1 或轻空母/空母*1、水母*1、轻巡*1、驱逐/海防*2、其他*1')
+  // 显式列出轻空母/正规空母，避免括号替代条件被丢弃；普通轻空母也收，解析得到 [7, 11, 18] 且 cve=false。
+  // 不写单个「空母」：它是总称、连水母一起收（2026-11-30 起），这一格再收水母就把同一艘水母数两次。
+  value: parseCompositionBranches('水母*2、轻巡*1、驱逐/海防*2、其他*1 或轻空母/正规空母*1、水母*1、轻巡*1、驱逐/海防*2、其他*1')
     .map((branch, index) => ({ ...branch, label: ['水母2', '空母系＋水母'][index] })),
   basis: 'maintainer', date: '2026-09-25',
   evidence: '维护者裁决 2026-09-25：wikiwiki「遠征」44 写空母(水母,護母可)1隻、水母1隻、軽1隻、(駆+海防)2隻、他1隻必要(要検証)，另列水母×2,軽×1,駆×3；kcwiki 同文，空母数量写作 *1-2 并标待验证；ElectronicObserver（andanteyk 原版与 ElectronicObserverEN 分支现行代码相同）要求水母≥2 或水母≥1 且空母系(水母除く)≥1，另需轻巡≥1、（驱逐+海防）≥2、6 艘。三方一致：空母一格收正规空母、装甲空母、轻空母（含护卫空母）或第二艘水母，另需水母1、轻巡1、驱逐/海防2、其他1',

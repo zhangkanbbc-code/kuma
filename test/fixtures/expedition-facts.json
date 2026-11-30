@@ -856,7 +856,9 @@
             "cve": false,
             "homogeneous": false,
             "types": [
+              7,
               11,
+              16,
               18
             ]
           },
@@ -1063,7 +1065,9 @@
             "cve": false,
             "homogeneous": false,
             "types": [
+              7,
               11,
+              16,
               18
             ]
           },
@@ -1588,7 +1592,9 @@
             "cve": false,
             "homogeneous": false,
             "types": [
+              7,
               11,
+              16,
               18
             ]
           },
@@ -2055,7 +2061,9 @@
             "cve": false,
             "homogeneous": false,
             "types": [
+              7,
               11,
+              16,
               18
             ]
           },
@@ -2748,7 +2756,9 @@
             "cve": false,
             "homogeneous": false,
             "types": [
+              7,
               11,
+              16,
               18
             ]
           },
@@ -5516,7 +5526,9 @@
             "cve": false,
             "homogeneous": false,
             "types": [
+              7,
               11,
+              16,
               18
             ]
           },
@@ -5721,7 +5733,9 @@
             "cve": false,
             "homogeneous": false,
             "types": [
+              7,
               11,
+              16,
               18
             ]
           },
@@ -6242,7 +6256,9 @@
             "cve": false,
             "homogeneous": false,
             "types": [
+              7,
               11,
+              16,
               18
             ]
           },
@@ -6703,7 +6719,9 @@
             "cve": false,
             "homogeneous": false,
             "types": [
+              7,
               11,
+              16,
               18
             ]
           },
@@ -7729,7 +7747,9 @@
             "cve": false,
             "homogeneous": false,
             "types": [
+              7,
               11,
+              16,
               18
             ]
           },
@@ -11052,7 +11072,9 @@
             "cve": false,
             "homogeneous": false,
             "types": [
+              7,
               11,
+              16,
               18
             ]
           },

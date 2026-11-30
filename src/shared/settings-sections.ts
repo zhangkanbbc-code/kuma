@@ -24,6 +24,7 @@ export type SettingsSectionId = 'ui' | 'archive' | 'network' | 'lode' | 'health'
 export type SettingsCardId =
   | 'fairy-salvo'
   | 'hit-shake'
+  | 'enhanced-fx'
   | 'zoom'
   | 'theme'
   | 'fleet-tone'
@@ -76,12 +77,14 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     // 字幕字号排第三同理，而且更紧：它显示的实际值就是「基准 × 上面那张卡的倍率」，
     // 隔开摆的话，改完倍率要翻页才看得见字幕跟着变成了多少
     // 维护者裁决 2026-11-25：编队状态着色只控制颜色，排在字幕字号之后，让尺寸相关设置保持相连。
+    // 增强视觉效果（2026-11-29）紧跟编队状态着色：两张都只管「看起来什么样」
     cards: [
       'zoom',
       'theme',
       'game-scale',
       'caption-size',
       'fleet-tone',
+      'enhanced-fx',
       'ui-hints',
       'tray',
       'hotkeys',

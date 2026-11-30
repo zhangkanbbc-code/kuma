@@ -62,6 +62,7 @@ export const crossWindowRuntime = () => {
       if (id === 'electron') return { ipcRenderer, webFrame: { setZoomFactor() {} } }
       if (id === '@electron/remote') return { require: () => config }
       if (id === './crash-guard') return { safeEach: (_tag, list, run) => list.forEach(run) }
+      if (id === './anim-phase') return evaluate('renderer/anim-phase', shared)
       if (id === './perf-guard') return {
         captureListenerSite: () => '', timedEach: (_tag, list, _site, run) => list.forEach(run),
         timedRun: (_tag, run) => run(),

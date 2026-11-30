@@ -51,6 +51,8 @@ const DEFAULTS: Record<string, unknown> = {
     sunkEffects: true,
     fleetStateTone: false,
     hitShake: false,
+    // 增强视觉效果（默认关）：目前是图鉴目录卡的玻璃框、稀有度金框 / 彩虹框与全息卡；关着时界面零变化
+    enhancedFx: false,
     // 启动时先来一屏「欢迎返港」等舰C加载，随后顺次点亮各面板、最后亮起游戏画面
     //（默认关）。
     // 默认值取自 shared/launch-glow：钥的开关与镇壳的读取都引同一份，别在这里写字面量。
@@ -146,6 +148,7 @@ class KumaConfig extends EventEmitter {
     if (
       configPath === 'kuma.fleetStateTone' ||
       configPath === 'kuma.hitShake' ||
+      configPath === 'kuma.enhancedFx' ||
       (configPath.startsWith('ui.') && SHARED_UI_PREFERENCES.has(uiKey))
     ) {
       const key = configPath.startsWith('ui.') ? uiKey : configPath

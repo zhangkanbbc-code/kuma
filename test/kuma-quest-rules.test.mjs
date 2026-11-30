@@ -400,3 +400,39 @@ test('演习族十条：门落地之后一条 ≈ 都不剩', () => {
     assert.ok(rule.fleetGoal?.groups.length, `${rule.code} 没有编成门`)
   }
 })
+
+// 维护者裁决 2026-11-30：手写规则里点名的「改二」写于改二偵 / 改二補 实装之前，新形态一并算。
+// 对账用的 s2.json 早于改二偵实装（有改二補、没有 750～752），正好两头都验：
+// 主数据里没有的形态跳过、规则照样成立；有的就收进门里
+const withForms = (forms) => {
+  const ships = masterRaw.api_mst_ship ?? []
+  const extra = forms
+    .filter(([name]) => !ships.some((s) => s.api_name === name))
+    .map(([name, base, id]) => ({ ...ships.find((s) => s.api_name === base), api_id: id, api_name: name, api_aftershipid: '0' }))
+  return { ...masterRaw, api_mst_ship: [...ships, ...extra] }
+}
+
+test('工厂任务 F101 / F111 / F121 / F138：改二偵、改二補一并算；主数据里还没有的形态跳过，规则不弃用', () => {
+  // s2.json 没有由良改二偵 / 川内改二偵：规则数不变，秘书舰只认点名的改二
+  assert.equal(shipByName.has('由良改二偵'), false, '对账资料若已有改二偵，这一段要换个没实装的形态来验')
+  assert.deepEqual(byId.get(1106).stateGoal.secretary.ships, [shipByName.get('由良改二').api_id])
+  assert.deepEqual(byId.get(1117).stateGoal.secretary.ships, ['川内改二', '由良改二'].map((n) => shipByName.get(n).api_id))
+  // s2.json 已有改二補：直接收进来
+  assert.ok(byId.get(1133).stateGoal.secretary.ships.includes(shipByName.get('朝霜改二補').api_id), 'F121 秘书舰认朝霜改二補')
+  const escort = byId.get(1160).fleetGoal.groups.find((g) => g.label === '三十二驱改二/风云改二')
+  assert.ok(escort.ships.includes(shipByName.get('涼波改二補').api_id), 'F138 随伴认涼波改二補')
+  assert.equal(escort.amount, 3, '只是多认一艘，凑数照旧 3')
+
+  // 补上改二偵之后：秘书舰门收进来
+  const master = withForms([['由良改二偵', '由良改二', 750], ['川内改二偵', '川内改二', 751]])
+  const fresh = new Map(buildKumaQuestRules(buildKcwikiRuleContext(master), master, fcd).map((rule) => [rule.questId, rule]))
+  assert.equal(fresh.size, byId.size)
+  assert.deepEqual(fresh.get(1106).stateGoal.secretary.ships, [shipByName.get('由良改二').api_id, 750])
+  assert.deepEqual(
+    fresh.get(1117).stateGoal.secretary.ships,
+    [shipByName.get('川内改二').api_id, shipByName.get('由良改二').api_id, 751, 750],
+  )
+  // 标签不变（玩家看到的还是点名的那几艘）
+  assert.equal(fresh.get(1106).stateGoal.secretary.label, '由良改二')
+  assert.equal(fresh.get(1117).stateGoal.secretary.label, '川内改二/由良改二')
+})

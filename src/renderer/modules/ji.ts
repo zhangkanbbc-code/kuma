@@ -249,8 +249,9 @@ import {
 } from '../../shared/bgm-usage'
 import type { KcsBgmKind } from '../../shared/kcs-bgm'
 import { eventLifecycleOf } from '../../shared/event-lifecycle'
-import { applyScrollProfile, captureScrollProfile, combinedEscortState, commitPaneHtml, deferPassive, esc, exitWithMotion, fmtDate, fmtDateTime, fmtMonthDay, fmtTime, forgetCommittedHtml, jstDayOfWeek, lodeCredit, lodeCreditMark, lodeCreditShort, masterShipName, mg, nextJstTime, onFilterInput, onMgChange, ownedHangarExpansionOf, queryLode, queryMasterRaw, queryShipMemorial, trackMountCleanup, uiGet, uiSet, withViewStateKept } from '../kernel'
+import { applyScrollProfile, captureScrollProfile, combinedEscortState, commitPaneHtml, deferPassive, enhancedFxEnabled, esc, exitWithMotion, fmtDate, fmtDateTime, fmtMonthDay, fmtTime, forgetCommittedHtml, jstDayOfWeek, lodeCredit, lodeCreditMark, lodeCreditShort, masterShipName, mg, nextJstTime, onFilterInput, onMgChange, ownedHangarExpansionOf, queryLode, queryMasterRaw, queryShipMemorial, trackMountCleanup, uiGet, uiSet, withViewStateKept } from '../kernel'
 import { fmtJstDate } from '../../shared/jst-day'
+import { holoTierOfEquip, holoTierOfShip, holoTiltOf } from '../../shared/holo-card'
 import type { ScrollProfile } from '../kernel'
 import { createNavHistory } from '../nav-history'
 import { searchFold } from '../search-fold'
@@ -2023,8 +2024,10 @@ const shipCatalogRowHtml = (root: any): string => {
     yomi ? esc(yomi) : '',
     has ? '' : '未持有',
   ].filter(Boolean).join(' · ')
-  return `<div class="row${has ? '' : ' ghost'}${on ? ' on' : ''}" data-root="${root.api_id}"${canDeferCatalogRow(subline, favorite) ? ' data-catalog-lazy' : ''} style="--rc:${color}">
-    <div class="face shipface">${shipThumbHtml(root.api_id, entityNamePlain('ship', root.api_id, root.api_name), { className: 'catalog', placeholder: has ? entityNamePlain('ship', root.api_id, root.api_name).charAt(0) : '?' })}</div>
+  // 持有的写上框的档（增强视觉效果按它挑金框、彩虹框；样式都在 :root[data-enhanced-fx] 下，关着时没有规则认它）
+  const holo = has ? ` data-holo="${holoTierOfShip(root.api_backs ?? 0)}"` : ''
+  return `<div class="row${has ? '' : ' ghost'}${on ? ' on' : ''}" data-root="${root.api_id}"${holo}${canDeferCatalogRow(subline, favorite) ? ' data-catalog-lazy' : ''} style="--rc:${color}">
+    <div class="face shipface">${shipThumbHtml(root.api_id, entityNamePlain('ship', root.api_id, root.api_name), { className: 'catalog', placeholder: has ? entityNamePlain('ship', root.api_id, root.api_name).charAt(0) : '?' })}${has ? '<i class="holo-glint" hidden></i>' : ''}</div>
     <div class="nm"><b>${entityNameHtml('ship', root.api_id, root.api_name, { compact: true })}</b>${favorite ? '<i class="fav-mini" title="已收藏">★</i>' : ''}<span>${subline}</span></div>
   </div>`
 }
@@ -6410,8 +6413,8 @@ const equipBookRowHtml = (e: any): string => {
   const on = e.api_id === equipState.selected && equipState.open
   const equippedIds = equippedInstIds()
   const equipped = instances.filter(([id]) => equippedIds.has(+id)).length
-  return `<div class="row${count ? '' : once ? ' ghost once' : ' ghost'}${on ? ' on' : ''}" data-equip="${e.api_id}" style="--rc:${count ? 'var(--rarity-2)' : once ? 'var(--ghost-once-soft)' : 'var(--disabled-soft)'}">
-    <div class="face eqface">${equipTypeIconHtml(Array.isArray(e.api_type) ? e.api_type[3] : 0, { className: 'lg', title: entityNamePlain('equip', e.api_id, e.api_name) })}</div>
+  return `<div class="row${count ? '' : once ? ' ghost once' : ' ghost'}${on ? ' on' : ''}" data-equip="${e.api_id}"${count ? ` data-holo="${holoTierOfEquip(e.api_rare ?? 0)}"` : ''} style="--rc:${count ? 'var(--rarity-2)' : once ? 'var(--ghost-once-soft)' : 'var(--disabled-soft)'}">
+    <div class="face eqface">${equipTypeIconHtml(Array.isArray(e.api_type) ? e.api_type[3] : 0, { className: 'lg', title: entityNamePlain('equip', e.api_id, e.api_name) })}${count ? '<i class="holo-glint" hidden></i>' : ''}</div>
     <div class="nm"><b>${entityNameHtml('equip', e.api_id, e.api_name, { compact: true })}</b><span>${'★'.repeat(Math.min(e.api_rare ?? 0, 5))}${count ? ` · 持有 ×${count}${equipped ? ` · 装备中 ${equipped}` : ''}` : once ? ' · 曾持有' : ' · 未持有'}</span></div>
   </div>`
 }
@@ -7385,8 +7388,8 @@ const abyssEquipCatalogHtml = () => {
         .sort((a, b) => a.api_id - b.api_id)
         .map((e) => {
           const on = e.api_id === abyssState.selected && abyssState.open
-          return `<div class="row${on ? ' on' : ''}" data-abequip="${e.api_id}" style="--rc:var(--tint-abyss-line)">
-            <div class="face eqface">${equipTypeIconHtml(Array.isArray(e.api_type) ? e.api_type[3] : 0, { className: 'lg abyss', title: entityNamePlain('abyssEquip', e.api_id, e.api_name) })}</div>
+          return `<div class="row${on ? ' on' : ''}" data-abequip="${e.api_id}" data-holo="glass" style="--rc:var(--tint-abyss-line)">
+            <div class="face eqface">${equipTypeIconHtml(Array.isArray(e.api_type) ? e.api_type[3] : 0, { className: 'lg abyss', title: entityNamePlain('abyssEquip', e.api_id, e.api_name) })}<i class="holo-glint" hidden></i></div>
             <div class="nm"><b style="color:var(--abyss-soft)">${entityNameHtml('abyssEquip', e.api_id, e.api_name, { compact: true })}</b><span>ID ${e.api_id}</span></div>
           </div>`
         })
@@ -7698,8 +7701,8 @@ const abyssShipGroupsHtml = (list: any[]): string => {
             group.length > 1
               ? ` · <span class="tier" title="${esc(`${group.length} 个编号：${group.map((f) => f.api_id).join(' / ')} · 同形态的不同难度档`)}">${group.length} 档</span>`
               : ''
-          return `<div class="row${on ? ' on' : ''}" data-abyss="${s.api_id}" style="--rc:var(--tint-abyss-line)">
-            <div class="face shipface">${shipThumbHtml(s.api_id, entityNamePlain('abyssShip', s.api_id, s.api_name), { className: 'catalog', abyss: true })}</div>
+          return `<div class="row${on ? ' on' : ''}" data-abyss="${s.api_id}" data-holo="glass" style="--rc:var(--tint-abyss-line)">
+            <div class="face shipface">${shipThumbHtml(s.api_id, entityNamePlain('abyssShip', s.api_id, s.api_name), { className: 'catalog', abyss: true })}<i class="holo-glint" hidden></i></div>
             <div class="nm"><b style="color:var(--abyss-soft)">${entityNameHtml('abyssShip', s.api_id, s.api_name, { compact: true })}${s.api_yomi && s.api_yomi !== '-' && s.api_yomi !== s.api_name ? ` ${esc(s.api_yomi)}` : ''}</b><span>ID ${s.api_id}${tiers}</span></div>
           </div>`
         })
@@ -9596,8 +9599,8 @@ const mapCatalogHtml = () => {
             : period
               ? `${period.ended ? '已结束' : '进行中'} · ${period.text}`
               : `Lv ${info.api_level ?? '—'}`
-          return `<div class="row${unlocked ? '' : ' ghost'}${on ? ' on' : ''}" data-map="${info.api_id}" style="--rc:var(--tint-teal-done-line)">
-            <div class="face mapface" title="${code}">${mini ?? ''}${mapThumbOverlayHtml(info)}</div>
+          return `<div class="row${unlocked ? '' : ' ghost'}${on ? ' on' : ''}" data-map="${info.api_id}"${unlocked ? ' data-holo="glass"' : ''} style="--rc:var(--tint-teal-done-line)">
+            <div class="face mapface" title="${code}">${mini ?? ''}${mapThumbOverlayHtml(info)}${unlocked ? '<i class="holo-glint" hidden></i>' : ''}</div>
             <div class="nm"><b>${entityNameHtml('map', info.api_id, info.api_name, { compact: true })}</b>
               <span class="${period ? `map-event-date ${period.ended ? 'ended' : 'live'}` : ''}"${period ? ` title="${esc(period.basis)}"` : ''}>${esc(periodLine)}</span></div>
           </div>`
@@ -11332,8 +11335,8 @@ const itemCatalogHtml = () => {
       const count = stock.count
       const on = u.api_id === itemState.selected && itemState.open
       const uses = remodelNeeds.get(u.api_id)?.length ?? 0
-      return `<div class="row${count ? '' : ' ghost'}${on ? ' on' : ''}" data-item="${u.api_id}" style="--rc:${count ? 'var(--tint-item-owned-line)' : 'var(--disabled-soft)'}">
-        <div class="face" style="color:var(--item-soft)">${useItemIconHtml(u.api_id, entityNamePlain('item', u.api_id, u.api_name), { className: 'catalog' })}</div>
+      return `<div class="row${count ? '' : ' ghost'}${on ? ' on' : ''}" data-item="${u.api_id}"${count ? ' data-holo="glass"' : ''} style="--rc:${count ? 'var(--tint-item-owned-line)' : 'var(--disabled-soft)'}">
+        <div class="face" style="color:var(--item-soft)">${useItemIconHtml(u.api_id, entityNamePlain('item', u.api_id, u.api_name), { className: 'catalog' })}${count ? '<i class="holo-glint" hidden></i>' : ''}</div>
         <div class="nm"><b>${entityNameHtml('item', u.api_id, u.api_name, { compact: true })}</b><span>${stock.known ? `持有 ×${count}` : '尚未同步持有数量'}${
           uses ? ` · ${uses} 项改造要用` : ''
         }</span></div>
@@ -14521,6 +14524,70 @@ registerEntityRoute('useitem', {
   },
 })
 
+// ---- 增强视觉效果 · 全息卡（维护者 2026-11-29 定：图鉴目录卡片三案里选 B；同日「图鉴的其他几个界面也接入这个」）----
+// 鼠标移到图鉴目录卡（带 data-holo 的行）上，卡跟着指针倾斜、反光点跟着走（shared/holo-card 算，样式在 :root[data-enhanced-fx] 下）。
+// 只改指针下那一张卡的几个变量，一帧最多算一次；开关关着或减少动态效果时一概不动、并把上一张回正。
+// 倾斜中的卡挂 holo-live：跟手时不走过渡、临时升成独立图层，只有移开回正时缓一下
+//（2026-11-29 真实界面实测：过渡每动一下都被重启，每次移动多 2.8ms）
+let holoFace: HTMLElement | null = null
+/** 上一次写到 holoFace 上的那组值：取整后没变就不写 */
+let holoLast = ''
+let holoPending: PointerEvent | null = null
+let holoFrame = 0
+
+const releaseHoloFace = () => {
+  if (!holoFace) return
+  holoFace.classList.remove('holo-live')
+  holoFace.style.removeProperty('--holo-rx')
+  holoFace.style.removeProperty('--holo-ry')
+  holoFace.style.removeProperty('--holo-x')
+  holoFace.style.removeProperty('--holo-gx')
+  holoFace.style.removeProperty('--holo-gy')
+  holoFace = null
+  holoLast = ''
+}
+
+const applyHoloTilt = () => {
+  holoFrame = 0
+  const event = holoPending
+  holoPending = null
+  if (!event) return
+  if (!enhancedFxEnabled() || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    releaseHoloFace()
+    return
+  }
+  const row = (event.target as Element | null)?.closest?.('.row[data-holo]')
+  const face = row?.querySelector<HTMLElement>('.face') ?? null
+  if (face !== holoFace) releaseHoloFace()
+  if (!face) return
+  const tilt = holoTiltOf(event.clientX, event.clientY, face.getBoundingClientRect())
+  const key = `${tilt.rx} ${tilt.ry} ${tilt.x} ${tilt.gx} ${tilt.gy}`
+  if (face === holoFace && key === holoLast) return
+  holoLast = key
+  face.classList.add('holo-live')
+  face.style.setProperty('--holo-rx', tilt.rx)
+  face.style.setProperty('--holo-ry', tilt.ry)
+  face.style.setProperty('--holo-x', tilt.x)
+  face.style.setProperty('--holo-gx', tilt.gx)
+  face.style.setProperty('--holo-gy', tilt.gy)
+  holoFace = face
+}
+
+const wireHoloCards = (el: HTMLElement) => {
+  el.addEventListener(
+    'pointermove',
+    (event) => {
+      holoPending = event
+      if (!holoFrame) holoFrame = requestAnimationFrame(applyHoloTilt)
+    },
+    { passive: true },
+  )
+  el.addEventListener('pointerleave', () => {
+    holoPending = null
+    releaseHoloFace()
+  })
+}
+
 registerModule({
   id: 'ji',
   title: '图鉴',
@@ -14539,6 +14606,7 @@ registerModule({
     rowLayoutObserver.observe(el)
     trackMountCleanup(() => rowLayoutObserver.disconnect())
     wireSectionFolding(el)
+    wireHoloCards(el)
     // 鼠标侧键 = 返回/前进（跟浏览器同一副手感）；只在图鉴面板内生效。
     // 挂在 pane 上一次即可——pane 常驻，render 只重建它的子树。
     el.addEventListener('mouseup', (e) => {

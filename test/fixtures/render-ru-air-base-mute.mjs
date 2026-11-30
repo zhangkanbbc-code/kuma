@@ -80,6 +80,8 @@ const onMourningChange = () => {}
 const onQpChange = () => {}
 const onTick = (cb: any) => __kernel.onTick(cb)
 const deferPassive = () => {}
+const keepAnimationPhases = () => {}
+const FLEET_ONE_SHOT_ANIMATIONS: string[] = []
 const scheduleFleetQuestCheck = () => {}
 const render = () => {}
 const tickTimers = () => {}

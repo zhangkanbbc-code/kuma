@@ -997,6 +997,14 @@ const fleetToneCardHtml = (): string => `
     config.get('kuma.fleetStateTone', false),
   )}`
 
+const enhancedFxCardHtml = (): string => `
+  <div class="h"><b>增强视觉效果</b></div>
+  ${toggleHtml(
+    'kuma.enhancedFx', '开启增强视觉效果',
+    '图鉴目录：头像与图标框换成玻璃，舰娘、装备按稀有度换金框、彩虹框；卡片会跟随鼠标倾斜和反光',
+    config.get('kuma.enhancedFx', false),
+  )}`
+
 const themeCardHtml = (): string => {
   const mode = normalizeThemeMode(config.get(THEME_CONFIG_KEY, 'dark'))
   const base = normalizeThemeBase(config.get(THEME_BASE_CONFIG_KEY, ''))
@@ -1517,6 +1525,7 @@ const CARD_HTML: Record<SettingsCardId, () => string> = {
   zoom: zoomCardHtml,
   theme: themeCardHtml,
   'fleet-tone': fleetToneCardHtml,
+  'enhanced-fx': enhancedFxCardHtml,
   'game-scale': gameScaleCardHtml,
   'caption-size': captionSizeCardHtml,
   'ui-hints': uiHintsCardHtml,

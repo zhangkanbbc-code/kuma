@@ -111,7 +111,12 @@ export const crackById: Record<number, string> = {}
 const shipHitCrack = (ship: any) => crackById[ship.id] ?? null
 // 随机裂纹骨架变量（重设计 2026-11-25）：shipRow 之外按舰种冻结随机几何变量
 export const fractureById: Record<number, string> = {}
-const shipHitFracture = (ship: any) => fractureById[ship.id] ?? ''
+// 记下 shipRow 给哪几艘调过（战损记录由它补：没调就是这一行重开后没有战损记录）
+export const fractureCalls: number[] = []
+const shipHitFracture = (ship: any) => {
+  fractureCalls.push(ship.id)
+  return fractureById[ship.id] ?? ''
+}
 // 缺角玻璃层与修理演出挂件（维护者裁决 2026-11-26）：shipRow 之外判定，返回 { attrs, layers, tether, wash } 或 null
 export const glassFxById: Record<number, any> = {}
 const shipGlassFx = (ship: any, _sunk: boolean) => glassFxById[ship.id] ?? null
@@ -131,6 +136,7 @@ export const setHitCrack = (cracks: Record<number, string> = {}) => {
 export const setHitFracture = (fractures: Record<number, string> = {}) => {
   for (const key of Object.keys(fractureById)) delete fractureById[+key]
   Object.assign(fractureById, fractures)
+  fractureCalls.length = 0
 }
 export const setHitShake = (hits: Record<number, any> = {}) => {
   for (const key of Object.keys(hitById)) delete hitById[+key]
@@ -211,6 +217,9 @@ export const setHitCrack = (cracks = {}) => loaded.setHitCrack(cracks)
 
 /** 随机裂纹骨架 CSS 变量（shipHitFracture 的返回值）。逐例设置。 */
 export const setHitFracture = (fractures = {}) => loaded.setHitFracture(fractures)
+
+/** setHitFracture 之后 shipRow 给哪几艘调过 shipHitFracture（按调用顺序） */
+export const hitFractureCalls = () => [...loaded.fractureCalls]
 
 /** 缺角玻璃层与修理演出挂件（shipGlassFx 的返回值）。逐例设置。 */
 export const setGlassFx = (fx = {}) => loaded.setGlassFx(fx)

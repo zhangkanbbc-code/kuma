@@ -413,14 +413,16 @@ export const HIST_FLEETS: readonly HistFleetEntry[] = [
     aliases: ['三一驱', '第31駆逐隊', '第三十一駆逐隊'],
     period: { label: '第一小队', order: 1 },
     members: [
-      exact([543], 'flagship'),
-      exact([345], undefined, true),
-      exact([359], undefined, true),
-      exact([344, 578], undefined, true),
+      // 改二補 / 沖波改二：任务补录层的依据（玩家实测 長波改二補・朝霜改二補，2026-11-30；其余对称）。
+      // 高波改二偵（752）先不进这张表：成员校验用的主数据快照还没有它；任务门那边按名字认（quest-text-notes）
+      exact([543, 743], 'flagship'),
+      exact([345, 649], undefined, true),
+      exact([359, 569], undefined, true),
+      exact([344, 578, 744], undefined, true),
     ],
     constraint: { size: 2, pickFrom: 1 },
     questRefs: [q('A83', 'defines'), q('Bq6')],
-    note: '两舰一组的小队编制：長波改二 旗舰，僚舰在 高波改／沖波改／朝霜改 中取一。',
+    note: '两舰一组的小队编制：長波改二（含改二補）旗舰，僚舰在 高波改／沖波改／朝霜改（及其改二、改二補）中取一。',
     noteStatus: 'draft',
     source: 'quest',
   },

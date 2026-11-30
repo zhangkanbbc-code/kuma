@@ -1489,3 +1489,87 @@ test('没有补录的任务保持原文本与写明形态', () => {
   )
   assert.deepEqual(draft.fleetGoal.groups[0].ships, [225])
 })
+
+// 玩家 2026-11-30 报（维护者转来社区回帖与截图）：Bq6 带長波改二補、朝霜改二補出击游戏照样计数，
+// kuma 的编成检查却报「长波改二 0/1」「高波/冲波/朝霜 0/1」——kcwiki 只列了改二補实装前的形态。
+// 补录层把改二補 / 改二偵 / 改二补进对应组；A83 同一支第一小队对称补入
+const DIV31_SHIPS = [
+  [135, '長波', 304], [304, '長波改', 543], [543, '長波改二', 743], [743, '長波改二補', 0],
+  [424, '高波', 345], [345, '高波改', 649], [649, '高波改二', 752], [752, '高波改二偵', 0],
+  [452, '沖波', 359], [359, '沖波改', 569], [569, '沖波改二', 0],
+  [425, '朝霜', 344], [344, '朝霜改', 578], [578, '朝霜改二', 744], [744, '朝霜改二補', 0],
+].map(([api_id, api_name, api_aftershipid], index) => ({
+  api_id,
+  api_name,
+  api_aftershipid: `${api_aftershipid}`,
+  api_stype: 2,
+  api_soku: 10,
+  api_sortno: index + 1,
+}))
+// 运行时的中文舰名表（kcwiki 本地化包）：高波改二偵 还没收录，补录里那艘写日文原名
+const DIV31_ZH = new Map([[743, '长波改二补'], [744, '朝霜改二补'], [649, '高波改二'], [569, '冲波改二'], [578, '朝霜改二']])
+
+for (const questId of [875, 188]) {
+  test(`${questId} 三一驱第一小队：长波改二补算长波改二，高波 / 冲波 / 朝霜的改二、改二補、改二偵都算`, {
+    skip: !requirements[questId] || !quests[questId],
+  }, () => {
+    const context = rules.buildKcwikiRuleContext({ api_mst_ship: DIV31_SHIPS, api_mst_shipupgrade: [] })
+    const decoded = rules.decodeKcwikiRequirement(requirements[questId], context)
+    assert.ok(decoded?.fleetGoal)
+    const groupsOf = () => expandFleetGoal(decoded.fleetGoal).flatMap((goal) => goal.groups)
+    const groupOf = (id) => groupsOf().find((group) => Array.isArray(group.ships) && group.ships.includes(id))
+    // 补录之前：只认 kcwiki 列的那几个形态（门比游戏严）
+    assert.equal(groupOf(743), undefined, '补录前不该就认长波改二補')
+    assert.equal(groupOf(744), undefined)
+    const quest = quests[questId]
+    rules.augmentShipGroupsFromQuestText(decoded, context, `${quest.desc ?? ''}｜${quest.memo2 ?? ''}｜${QUEST_TEXT_NOTES[questId] ?? ''}`, DIV31_ZH)
+    assert.ok(groupOf(743) && groupOf(743) === groupOf(543), '长波改二補 进长波改二那一组')
+    const pick = groupOf(345)
+    assert.ok(pick, '三选一那组')
+    for (const id of [345, 649, 752, 359, 569, 344, 578, 744]) assert.ok(groupOf(id) === pick, `三选一那组要认 ${id}`)
+    // 长波必须改二：長波改 不放进来，三选一那组也不收长波
+    assert.equal(groupOf(304), undefined, '長波改 不算')
+    assert.ok(!pick.ships.includes(543) && !pick.ships.includes(743))
+  })
+}
+
+// 维护者裁决 2026-11-30：点名「改二」的任务写于改二偵 / 改二補 实装之前，补录层把新形态补进点名改二的那一组。
+// 逐条验补录文本真能被舰名树认出来（高波改二偵这类本地化包还没收录的写日文原名）
+const LATER_FORM_SHIPS = [
+  [158, '川内改二', 751], [751, '川内改二偵', 0],
+  [488, '由良改二', 750], [750, '由良改二偵', 0],
+  [543, '長波改二', 743], [743, '長波改二補', 0],
+  [101, '利根改二', 0],
+].map(([api_id, api_name, api_aftershipid], index) => ({
+  api_id,
+  api_name,
+  api_aftershipid: `${api_aftershipid}`,
+  api_stype: 2,
+  api_soku: 10,
+  api_sortno: index + 1,
+}))
+const LATER_FORM_ZH = new Map([[743, '长波改二补'], [543, '长波改二']])
+
+test('点名改二的九条（补录层）：改二偵 / 改二補 补进点名改二的那一组，别的组不动', () => {
+  const context = rules.buildKcwikiRuleContext({ api_mst_ship: LATER_FORM_SHIPS, api_mst_shipupgrade: [] })
+  for (const [questId, base, added] of [
+    [173, 158, 751], [814, 158, 751],
+    [183, 488, 750], [189, 488, 750], [860, 488, 750], [877, 488, 750], [1123, 488, 750],
+    [325, 543, 743],
+  ]) {
+    assert.ok(QUEST_TEXT_NOTES[questId], `${questId} 没有补录`)
+    const draft = {
+      fleetGoal: {
+        groups: [
+          { label: 'base', ships: [base], stypes: [], amount: 1 },
+          { label: 'other', ships: [101], stypes: [], amount: 1 },
+        ],
+      },
+    }
+    rules.augmentShipGroupsFromQuestText(draft, context, `｜｜${QUEST_TEXT_NOTES[questId]}`, LATER_FORM_ZH)
+    assert.deepEqual(draft.fleetGoal.groups[0].ships, [base, added], `${questId} 那一组要认 ${added}`)
+    assert.deepEqual(draft.fleetGoal.groups[1].ships, [101], `${questId} 别的组不该多认`)
+  }
+  // 工厂任务里按手写规则判的那几条不放在这一层（它们不读补录），在 kuma-quest-rules 里补
+  assert.equal(QUEST_TEXT_NOTES[1160], undefined)
+})

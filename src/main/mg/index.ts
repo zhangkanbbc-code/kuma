@@ -1608,12 +1608,14 @@ export const rehydrate = () => {
   ]
   const replay: { ts: number; order: number; run: () => void }[] = []
   let slotitemBaselineTs = 0
+  let portTs = 0
   for (const [order, apiPath] of apiOrder.entries()) {
     const snapshot = ledger.loadSnapshot(apiPath)
     if (snapshot) {
       if (apiPath === '/kcsapi/api_get_member/require_info') {
         slotitemBaselineTs = Math.max(slotitemBaselineTs, snapshot.ts)
       }
+      if (apiPath === '/kcsapi/api_port/port') portTs = snapshot.ts
       replay.push({
         ts: snapshot.ts,
         order,
@@ -1668,6 +1670,16 @@ export const rehydrate = () => {
           event.post,
         )
       },
+    })
+  })
+  // 舰娘耐久只随 port 快照恢复：回母港之后的入渠、开桶入渠、对在渠舰用桶照真实时间接着回放，
+  // 不回母港就退出时重开也是修好的样子（维护者 2026-11-30 报用桶修好的瑞凤重开后又成了受伤）
+  const dockMutations = ledger.loadDockMutationsSince(portTs)
+  dockMutations.forEach((event, index) => {
+    replay.push({
+      ts: event.ts,
+      order: apiOrder.length + 2 + slotitemMutations.length + index,
+      run: () => store.handle(event.path, event.body, event.post, event.ts),
     })
   })
   replay.sort((a, b) => a.ts - b.ts || a.order - b.order).forEach((entry) => entry.run())

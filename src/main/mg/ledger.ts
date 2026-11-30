@@ -1942,6 +1942,53 @@ class Ledger {
   }
 
   /**
+   * 回母港之后的入渠与用桶（维护者 2026-11-30 报「我刚刚退出前用桶修好了瑞凤，但是现在登录还没进游戏之前回到了瑞凤还是受伤状态」）：
+   * 舰娘耐久只随 port 快照恢复，在入渠页入渠、开桶入渠、对在渠舰用桶之后不回母港就退出，重开时这几下全丢。
+   * 取 port 之后的入渠开始、用桶、入渠表三类，照真实时间接着回放（入渠表要跟在入渠开始后面，不满一分钟的修理才认得出当场修好）
+   */
+  loadDockMutationsSince = (
+    sinceTs: number,
+  ): { ts: number; path: string; body: any; post: Record<string, string> }[] => {
+    if (!(sinceTs > 0)) return []
+    try {
+      const rows = this.db
+        .prepare(
+          `SELECT ts, path, body, post_body AS postBody
+           FROM events
+           WHERE ts > ? AND body IS NOT NULL
+             AND path IN (
+               '/kcsapi/api_req_nyukyo/start',
+               '/kcsapi/api_req_nyukyo/speedchange',
+               '/kcsapi/api_get_member/ndock'
+             )
+           ORDER BY ts ASC, id ASC`,
+        )
+        .all(sinceTs) as {
+        ts: number
+        path: string
+        body: string
+        postBody: string | null
+      }[]
+      return rows.flatMap((row) => {
+        try {
+          const response = JSON.parse(row.body)
+          return [{
+            ts: row.ts,
+            path: row.path,
+            body: response?.api_data ?? response,
+            post: JSON.parse(row.postBody ?? '{}') as Record<string, string>,
+          }]
+        } catch (_error) {
+          return []
+        }
+      })
+    } catch (error) {
+      console.warn('[kuma] mg: dock mutation recovery failed', error)
+      return []
+    }
+  }
+
+  /**
    * 各点位的**实得经验**样本，用来把「还差多少经验」换算成「大约几场」。
    *
    * 取的是 fShips[].expGained ——玩家真正拿到手的数，不是 baseExp。

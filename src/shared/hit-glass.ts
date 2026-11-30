@@ -744,8 +744,9 @@ const WATER_CREST = 5
 
 /**
  * 分层进水液面（交接包审片台 buildWaterSvg 的取代品）：右侧（破口侧）略深，入渠时随进度抽干、随扶正变平。
- * 外壳定液面高度与斜率；里面是平静的水体，水线上间歇有一道浪从行的一端走到另一端、停一阵再走回来
- *（周期与错相按舰稳定随机）。浪就是水线本身的一段起伏，形状与动画在样式表，只动 transform（合成线程）。
+ * 外壳定液面高度与斜率；里面是平静的水体，水线上间歇有一道浪往低的一侧（倾倒方向）走，走完停一阵再从高的那头起步，
+ * 不往回走（周期与错相按舰稳定随机）。浪就是水线本身的一段起伏，形状与动画在样式表，只动 transform（合成线程）。
+ * 挨打那几秒的涌入与往两边的浪在 shared/water-wave，由鉴按帧画在这一层上。
  * 演变：11-27 他报「进水没有动态特效」→ 两层正弦整条滚；11-28 他报「波纹太规律」→ 原地鼓起的涟漪；
  * 「像中间突然凸起一块」→ 半路淡入淡出的浪串；「浪出现至少也得从左端到右端（或者反过来）」→ 横穿整行的浪串；
  * 「波纹的样式也不要这么突兀……和旁边的平静的水面脱节了」→ 浪改成水线自己的起伏，高低不齐、两头收平。
@@ -759,9 +760,10 @@ export const hitWaterHtml = ({ level, listNow, listBase, docked, width: W, heigh
   const yR = baseY - slope
   const tilt = (Math.atan2(yR - yL, Math.max(1, W)) * 180) / Math.PI
   const rng = mulberry32(hashSeed(seed, 0x5ea))
-  // 一个单程周期 13～19s；错相落在一来一回之内，起步时浪在哪一端、往哪走都随舰
+  // 一个周期 13～19s，错相落在一个周期之内；浪只往低的一侧走（他 11-29：「让波浪方向只往倾倒方向流」），
+  // 右边低（右沉，破口侧）从左往右，左边低反过来；扶正到水平时照破口侧
   const period = 13 + rng() * 6
-  const swell = `<i class="swell" style="--rt:${period.toFixed(2)}s;--rd:${(-rng() * period * 2).toFixed(2)}s"></i>`
+  const swell = `<i class="swell${slope < 0 ? ' rtl' : ''}" style="--rt:${period.toFixed(2)}s;--rd:${(-rng() * period).toFixed(2)}s"></i>`
   return `<span class="water-body${docked ? ' dock' : ''}" style="--water-top:${(yL - WATER_CREST).toFixed(1)}px;--water-tilt:${tilt.toFixed(3)}deg"><i class="surface"></i>${swell}</span>`
 }
 

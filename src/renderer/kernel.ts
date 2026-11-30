@@ -3,6 +3,7 @@
 import { readEnv } from '../shared/env-names'
 import { jstDate, jstDayOfWeek as sharedJstDayOfWeek, jstHourOf as sharedJstHourOf, jstTimestamp, nextJstTimeAt } from '../shared/jst-day'
 import { SHARED_UI_PREFERENCES } from '../shared/ui-preference'
+import { holdAnimationPhases, type AnimPhaseKeep } from './anim-phase'
 import { subscribeUiPreference } from './ui-preference-events'
 export { fmtReturnClock, repairClockText } from '../shared/return-clock'
 import type {
@@ -369,6 +370,21 @@ export const hitShakeEnabled = () => hitShakeOn
 subscribeUiPreference('kuma.hitShake', () => {
   hitShakeOn = Boolean(kernelConfig.get('kuma.hitShake', false))
 })
+
+// 增强视觉效果（钥 · 界面，默认关；维护者 2026-11-29 定）：开着时页面根上挂 data-enhanced-fx，
+// 样式一律写在 :root[data-enhanced-fx] 下——关着时一条都不生效，界面零变化。切换不必重画。
+// 挂页面根这一步由窗口入口调 installEnhancedFx（与 installThemeBoot 同一种装法），模块加载时不碰 DOM
+let enhancedFxOn = Boolean(kernelConfig.get('kuma.enhancedFx', false))
+export const enhancedFxEnabled = () => enhancedFxOn
+const applyEnhancedFx = () => document.documentElement.toggleAttribute('data-enhanced-fx', enhancedFxOn)
+const onEnhancedFxChange = () => {
+  enhancedFxOn = Boolean(kernelConfig.get('kuma.enhancedFx', false))
+  applyEnhancedFx()
+}
+subscribeUiPreference('kuma.enhancedFx', onEnhancedFxChange)
+export const installEnhancedFx = (): void => {
+  applyEnhancedFx()
+}
 
 /** 失色只挂在kuma自己的外壳上；游戏画面容器不在名单里（CSS 侧逐个列出）。 */
 const syncMourning = () => {
@@ -1291,6 +1307,22 @@ export const forgetCommittedHtml = (root: HTMLElement, key: string) => {
   committedHtml.get(root)?.delete(key)
 }
 
+/** 登记过的面板整块换 DOM 时，还在跑的动画接着跑（见 renderer/anim-phase）。按 root 弱引用，同上 */
+const animPhaseKeeps = new WeakMap<HTMLElement, AnimPhaseKeep>()
+
+/**
+ * 面板装配时登记一次：之后经 commitPaneHtml / applyPaneHtml 整块换 DOM，常驻循环（呼吸、心跳、浪）
+ * 不再从第 0 帧重来，oneShots 点名的一次性动画也不重播。没登记的面板照旧
+ */
+export const keepAnimationPhases = (root: HTMLElement, scopeOf: (target: Element) => string, oneShots: readonly string[] = []) => {
+  animPhaseKeeps.set(root, { scopeOf, oneShots: new Set(oneShots) })
+}
+
+const holdPhasesOf = (root: HTMLElement): (() => void) | null => {
+  const keep = animPhaseKeeps.get(root)
+  return keep ? holdAnimationPhases(root, keep) : null
+}
+
 /**
  * 全量重渲的统一提交口：输出与上次逐字节相同就整段跳过。
  *
@@ -1307,8 +1339,10 @@ export const commitPaneHtml = (
   inside?: () => void,
 ): boolean => {
   if (!paneHtmlDiffers(root, key, html)) return false
+  const phases = holdPhasesOf(root)
   withViewStateKept(root, () => {
     root.innerHTML = html
+    phases?.()
     inside?.()
   })
   rememberPaneHtml(root, key, html)
@@ -1322,7 +1356,9 @@ export const commitPaneHtml = (
  */
 export const applyPaneHtml = (root: HTMLElement, key: string, html: string): boolean => {
   if (!paneHtmlDiffers(root, key, html)) return false
+  const phases = holdPhasesOf(root)
   root.innerHTML = html
+  phases?.()
   rememberPaneHtml(root, key, html)
   return true
 }

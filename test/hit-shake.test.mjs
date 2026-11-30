@@ -18,7 +18,7 @@ import test from 'node:test'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 
-import { renderRow, reset, setHitCrack, setHitFracture, setHitShake } from './fixtures/render-ru-row.mjs'
+import { hitFractureCalls, renderRow, reset, setHitCrack, setHitFracture, setHitShake } from './fixtures/render-ru-row.mjs'
 
 const require = createRequire(import.meta.url)
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
@@ -242,6 +242,25 @@ test('击沉与退避的行不挂常驻裂纹', () => {
   reset({ names: { 1: '吹雪' }, sortie: { active: true, practice: false, escaped: [] }, sunk: [5] })
   setHitCrack({ 5: 'heavy' })
   assert.doesNotMatch(flat(renderRow({ id: 5, shipId: 1, nowhp: 0 })), /data-crack/)
+})
+
+// 2026-11-29 他报：重开 kuma 后，31/33、25/27、26/27 这几艘擦伤舰的战损「又消失了」——
+// 战损记录（保底碎裂、照账本重放）由 shipHitFracture 补，原先只在有裂纹档（小破及以上）时才调
+test('擦伤（没到小破线、没有裂纹档）的行也补战损记录，但不挂头像裁角变量；满血与退避不补', () => {
+  reset({ names: { 1: '吹雪' } })
+  setHitShake({})
+  setHitCrack({})
+  setHitFracture({ 5: glassVars(5, 1) })
+  const row = shipTag(renderRow({ id: 5, shipId: 1, nowhp: 31, maxhp: 33 }))
+  assert.deepEqual(hitFractureCalls(), [5], '擦伤舰要补战损记录')
+  assert.doesNotMatch(row, /data-crack|--fc-tilt:/, '头像裁角只跟裂纹档走')
+  setHitFracture({})
+  renderRow({ id: 6, shipId: 1, nowhp: 33, maxhp: 33 })
+  assert.deepEqual(hitFractureCalls(), [], '满血不补')
+  reset({ names: { 1: '吹雪' }, sortie: { active: true, practice: false, escaped: [{ rosterId: 5, role: 'escaped' }] } })
+  setHitFracture({})
+  renderRow({ id: 5, shipId: 1, nowhp: 31, maxhp: 33 })
+  assert.deepEqual(hitFractureCalls(), [], '退避的行不补')
 })
 
 test('样式表对账：三档裂纹、4 档抖动、危险线 Glitch 与 reduced-motion 护栏均在位', () => {

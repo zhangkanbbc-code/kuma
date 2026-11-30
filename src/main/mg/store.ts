@@ -29,6 +29,7 @@ import { remodelCostOf, remodelOfResponse } from '../../shared/improve-remodel'
 import { diffPayitemStocks, parsePayitemList, payitemUseEffect } from '../../shared/pay-log'
 import { reduceQuestList } from './quest-state'
 import { applySlotitemInventoryMutation } from '../../shared/slotitem-mutation'
+import { equipableTypeRulesForShip } from '../../shared/equipability'
 import { combinedFleetTypeFromMutation } from '../../shared/combined-fleet'
 import { OFFSHORE_SUPPLY_RATES, planOffshoreSupply, planOffshoreSupplyConsumption, offshoreSupplyNote, rationNote } from '../../shared/offshore-supply'
 import {
@@ -791,6 +792,21 @@ const cellFlavorOf = (body: any): SortieView['nodes'][number]['flavor'] => {
   return message ? { type: Number(raw.api_type) || 0, message } : undefined
 }
 
+
+/** 这一格拿到的（资源与道具）、涡潮丢的，结构化地记一份；没有的那项整个不写 */
+const nodeEventsOf = (body: any): Pick<SortieView['nodes'][number], 'gains' | 'happening'> => {
+  const gains = mapGains(body).flatMap((it: any) =>
+    it && typeof it.api_getcount === 'number' && Number(it.api_id) > 0
+      ? [{ kind: it.api_usemst === 4 ? ('material' as const) : ('item' as const), id: Number(it.api_id), count: it.api_getcount }]
+      : [],
+  )
+  const hap = body.api_happening
+  return {
+    ...(gains.length ? { gains } : {}),
+    ...(hap && typeof hap.api_count === 'number' ? { happening: { id: Number(hap.api_mst_id) || 0, count: hap.api_count, dentan: !!hap.api_dentan } } : {}),
+  }
+}
+
 const sortieNodeOf = (body: any): SortieView['nodes'][number] => ({
   cell: body.api_no ?? -1,
   eventId: body.api_event_id ?? 0,
@@ -798,6 +814,7 @@ const sortieNodeOf = (body: any): SortieView['nodes'][number] => ({
   ...(typeof body.api_next === 'number' ? { next: body.api_next } : {}),
   rank: null,
   note: nodeNote(body),
+  ...nodeEventsOf(body),
   enemyPreview: enemyPreviewOf(body),
   flavor: cellFlavorOf(body),
 })
@@ -1570,6 +1587,7 @@ const reducers: Record<string, Reducer> = {
         maxKaihi: last(s.api_kaih),
         maxTais: last(s.api_tais),
         maxLuck: last(s.api_luck),
+        fighterCapable: equipableTypeRulesForShip(body, s.api_id).some((rule) => rule.id === 6), // 装备种别 6＝舰上战斗机
       }
     }
     const stypes: Record<number, string> = {}

@@ -35,6 +35,12 @@ const READINESS = cutFrom(
   '\nonSortieScreen(warnSortieReadiness)',
   '铃的出击画面就绪提醒',
 )
+const EXPEDITION_SUPPLY = cutFrom(
+  ru,
+  'let expeditionSupplyWarned = false',
+  '\nonGameScene(warnExpeditionSupply)',
+  '锐的远征前补给提醒',
+)
 const SALLY_LOOP = cutFrom(
   ru,
   '  if (eventArea) {',
@@ -78,6 +84,13 @@ const showSortieReadinessToast = (
 
 ${READINESS}
 
+const isUnsupplied = (ship: PlayerShip) => !!ship.issue?.unsupplied
+export const expeditionToasts: any[] = []
+const showExpeditionSupplyToast = (title: string, detail: string, deckId: number) =>
+  expeditionToasts.push({ title, detail, deckId })
+
+${EXPEDITION_SUPPLY}
+
 const currentSallyVerdict = (ships: PlayerShip[]) => ({
   kind: 'checking',
   untagged: ships.length,
@@ -90,7 +103,7 @@ ${SALLY_LOOP}
   return parts
 }
 
-export { warnSortieReadiness }
+export { warnSortieReadiness, warnExpeditionSupply }
 `
 
 const loaded = (() => {
@@ -111,16 +124,40 @@ const loaded = (() => {
 
 let readinessTs = 4_000
 
-export const resetRuFleetBehavior = ({ fleets = [], combinedFlag = 0, sortie = null } = {}) => {
-  loaded.mg.decks = fleets.map((fleet) => ({
+const decksOf = (fleets) =>
+  fleets.map((fleet) => ({
     id: fleet.id,
     mission: fleet.mission ?? [0, 0, 0, 0],
-    ships: fleet.empty ? [] : [{ issue: { unsupplied: true } }],
+    // supplied / unsupplied：这一队补满与没补满的各几艘（不给就是一艘没补满的）
+    ships: fleet.empty
+      ? []
+      : fleet.unsupplied != null || fleet.supplied != null
+        ? [
+            ...Array.from({ length: fleet.supplied ?? 0 }, () => ({ issue: { unsupplied: false } })),
+            ...Array.from({ length: fleet.unsupplied ?? 0 }, () => ({ issue: { unsupplied: true } })),
+          ]
+        : [{ issue: { unsupplied: true } }],
   }))
+
+export const resetRuFleetBehavior = ({ fleets = [], combinedFlag = 0, sortie = null } = {}) => {
+  loaded.mg.decks = decksOf(fleets)
   loaded.mg.ships = Object.fromEntries(loaded.mg.decks.map((deck) => [deck.id, deck.ships[0] ?? {}]))
   loaded.mg.combinedFlag = combinedFlag
   loaded.mg.sortie = sortie
   loaded.toasts.length = 0
+  loaded.expeditionToasts.length = 0
+  loaded.warnExpeditionSupply('away') // 上一条用例留下的「这趟已弹过」清掉
+}
+
+/** 只换舰队状态（补给了、派出去了），不清已弹的提示、也不复位「这趟已弹过」 */
+export const setRuFleets = (fleets) => {
+  loaded.mg.decks = decksOf(fleets)
+}
+
+/** 游戏报一次场景：'mission'＝打开远征页，'away'＝离开远征页；返回到目前为止弹过的远征前补给提示 */
+export const expeditionScene = (scene) => {
+  loaded.warnExpeditionSupply(scene)
+  return [...loaded.expeditionToasts]
 }
 
 export const readinessToasts = () => {

@@ -233,3 +233,42 @@ test('wikiwiki-expedition 真包:条件与变体解析覆盖率 100%', { skip: !
   assert.equal(five.rewards.fuel[0], 200)
   assert.equal(five.rewards.ammo[0], 200)
 })
+
+// 玩家 2026-11-30 报：远征 18「空母*3」拿轻母凑一直显示条件不足。单写「空母」是航空母舰的总称
+// （wikiwiki「遠征」成功条件：正规空母（含装甲空母）、轻空母、水上机母舰都行），原先只认正规空母与装甲空母
+test('单写「空母」＝轻母、正规空母、装甲空母、水母都算；「正规空母」「水母」照旧只认自己', () => {
+  const sorted = (types) => [...types].sort((a, b) => a - b)
+  const [carrier] = parseCompositionBranches('空母(水母,护卫空母可)*3、驱逐*2、其他*1')[0].reqs
+  assert.deepEqual(sorted(carrier.types), [7, 11, 16, 18])
+  assert.equal(carrier.count, 3)
+  assert.equal(carrier.cve, false, '轻母位不限护卫空母')
+  assert.deepEqual(sorted(parseCompositionBranches('正规空母*2')[0].reqs[0].types), [11, 18])
+  assert.deepEqual(parseCompositionBranches('水母*2 轻巡*1')[0].reqs[0].types, [16], '要水母的远征不拿空母顶')
+  assert.deepEqual(parseCompositionBranches('装母*1')[0].reqs[0].types, [18])
+  // 日文变体记法（「空母×3,駆×3」）走同一张表
+  assert.deepEqual(sorted(parseCompositionBranches('空母*3 駆逐*3')[0].reqs[0].types), [7, 11, 16, 18])
+})
+
+test('kcwiki-expedition 真包：远征 18 / 15 / 26 / 35 拿轻母、水母、正规空母凑都满足，潜水空母、扬陆舰不算', { skip: !existsSync(kcPackFile) }, () => {
+  const pack = JSON.parse(readFileSync(kcPackFile, 'utf8'))
+  const rows = Array.isArray(pack.data) ? pack.data : Object.values(pack.data)
+  const byId = (id) => rows.find((row) => String(row?.id) === id)
+  const ship = (stype) => ({ stype, cve: false })
+  const [cvl, cv, cvb, av, ssv, lha, dd, ca, cl] = [7, 11, 18, 16, 14, 17, 2, 5, 3].map(ship)
+  const passes = (id, ships) =>
+    parseCompositionBranches(byId(id).composition, byId(id).escortText ?? null).some((branch) =>
+      branch.reqs.every((req) => req.wildcard || !req.types || compReqStatus(req, ships).ok),
+    )
+  assert.equal(passes('18', [cvl, cvl, cvl, dd, dd, dd]), true, '18 轻母三艘')
+  assert.equal(passes('18', [av, av, av, dd, dd, dd]), true, '18 水母三艘')
+  assert.equal(passes('18', [cv, cvl, av, dd, dd, dd]), true, '18 混编')
+  assert.equal(passes('18', [cvb, cv, cv, dd, dd, dd]), true, '18 正规空母与装甲空母照旧')
+  assert.equal(passes('18', [ssv, ssv, ssv, dd, dd, dd]), false, '潜水空母不是空母')
+  assert.equal(passes('18', [lha, cvl, cvl, dd, dd, dd]), false, '扬陆舰不是空母')
+  assert.equal(passes('18', [cvl, cvl, dd, dd, dd, dd]), false, '空母只有两艘')
+  assert.equal(passes('15', [cvl, av, dd, dd, dd, dd]), true)
+  assert.equal(passes('26', [cvl, cl, dd, dd]), true)
+  assert.equal(passes('35', [cvl, cvl, ca, dd, dd, dd]), true)
+  // 36 写的是「水母」，不收空母
+  assert.equal(passes('36', [cvl, cvl, cl, dd, dd, dd]), false)
+})

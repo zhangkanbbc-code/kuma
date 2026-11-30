@@ -226,6 +226,58 @@
       --hit-scar: rgba(214, 224, 234, .62);
       --hit-scar-rim: rgba(236, 242, 248, .7);
       --hit-rust: rgba(184, 98, 44, .62);
+      /* 编队玻璃层（全息镀膜，2026-11-29）：高光、反光、扫描纹、碎角磨砂与裂纹色散，都压得很淡；青取开幕「科技控制台」同一支 */
+      --gc-rim: rgba(200, 236, 255, .1);
+      --gc-rim-low: rgba(0, 0, 0, .22);
+      --gc-sheen: rgba(150, 214, 255, .035);
+      --gc-scan: rgba(150, 214, 255, .022);
+      --gc-frost: rgba(196, 228, 255, .12);
+      --gc-chroma-a: rgba(255, 80, 120, .3);
+      --gc-chroma-b: rgba(80, 220, 255, .32);
+      /* 增强视觉效果 · 图鉴全息卡（2026-11-29）：头像框的玻璃高光与斜向反光、悬停时跟着指针的反光点。 */
+      --holo-rim: rgba(255, 255, 255, .2);
+      --holo-sheen: rgba(255, 255, 255, .09);
+      --holo-glint: rgba(255, 255, 255, .26);
+      /* SS 稀有金框的亮端与暗端。 */
+      --holo-gold-hi: #fff0c2;
+      --holo-gold-lo: #7a5a1e;
+      /* 虹档彩虹框与全息的五色。 */
+      --holo-1: #ff9ad5;
+      --holo-2: #ffe49a;
+      --holo-3: #9affc8;
+      --holo-4: #8fd8ff;
+      --holo-5: #c3a4ff;
+      /* 虹档头像上那层全息的浓度（不悬停时）。 */
+      --holo-foil-alpha: .16;
+      /* 制空动画（2026-11-30）：我方飞机、敌机、尾迹、影子。 */
+      --air-ally: #8fd0ff;
+      --air-foe: #ff8f8f;
+      --air-trail: rgba(200, 230, 255, .32);
+      --air-shadow: rgba(0, 0, 0, .38);
+      /* 制空动画：曳光弹与中弹火星、被打下的飞机拖的黑烟。 */
+      --air-tracer: #ffd27a;
+      --air-flash: #fff6e0;
+      --air-smoke: rgba(170, 170, 170, .55);
+      /* 夜战开场：压暗整块列表的暗幕、照明弹与它的光。 */
+      --air-night: rgba(2, 8, 22, .55);
+      --air-flare: #ffe39a;
+      /* 地图节点：涡潮的漩涡、小牌子底与字、补给的小点、物资箱、饭团与海苔。 */
+      --air-swirl: #6fb7d6;
+      --air-chip-bg: rgba(20, 28, 40, .86);
+      --air-chip-ink: #e8eef6;
+      --air-supply: #7ad69a;
+      --air-crate: #c99a5b;
+      --air-rice: #f4f1ea;
+      --air-nori: #1f3a2c;
+      /* MVP 的各国奖励星：铜、银、深色、白、红、樱花粉、蓝，与一道细边。 */
+      --air-emblem-bronze: #c58b4e;
+      --air-emblem-silver: #d5dbe3;
+      --air-emblem-dark: #1c2026;
+      --air-emblem-white: #f4f6f9;
+      --air-emblem-red: #e2463c;
+      --air-emblem-petal: #f6c4d4;
+      --air-emblem-blue: #3b6fc4;
+      --air-emblem-edge: rgba(0, 0, 0, .45);
       --hit-rust-deep: rgba(128, 60, 26, .7);
       --hit-weld-spark: #ffd685;
       --water-deep: rgba(22, 86, 128, .44);
@@ -1285,6 +1337,49 @@
       --hit-scar: rgba(64, 82, 100, .55);
       --hit-scar-rim: rgba(48, 64, 82, .62);
       --hit-rust: rgba(170, 86, 30, .5);
+      --gc-rim: rgba(255, 255, 255, .8);
+      --gc-rim-low: rgba(20, 44, 66, .08);
+      --gc-sheen: rgba(255, 255, 255, .32);
+      --gc-scan: rgba(20, 70, 110, .022);
+      --gc-frost: rgba(30, 86, 128, .085);
+      --gc-chroma-a: rgba(220, 40, 90, .25);
+      --gc-chroma-b: rgba(20, 150, 210, .28);
+      /* 增强视觉效果 · 图鉴全息卡：浅色主题。 */
+      --holo-rim: rgba(255, 255, 255, .75);
+      --holo-sheen: rgba(255, 255, 255, .38);
+      --holo-glint: rgba(255, 255, 255, .6);
+      --holo-gold-hi: #ffe39a;
+      --holo-gold-lo: #6b4c10;
+      --holo-1: #e0559f;
+      --holo-2: #d9a52c;
+      --holo-3: #2fb87a;
+      --holo-4: #2c9bd6;
+      --holo-5: #8a5ce6;
+      --holo-foil-alpha: .12;
+      --air-ally: #1f6fa8;
+      --air-foe: #c0343c;
+      --air-trail: rgba(30, 90, 140, .25);
+      --air-shadow: rgba(0, 20, 40, .2);
+      --air-tracer: #c27a00;
+      --air-flash: #fff1cc;
+      --air-smoke: rgba(80, 80, 80, .4);
+      --air-night: rgba(14, 24, 52, .3);
+      --air-flare: #e9b23c;
+      --air-swirl: #2d7fa3;
+      --air-chip-bg: rgba(255, 255, 255, .92);
+      --air-chip-ink: #1d2733;
+      --air-supply: #2e8a52;
+      --air-crate: #9a6a2c;
+      --air-rice: #f6f1e4;
+      --air-nori: #22372b;
+      --air-emblem-bronze: #9a6431;
+      --air-emblem-silver: #8c96a3;
+      --air-emblem-dark: #20252c;
+      --air-emblem-white: #eef2f7;
+      --air-emblem-red: #c9302c;
+      --air-emblem-petal: #e88fab;
+      --air-emblem-blue: #2f5fae;
+      --air-emblem-edge: rgba(0, 0, 0, .5);
       --hit-rust-deep: rgba(118, 54, 18, .58);
       --hit-weld-spark: #d98218;
       --water-deep: rgba(24, 112, 168, .26);
@@ -2240,6 +2335,28 @@
       --hit-goddess: #ffe69f;
       --hit-aqua: #88c7ff;
       --hit-akashi: #8dcff9;
+      --holo-gold-hi: #f9f2c3;
+      --holo-gold-lo: #6c611f;
+      --holo-1: #f0b085;
+      --holo-2: #ffe49a;
+      --holo-3: #c7ecff;
+      --holo-4: #b0cfff;
+      --holo-5: #b8b0de;
+      --air-ally: #a9c9ff;
+      --air-foe: #f3a008;
+      --air-tracer: #fdd46d;
+      --air-flash: #fff6df;
+      --air-flare: #ffe399;
+      --air-swirl: #7fadf3;
+      --air-chip-ink: #e9eef8;
+      --air-supply: #94c8db;
+      --air-crate: #c69d42;
+      --air-nori: #27373e;
+      --air-emblem-bronze: #c1901b;
+      --air-emblem-silver: #d6dbe5;
+      --air-emblem-red: #b37700;
+      --air-emblem-petal: #eecdb0;
+      --air-emblem-blue: #466bd1;
       --hit-weld-spark: #fed77b;
       --asw-sonar: #9dceff;
       --asw-flash: #ebf4ff;
@@ -2812,6 +2929,28 @@
       --hit-goddess: #d09e00;
       --hit-aqua: #4b8ac1;
       --hit-akashi: #4e8bac;
+      --holo-gold-hi: #ffe2a7;
+      --holo-gold-lo: #684e0e;
+      --holo-1: #cb720e;
+      --holo-2: #d7a600;
+      --holo-3: #63a7c6;
+      --holo-4: #508df8;
+      --holo-5: #776eba;
+      --air-ally: #3865be;
+      --air-foe: #976200;
+      --air-tracer: #b18200;
+      --air-flash: #fff1cc;
+      --air-flare: #e7b316;
+      --air-swirl: #4575bf;
+      --air-chip-ink: #1e2636;
+      --air-supply: #4e7e8d;
+      --air-crate: #956d00;
+      --air-nori: #27343a;
+      --air-emblem-bronze: #936a00;
+      --air-emblem-silver: #8d95a6;
+      --air-emblem-red: #9a6500;
+      --air-emblem-petal: #d99d61;
+      --air-emblem-blue: #3959b9;
       --hit-weld-spark: #c28d00;
       --asw-sonar: #4c8dc7;
       --asw-flash: #5296ef;
@@ -3384,6 +3523,28 @@
       --hit-goddess: #e7e7e7;
       --hit-aqua: #c0c0c0;
       --hit-akashi: #c6c6c6;
+      --holo-gold-hi: #ffffff;
+      --holo-gold-lo: #888888;
+      --holo-1: #c0c0c0;
+      --holo-2: #e6e6e6;
+      --holo-3: #e5e5e5;
+      --holo-4: #cdcdcd;
+      --holo-5: #b7b7b7;
+      --air-ally: #c7c7c7;
+      --air-foe: #b4b4b4;
+      --air-tracer: #d9d9d9;
+      --air-flash: #f6f6f6;
+      --air-flare: #e5e5e5;
+      --air-swirl: #acacac;
+      --air-chip-ink: #ededed;
+      --air-supply: #bebebe;
+      --air-crate: #a3a3a3;
+      --air-nori: #353535;
+      --air-emblem-bronze: #999999;
+      --air-emblem-silver: #dadada;
+      --air-emblem-red: #858585;
+      --air-emblem-petal: #d4d4d4;
+      --air-emblem-blue: #717171;
       --hit-weld-spark: #dcdcdc;
       --asw-sonar: #c9c9c9;
       --asw-flash: #f3f3f3;
@@ -3956,6 +4117,28 @@
       --hit-goddess: #a6a6a6;
       --hit-aqua: #858585;
       --hit-akashi: #838383;
+      --holo-gold-hi: #787878;
+      --holo-gold-lo: #020202;
+      --holo-1: #888888;
+      --holo-2: #adadad;
+      --holo-3: #9d9d9d;
+      --holo-4: #919191;
+      --holo-5: #777777;
+      --air-ally: #6a6a6a;
+      --air-foe: #6f6f6f;
+      --air-tracer: #898989;
+      --air-flash: #f1f1f1;
+      --air-flare: #bababa;
+      --air-swirl: #757575;
+      --air-chip-ink: #262626;
+      --air-supply: #767676;
+      --air-crate: #737373;
+      --air-nori: #313131;
+      --air-emblem-bronze: #707070;
+      --air-emblem-silver: #949494;
+      --air-emblem-red: #707070;
+      --air-emblem-petal: #a9a9a9;
+      --air-emblem-blue: #626262;
       --hit-weld-spark: #969696;
       --asw-sonar: #878787;
       --asw-flash: #959595;
@@ -7108,6 +7291,68 @@
          第 2 道（外 4–7px，内 left: 2px）：编队状态着色 .state-bar（3px，保留悬停提示）；
          第 3 道（外 9–11/12/13px，内 left: 7px）：伤势左锚 [data-crack]::before（2/3/4px）。 */
     .fleet-skin .ships[data-hit-fx] { overflow-x: hidden; }
+    /* 制空动画（维护者 2026-11-30 定）：出击中一战的航空战结果在编队列表上演一出（shared/air-raid 编排、renderer/air-raid 画）：
+       空确我方三队、空优一队从左飞到右；空均、空劣、空丧敌我各一队迎面对穿，空均两边各被打下一架，空劣、空丧我方被打下一架、两架。
+       有陆航时先演各波陆航（每个中队一架），舰队那一出跟在后面；我方剪影按实际派出的飞机（renderer/air-raid 的 PATHS）。
+       挂在被弹动画开关下（列表带 data-hit-fx），先演完制空再画这一战的结果、接着播被弹。
+       整层铺在列表上、不接鼠标，演完撤掉；每个元素只动 transform 与 opacity；减少动态效果时不演 */
+    .fleet-skin .ships[data-hit-fx] { position: relative; }
+    .fleet-skin .ships[data-hit-fx] > .air-raid { position: absolute; left: 0; top: 0; z-index: 6; pointer-events: none; overflow: hidden; }
+    .fleet-skin .ships[data-hit-fx] > .air-raid > i { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+    .air-raid :is(.air-plane, .air-shadow) { width: 26px; height: 18px; margin: -9px 0 0 -13px; }
+    /* 双发陆基机（陆攻、B-25 这类）画大一号，四发重轰（深山）再大一号 */
+    .air-raid :is(.air-plane, .air-shadow).land { width: 36px; height: 24px; margin: -12px 0 0 -18px; }
+    .air-raid :is(.air-plane, .air-shadow).heavy { width: 40px; height: 28px; margin: -14px 0 0 -20px; }
+    /* 窄框（编队列表不到 600 宽，shared/air-raid 的 isCompactStage）：飞机、影子、曳光弹缩到八成；改的是尺寸不是 transform（transform 归动画） */
+    .air-raid.compact :is(.air-plane, .air-shadow) { width: 21px; height: 14.4px; margin: -7.2px 0 0 -10.5px; }
+    .air-raid.compact :is(.air-plane, .air-shadow).land { width: 28.8px; height: 19.2px; margin: -9.6px 0 0 -14.4px; }
+    .air-raid.compact :is(.air-plane, .air-shadow).heavy { width: 32px; height: 22.4px; margin: -11.2px 0 0 -16px; }
+    .air-raid.compact .air-tracer { width: 21px; margin-left: -10.5px; }
+    .air-raid.compact .air-plane::before { width: 35px; }
+    .air-raid :is(.air-plane, .air-shadow) svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+    .air-raid .air-shadow path { fill: var(--air-shadow); }
+    .air-raid .air-plane.ally path { fill: var(--air-ally); }
+    .air-raid .air-plane.foe path { fill: var(--air-foe); }
+    /* 水侦翼下那对浮筒淡一点，和机身分得开 */
+    .air-raid .air-plane path.float { fill-opacity: .72; }
+    /* 尾迹：机尾拖一道淡线，跟着机身转 */
+    .air-raid .air-plane::before {
+      content: ''; position: absolute; right: 88%; top: 50%; width: 44px; height: 2px; margin-top: -1px;
+      background: linear-gradient(90deg, transparent, var(--air-trail));
+    }
+    .air-raid .air-plane.downed::before { display: none; }
+    .air-raid .air-puff { width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: radial-gradient(circle, var(--air-smoke) 0 45%, transparent 72%); }
+    /* 夜战开场：暗幕铺满整层；照明弹一颗亮点，升到头炸开一大片淡光 */
+    .air-raid .air-night-veil { width: 100%; height: 100%; background: var(--air-night); }
+    .air-raid .air-flare { width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: radial-gradient(circle, var(--air-flash) 0 40%, var(--air-flare) 62%, transparent 72%); }
+    .air-raid .air-flare-glow { width: 260px; height: 260px; margin: -130px 0 0 -130px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--air-flare) 42%, transparent) 0, color-mix(in srgb, var(--air-flare) 16%, transparent) 38%, transparent 68%); }
+    /* MVP：一道金光扫过那一行，名字一带蹦出几颗星 */
+    .air-raid .air-mvp-sweep { width: 160px; height: 40px; margin: -20px 0 0 -80px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--gold) 38%, transparent), transparent); }
+    /* MVP 的奖励星：按国籍换图形（renderer/air-raid 的 EMBLEM_SVG），颜色按类；描一道细边，浅色底上白星也看得见 */
+    .air-raid .air-star { width: 18px; height: 18px; margin: -9px 0 0 -9px; }
+    .air-raid .air-star svg { display: block; width: 100%; height: 100%; overflow: visible; }
+    .air-raid .air-star svg * { stroke: var(--air-emblem-edge); stroke-width: .7; }
+    .air-raid .air-star .e-gold { fill: var(--gold); }
+    .air-raid .air-star .e-bronze { fill: var(--air-emblem-bronze); }
+    .air-raid .air-star .e-silver { fill: var(--air-emblem-silver); }
+    .air-raid .air-star .e-dark { fill: var(--air-emblem-dark); }
+    .air-raid .air-star .e-white { fill: var(--air-emblem-white); }
+    .air-raid .air-star .e-red { fill: var(--air-emblem-red); }
+    .air-raid .air-star .e-petal { fill: var(--air-emblem-petal); }
+    .air-raid .air-star .e-blue { fill: var(--air-emblem-blue); }
+    /* 地图节点：涡潮的漩涡是几段转着的弧；小牌子＝图标＋「+N」；补给的小点与到了冒的圈；物资箱带一道箍；饭团底下一块海苔 */
+    .air-raid .air-swirl { width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; border: 3px solid transparent; border-top-color: var(--air-swirl); border-right-color: color-mix(in srgb, var(--air-swirl) 50%, transparent); }
+    .air-raid .air-chip { display: inline-flex; align-items: center; gap: 3px; height: 20px; margin: -10px 0 0 -26px; padding: 0 7px 0 3px; border-radius: 10px; background: var(--air-chip-bg); color: var(--air-chip-ink); font-size: 12px; font-weight: 600; font-style: normal; white-space: nowrap; }
+    .air-raid .air-chip img { width: 16px; height: 16px; display: block; }
+    .air-raid .air-supply-dot { width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--air-supply); }
+    .air-raid .air-pop { width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; border: 2px solid var(--air-supply); }
+    .air-raid .air-crate { width: 14px; height: 11px; margin: -5.5px 0 0 -7px; border-radius: 2px; background: linear-gradient(90deg, transparent 42%, rgba(0, 0, 0, .3) 42% 58%, transparent 58%), var(--air-crate); }
+    .air-raid .air-onigiri { width: 16px; height: 15px; margin: -7.5px 0 0 -8px; border-radius: 50% 50% 40% 40% / 60% 60% 40% 40%; background: var(--air-rice); box-shadow: 0 0 0 1px rgba(0, 0, 0, .15); }
+    .air-raid .air-onigiri::after { content: ''; position: absolute; left: 4px; right: 4px; bottom: 0; height: 6px; border-radius: 1px; background: var(--air-nori); }
+    /* 支援舰队的炮弹 */
+    .air-raid .air-shell { width: 34px; height: 3px; margin: -1.5px 0 0 -17px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--air-tracer) 75%, var(--air-flash)); }
+    .air-raid .air-tracer { width: 26px; height: 2px; margin: -1px 0 0 -13px; border-radius: 1px; background: linear-gradient(90deg, transparent, var(--air-tracer) 70%, var(--air-flash)); }
+    .air-raid .air-spark { width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: radial-gradient(circle, var(--air-flash) 0 12%, var(--air-tracer) 22% 38%, transparent 70%); }
     .fleet-skin .ships[data-hit-fx] .ship,
     .fleet-skin .ship[data-crack],
     .fleet-skin .ship[data-hit] { padding-left: 20px; }
@@ -7198,6 +7443,42 @@
        积水抽干后留在原水线的锈渍（进水层最底下，出击中新进的水盖在上面） */
     .fleet-skin .ship :is(.scar-svg, .rust-svg) {
       position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible;
+    }
+    /* 编队玻璃层（维护者 2026-11-29 定：「给编队加一层科技感玻璃感让角的破裂更容易发现和区分」，选全息镀膜，
+       「特效不要这么明显」）：开关开着时每行一层很淡的镀膜——顶边一道高光、底边一线暗、两道斜向反光、很淡的扫描纹；
+       四角碎裂亮起的角镀膜碎掉、露出一片磨砂（随裂纹长短变大），四角碎裂带一点色散。
+       标记由 shared/hit-scar 的 glassCoatHtml 出，碎掉的范围挂成 --gc-<角>；排在积水之上、裂纹之下（dmg-fx 里在 glass-host 前面） */
+    @property --gc-lt { syntax: '<number>'; inherits: true; initial-value: 0; }
+    @property --gc-lb { syntax: '<number>'; inherits: true; initial-value: 0; }
+    @property --gc-rt { syntax: '<number>'; inherits: true; initial-value: 0; }
+    @property --gc-rb { syntax: '<number>'; inherits: true; initial-value: 0; }
+    .fleet-skin .ship .gc-host {
+      position: absolute; top: 0; left: 0; right: 0; z-index: 2; pointer-events: none;
+      /* 哪个角都没碎；碎了的角由行内样式改写 */
+      --gc-lt: 0; --gc-lb: 0; --gc-rt: 0; --gc-rb: 0;
+    }
+    .fleet-skin .ship .gc-host > i { position: absolute; inset: 0; }
+    .fleet-skin .ship .gc-frost { --e: 0; }
+    .fleet-skin .ship .gc-coat {
+      background:
+        linear-gradient(180deg, var(--gc-rim), transparent 2px),
+        linear-gradient(0deg, var(--gc-rim-low), transparent 1px),
+        linear-gradient(102deg, transparent 26%, var(--gc-sheen) 38%, transparent 46%, transparent 57%, var(--gc-sheen) 61%, transparent 65%),
+        repeating-linear-gradient(180deg, var(--gc-scan) 0 1px, transparent 1px 3px);
+      -webkit-mask-image:
+        radial-gradient(ellipse calc(.01px + 70px * var(--gc-lt)) calc(.01px + 30px * var(--gc-lt)) at 0 0, transparent 55%, rgba(0, 0, 0, 1) 100%),
+        radial-gradient(ellipse calc(.01px + 70px * var(--gc-lb)) calc(.01px + 30px * var(--gc-lb)) at 0 100%, transparent 55%, rgba(0, 0, 0, 1) 100%),
+        radial-gradient(ellipse calc(.01px + 70px * var(--gc-rt)) calc(.01px + 30px * var(--gc-rt)) at 100% 0, transparent 55%, rgba(0, 0, 0, 1) 100%),
+        radial-gradient(ellipse calc(.01px + 70px * var(--gc-rb)) calc(.01px + 30px * var(--gc-rb)) at 100% 100%, transparent 55%, rgba(0, 0, 0, 1) 100%);
+      -webkit-mask-composite: source-in;
+      mask-composite: intersect;
+    }
+    .fleet-skin .ship .gc-frost[data-c="lt"] { background: radial-gradient(ellipse calc(48px + 44px * var(--e)) calc(20px + 14px * var(--e)) at 0 0, var(--gc-frost), transparent); }
+    .fleet-skin .ship .gc-frost[data-c="lb"] { background: radial-gradient(ellipse calc(48px + 44px * var(--e)) calc(20px + 14px * var(--e)) at 0 100%, var(--gc-frost), transparent); }
+    .fleet-skin .ship .gc-frost[data-c="rt"] { background: radial-gradient(ellipse calc(48px + 44px * var(--e)) calc(20px + 14px * var(--e)) at 100% 0, var(--gc-frost), transparent); }
+    .fleet-skin .ship .gc-frost[data-c="rb"] { background: radial-gradient(ellipse calc(48px + 44px * var(--e)) calc(20px + 14px * var(--e)) at 100% 100%, var(--gc-frost), transparent); }
+    .fleet-skin .ships[data-hit-fx] .glass-host .scar-svg {
+      filter: drop-shadow(.5px 0 0 var(--gc-chroma-a)) drop-shadow(-.5px 0 0 var(--gc-chroma-b));
     }
     .fleet-skin .ship .glass-host[data-glass-gold="1"] path {
       stroke: var(--hit-goddess) !important;
@@ -7598,9 +7879,15 @@
       background: color-mix(in srgb, var(--water-crest) 50%, transparent);
       -webkit-mask: linear-gradient(black, black) 0 7px / calc(50% - 70px) 1px no-repeat, linear-gradient(black, black) 100% 7px / calc(50% - 70px) 1px no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='12'%3E%3Cpath d='M0 7.5C11 7.5 11 6.7 22 6.7C28 6.7 28 8.2 34 8.2C40.5 8.2 40.5 5.7 47 5.7C53.5 5.7 53.5 8.9 60 8.9C67 8.9 67 5.1 74 5.1C81 5.1 81 9 88 9C94.5 9 94.5 6 101 6C107 6 107 8.3 113 8.3C119 8.3 119 6.9 125 6.9C132.5 6.9 132.5 7.5 140 7.5' fill='none' stroke='black' stroke-width='1'/%3E%3C/svg%3E") 50% 0 / 140px 12px no-repeat;
       mask: linear-gradient(black, black) 0 7px / calc(50% - 70px) 1px no-repeat, linear-gradient(black, black) 100% 7px / calc(50% - 70px) 1px no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='12'%3E%3Cpath d='M0 7.5C11 7.5 11 6.7 22 6.7C28 6.7 28 8.2 34 8.2C40.5 8.2 40.5 5.7 47 5.7C53.5 5.7 53.5 8.9 60 8.9C67 8.9 67 5.1 74 5.1C81 5.1 81 9 88 9C94.5 9 94.5 6 101 6C107 6 107 8.3 113 8.3C119 8.3 119 6.9 125 6.9C132.5 6.9 132.5 7.5 140 7.5' fill='none' stroke='black' stroke-width='1'/%3E%3C/svg%3E") 50% 0 / 140px 12px no-repeat;
-      animation: ru-water-slosh var(--rt) linear var(--rd) infinite alternate;
+      animation: ru-water-slosh var(--rt) linear var(--rd) infinite;
       will-change: transform;
     }
+    /* 浪只往低的一侧走（他 11-29：「让波浪方向只往倾倒方向流」）：左边低时倒着放，从右往左 */
+    .fleet-skin .ship .water-body > .swell.rtl { animation-direction: reverse; }
+    /* 挨打那几秒（shared/water-wave，鉴按帧画）：鱼雷的进水涌入与往两边推开的浪；画着整条水线与水身，
+       这几秒平时的水体与水线藏起来，平了再接回 */
+    .fleet-skin .ship .water-body > .impact-wave { position: absolute; left: 0; top: -12px; overflow: visible; pointer-events: none; }
+    .fleet-skin .ship .water-body > .impact-wave .line { fill: none; stroke: color-mix(in srgb, var(--water-crest) 50%, transparent); stroke-width: 1; }
     /* 起伏下面的水身：浪峰处高出水线的那一小块是水色 */
     .fleet-skin .ship .water-body > .swell::before {
       content: ''; position: absolute; inset: 0;
@@ -7611,7 +7898,7 @@
     .fleet-skin .ship .water-body.dock > .surface { background: var(--water-dock-deep); }
     .fleet-skin .ship .water-body.dock > .swell { background: color-mix(in srgb, var(--water-dock-crest) 50%, transparent); }
     .fleet-skin .ship .water-body.dock > .swell::before { background: var(--water-dock-deep); }
-    /* 平移半条（＝一行宽＋起伏宽）：起伏从行左端外走到行右端外；alternate 让下一程原路走回来 */
+    /* 平移半条（＝一行宽＋起伏宽）：起伏从行左端外走到行右端外，停在行外，下一程又从左端外起步（不往回走） */
     @keyframes ru-water-slosh {
       0%, 20% { transform: translate3d(0, 0, 0); }
       65%, 100% { transform: translate3d(calc(50% + 70px), 0, 0); }
@@ -9439,6 +9726,70 @@
     }
     .mod-ji .face.eqface { font-family: inherit; }
     .mod-ji .face.shipface { width: 64px; padding: 1px; background: var(--bg0); }
+    /* 增强视觉效果 · 图鉴目录卡（维护者 2026-11-29 定，三案里选 B「全息卡」；同日「图鉴的其他几个界面也接入这个」）：
+       开关开着时页面根上挂 data-enhanced-fx，以下规则全写在它下面，关着时一条都不生效。
+       目录行带 data-holo 的（舰娘、装备里持有的，深海全部，海域里已解锁的，道具里持有的）框做成玻璃：顶边一道内高光、一条斜向反光；
+       再按档换框（档由 shared/holo-card 定）：gold 金属金框、rainbow 彩虹框（夹着本行原来的框色）、prism 彩虹掺金，后两档蒙一层淡全息。
+       鼠标移上去，卡跟着指针倾斜（最多 7°，ji.ts 挂 --holo-rx / --holo-ry）、反光点跟着走（行里的 .holo-glint，--holo-gx / --holo-gy），
+       全息条随指针平移变色（--holo-x）；减少动态效果时不倾斜（ji.ts 也不挂变量）。
+       开销（同日真实界面实测）：跟手时一律只动 transform，倾斜中的卡（.holo-live）临时升成独立图层且不走过渡，
+       反光点与全息条靠平移、不靠改背景位置；只有移开回正时缓 180ms */
+    :root[data-enhanced-fx] .mod-ji .row[data-holo] .face {
+      --holo-rx: 0deg; --holo-ry: 0deg; --holo-x: .5; --holo-gx: 0px; --holo-gy: 0px;
+      --holo-inner: linear-gradient(140deg, var(--portrait-surface), var(--portrait-surface-deep));
+      position: relative; overflow: hidden; isolation: isolate;
+      transform: perspective(220px) rotateX(var(--holo-ry)) rotateY(var(--holo-rx));
+      transition: transform 180ms var(--motion-ease);
+    }
+    :root[data-enhanced-fx] .mod-ji .row[data-holo] .face.shipface { --holo-inner: linear-gradient(var(--bg0), var(--bg0)); }
+    :root[data-enhanced-fx] .mod-ji .row[data-holo] .face.holo-live { transition: none; will-change: transform; }
+    :root[data-enhanced-fx] .mod-ji .row[data-holo] .face::after {
+      content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 3;
+      background:
+        linear-gradient(180deg, var(--holo-rim), transparent 1.5px),
+        linear-gradient(115deg, transparent 34%, var(--holo-sheen) 46%, transparent 58%);
+    }
+    :root[data-enhanced-fx] .mod-ji .row[data-holo="gold"] .face {
+      border-color: transparent;
+      background:
+        var(--holo-inner) padding-box,
+        linear-gradient(135deg, var(--holo-gold-hi), var(--rarity-5) 30%, var(--holo-gold-lo) 52%, var(--rarity-5) 72%, var(--holo-gold-hi)) border-box;
+    }
+    :root[data-enhanced-fx] .mod-ji .row[data-holo="rainbow"] .face {
+      border-color: transparent;
+      background:
+        var(--holo-inner) padding-box,
+        conic-gradient(from 210deg, var(--holo-1), var(--holo-2), var(--holo-3), var(--rc), var(--holo-4), var(--holo-5), var(--holo-1)) border-box;
+    }
+    :root[data-enhanced-fx] .mod-ji .row[data-holo="prism"] .face {
+      border-color: transparent;
+      background:
+        var(--holo-inner) padding-box,
+        conic-gradient(from 210deg, var(--holo-gold-hi), var(--holo-1), var(--rarity-8), var(--holo-4), var(--holo-gold-hi), var(--holo-5), var(--rarity-8), var(--holo-gold-hi)) border-box;
+    }
+    /* 全息：三倍宽的彩虹条，平时停在中间、淡淡一层；悬停时浓一些、随指针平移 */
+    :root[data-enhanced-fx] .mod-ji .row:is([data-holo="rainbow"], [data-holo="prism"]) .face::before {
+      content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 300%; z-index: 2; pointer-events: none;
+      opacity: var(--holo-foil-alpha);
+      background: linear-gradient(120deg, var(--holo-1), var(--holo-2) 12%, var(--holo-3) 24%, var(--holo-4) 36%, var(--holo-5) 48%, var(--holo-1) 60%, var(--holo-2) 72%, var(--holo-3) 84%, var(--holo-4));
+      transform: translateX(calc(var(--holo-x) * -66.667%));
+      transition: opacity 180ms;
+    }
+    :root[data-enhanced-fx] .mod-ji .row:is([data-holo="rainbow"], [data-holo="prism"]):hover .face::before { opacity: .42; }
+    :root[data-enhanced-fx] .mod-ji .row:is([data-holo="rainbow"], [data-holo="prism"]) .face.holo-live::before { will-change: transform; }
+    /* 反光点：行里的 .holo-glint（平时 hidden），悬停时亮起、跟着指针平移；大小随框（横幅约 54px、图标约 27px） */
+    :root[data-enhanced-fx] .mod-ji .row[data-holo] .face > .holo-glint {
+      display: block; position: absolute; left: 0; top: 0; width: 88%; aspect-ratio: 1; z-index: 2; pointer-events: none;
+      border-radius: 50%; opacity: 0;
+      background: radial-gradient(circle closest-side, var(--holo-glint), transparent);
+      transform: translate(calc(var(--holo-gx) - 50%), calc(var(--holo-gy) - 50%));
+      transition: opacity 180ms;
+    }
+    :root[data-enhanced-fx] .mod-ji .row[data-holo]:hover .face > .holo-glint { opacity: 1; }
+    :root[data-enhanced-fx] .mod-ji .row[data-holo] .face.holo-live > .holo-glint { will-change: transform; }
+    @media (prefers-reduced-motion: reduce) {
+      :root[data-enhanced-fx] .mod-ji .row[data-holo] .face { transform: none; transition: none; }
+    }
     .mod-ji .face.mapface {
       position: relative; width: 64px; padding: 2px; overflow: hidden;
       background: var(--tint-teal-face); border-color: var(--tint-teal-face-line);
@@ -14284,6 +14635,8 @@
       .fleet-skin .ship .dock-weld-scan,
       .fleet-skin .ship .dock-derust,
       .fleet-skin .ship .dock-sub-bubble { display: none; }
+      /* 制空动画整层不演（renderer/air-raid 本来就不起，这里兜底） */
+      .fleet-skin .ships[data-hit-fx] > .air-raid { display: none; }
       .fleet-skin .ship[data-listed="1"] { transition: none; }
       .dock,
       /* 浮层打开时的内容入场：JS 那边 reduceMotion 就直接不放了，这条是双保险 */

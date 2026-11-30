@@ -32,7 +32,7 @@ import {
   setGameScaleApplier,
 } from './game-scale'
 import { GAME_WIDTH, computeGameLayout } from '../shared/game-scale'
-import { getUiZoom, initKernel, initUiZoom, mg, onUiZoom, openBrowseWindow, setUiZoom } from './kernel'
+import { getUiZoom, initKernel, initUiZoom, installEnhancedFx, mg, onUiZoom, openBrowseWindow, setUiZoom } from './kernel'
 import { initBgmPreview } from './bgm-preview'
 import { initPreviewBar } from './preview-bar'
 import { initLink } from './link'
@@ -867,6 +867,7 @@ void (async () => {
   installCrashNet() // 先张网，后面每一步出的事才有地方落
   initUiZoom() // 先恢复界面缩放，避免装配后再抖一次
   initInputClear()
+  installEnhancedFx()
   const snapshotReady = initKernel()
   if (!POP_MODULE) installWelcomeSceneMemory({
     config,

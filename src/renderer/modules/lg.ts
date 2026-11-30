@@ -877,6 +877,24 @@ export const showSortieReadinessToast = (
   )
 }
 
+/** 进远征页时第 2～4 舰队没补满（判定在 ru）。点「→」跳到第一支没补满的那队 */
+export const showExpeditionSupplyToast = (title: string, detail: string, fleetId: number) => {
+  showToast(
+    {
+      id: 'expeditionSupply',
+      label: '远征前补给',
+      note: '进入远征页时',
+      sev: 'warn',
+      icon: '!',
+      jump: 'ru',
+      jumpLabel: `检查第${fleetId}舰队`,
+    },
+    title,
+    detail,
+    { type: 'fleet', id: fleetId },
+  )
+}
+
 // ---- 出击勿扰（自动 + 手动）----
 
 const dndActive = () => extras.manualDnd || (!!mg.sortie?.active && !mg.sortie.practice)

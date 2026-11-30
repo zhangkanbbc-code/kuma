@@ -99,6 +99,12 @@ interface BuildHelpers {
   ships: (...names: string[]) => number[]
   /** 同一改造链的全部形态（按链根名） */
   chain: (...rootNames: string[]) => number[]
+  /**
+   * 写规则之后才实装的追加形态（改二偵、改二補）：精确日文名，主数据里有就收、没有就跳过，不抛。
+   * 只给「在已点名的形态之外再多认几艘」用——还没实装的形态不可能在队里，跳过不会让门变松；
+   * 门本身的形态仍走 ships，查不到照样整条弃用
+   */
+  shipsIfImplemented: (...names: string[]) => number[]
   /** 指定国籍（ship-nationality id）的全部舰娘，可再按舰种过滤 */
   nationality: (natIds: number[], stypes?: number[]) => number[]
   /** 精确日文名 → 该舰的舰级号（api_ctype）；名字解析不了或主数据没这一项都抛 MissingEntity */
@@ -255,7 +261,8 @@ const DRAFTS: RuleDraft[] = [
         groups: [
           group('飞龙改二/改三', 1, { ships: h.ships('飛龍改二', '飛龍改三'), flagship: true }),
           group('三十二驱改二/风云改二', 3, {
-            ships: h.ships('玉波改二', '涼波改二', '藤波改二', '早波改二', '浜波改二', '風雲改二'),
+            // 涼波改二補：后来实装的形态一并算（维护者裁决 2026-11-30，见 quest-text-notes 那一段）
+            ships: [...h.ships('玉波改二', '涼波改二', '藤波改二', '早波改二', '浜波改二', '風雲改二'), ...h.shipsIfImplemented('涼波改二補')],
           }),
         ],
       },
@@ -1230,7 +1237,8 @@ const DRAFTS: RuleDraft[] = [
         { kind: 'scrapEquip', equipId: h.equip('瑞雲'), count: 3 },
       ],
       stateGoal: {
-        secretary: { label: '由良改二', ships: h.ships('由良改二'), stypes: [] },
+        // 由良改二偵：后来实装的形态一并算（维护者裁决 2026-11-30）
+        secretary: { label: '由良改二', ships: [...h.ships('由良改二'), ...h.shipsIfImplemented('由良改二偵')], stypes: [] },
         equipment: [
           {
             label: '零式水上侦察机11型乙（★max·第1格）',
@@ -1290,7 +1298,12 @@ const DRAFTS: RuleDraft[] = [
       tasks: [],
       partial: true,
       stateGoal: {
-        secretary: { label: '川内改二/由良改二', ships: h.ships('川内改二', '由良改二'), stypes: [] },
+        // 川内改二偵、由良改二偵：后来实装的形态一并算（维护者裁决 2026-11-30）
+        secretary: {
+          label: '川内改二/由良改二',
+          ships: [...h.ships('川内改二', '由良改二'), ...h.shipsIfImplemented('川内改二偵', '由良改二偵')],
+          stypes: [],
+        },
         equipment: [
           {
             label: '九八式水上侦察机(夜侦)（★max·第1格）',
@@ -1455,7 +1468,8 @@ const DRAFTS: RuleDraft[] = [
       stateGoal: {
         secretary: {
           label: '清霜改二/改二丁/朝霜改二',
-          ships: h.ships('清霜改二', '清霜改二丁', '朝霜改二'),
+          // 朝霜改二補：后来实装的形态一并算（维护者裁决 2026-11-30）
+          ships: [...h.ships('清霜改二', '清霜改二丁', '朝霜改二'), ...h.shipsIfImplemented('朝霜改二補')],
           stypes: [],
         },
         equipment: [
@@ -1621,6 +1635,11 @@ export const buildKumaQuestRules = (
   }
   const helpers: BuildHelpers = {
     ships: (...names) => names.map(one),
+    shipsIfImplemented: (...names) =>
+      names.flatMap((name) => {
+        const id = nameToId.get(name) ?? context.shipIdsByName.get(name)?.[0]
+        return id ? [id] : []
+      }),
     chain: (...rootNames) => {
       const out = new Set<number>()
       for (const name of rootNames) for (const id of chainOf(one(name))) out.add(id)

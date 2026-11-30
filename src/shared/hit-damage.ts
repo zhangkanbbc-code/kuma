@@ -4,11 +4,12 @@
 // 积水抽干转成锈渍（returnToPort），四角碎裂的大小跟着缺失血量走（shared/hit-scar）。
 // 只在内存里——重启后本就带伤的舰照账本里的战斗把这一轮挨的每一下重放出来（damageChainOf / replayDamageChain，
 // 按出击分段，之前的出击在段尾转成历史战损），接不上（中途泊修回过血等）就只按缺失血量给四角碎裂。
+// 几何的种子按这一轮伤开头那场战斗取（damageSeedOf / damageRoundHeadOf），挨打当场与重放同一个依据，重开前后是同一套伤口。
 // 纯逻辑层，无 DOM/Electron 依赖。
 
 import { damageTierOf } from './battle-damage'
 import { aswDetonateAt, HIT_REPORT_FX } from './fleet-fx-timing'
-import { buildBulletHole, type GlassHole, type RowZones } from './hit-glass'
+import { buildBulletHole, hashSeed, type GlassHole, type RowZones } from './hit-glass'
 import { analyzeShipHitReport, type HitDominant, type ShipHitReport } from './hit-report'
 import type { BattleView } from './mg-types'
 
@@ -321,6 +322,39 @@ export const damageChainOf = (battlesNewestFirst: readonly BattleView[], ship: C
     expect = entry.hpStart
   }
   return { status: 'open', battles: chain.reverse(), startHp: expect }
+}
+
+/**
+ * 这一轮伤的种子（维护者 2026-11-29 定：伤口要「记住」，不修的话重开 kuma 还是这一套）：
+ * 弹孔落点、四个角谁先裂、裂纹走向、锈迹形状都由种子定，种子按这一轮伤从哪一场战斗开始来取——
+ * 出击开始时刻＋第几战，与账本 battle_snapshots 的 sortie_id / battle_no 同一套编号。
+ * 挨打当场与重开后照账本重放用同一个依据，重开前后就是同一套伤口。
+ * 落在 1..65535：几何散列里种子还要再乘两回，取大了会越过双精度能精确表示的整数、低位全变成 0
+ */
+export const damageSeedOf = (sortieStartTs: number, battleNo: number): number =>
+  1 + (hashSeed(sortieStartTs % 2147483647, battleNo) % 65535)
+
+export type DamageRoundHead =
+  | { status: 'done'; battle: BattleView }
+  /** 最大耐久变过（改装、近代化改修）：认不出这一轮从哪开始 */
+  | { status: 'broken' }
+  /** 还没找到（要更早的记录） */
+  | { status: 'open' }
+
+/**
+ * 这一轮伤从哪一场开始：从最近一场往回，第一场满血开场的就是。这一轮里每场开场都带伤，
+ * 中途泊修回过一点血也还是同一轮（所以不像 damageChainOf 那样要求血量一路接得上）；
+ * 回满过的话之后那场开场就是满血，自然停在那里
+ */
+export const damageRoundHeadOf = (battlesNewestFirst: readonly BattleView[], ship: ChainShip): DamageRoundHead => {
+  for (const battle of battlesNewestFirst) {
+    if (battle.practice) continue
+    const entry = battle.fShips.find((s) => s.rosterId === ship.id)
+    if (!entry) continue
+    if (entry.hpMax !== ship.maxhp) return { status: 'broken' }
+    if (entry.hpStart >= entry.hpMax) return { status: 'done', battle }
+  }
+  return { status: 'open' }
 }
 
 export interface ReplayDeps {

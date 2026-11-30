@@ -338,28 +338,29 @@ test('玻璃层 SVG：内容区蒙版压浅、破口从裂纹层镂空、裂纹 
   assert.equal(hitGlassSvg({ id: 105, holes: [], tier: 'heavy', zones, progress: null }), '')
 })
 
-test('进水液面：右侧（破口侧）更深；入渠扶正回 0° 时液面变平；水线上间歇有浪来回横穿整行', () => {
+test('进水液面：右侧（破口侧）更深；入渠扶正回 0° 时液面变平；水线上间歇有浪往低的一侧横穿整行', () => {
   const { hitWaterHtml } = load('hit-glass')
   const read = (html) => ({ top: Number(html.match(/--water-top:(-?[\d.]+)px/)[1]), tilt: Number(html.match(/--water-tilt:(-?[\d.]+)deg/)[1]) })
   const listed = hitWaterHtml({ level: 40, listNow: 1, listBase: 1, docked: false, width: 600, height: H })
   assert.ok(read(listed).tilt < 0, `液面往右升（右侧更深）：tilt ${read(listed).tilt}`)
-  assert.match(listed, /^<span class="water-body"[^>]*><i class="surface"><\/i><i class="swell" style="[^"]+"><\/i><\/span>$/)
+  assert.match(listed, /^<span class="water-body"[^>]*><i class="surface"><\/i><i class="swell" style="[^"]+"><\/i><\/span>$/, '右边低：浪从左往右走（不带 rtl）')
+  assert.match(hitWaterHtml({ level: 40, listNow: -1, listBase: 1, docked: false, width: 600, height: H }), /<i class="swell rtl"/, '左边低就从右往左')
   const righted = hitWaterHtml({ level: 40, listNow: 0, listBase: 1, docked: true, width: 600, height: H })
   assert.equal(read(righted).tilt, 0, '扶正后液面水平')
   assert.match(righted, /class="water-body dock"/, '入渠里的水用入渠色')
   assert.ok(read(hitWaterHtml({ level: 50, listNow: 0, listBase: 0, docked: false, width: 600, height: H })).top < read(hitWaterHtml({ level: 20, listNow: 0, listBase: 0, docked: false, width: 600, height: H })).top, '水越多液面越高')
   assert.equal(hitWaterHtml({ level: 0.2, listNow: 0, listBase: 0, docked: false, width: 600, height: H }), '')
-  // 浪（他 11-28 连报四次，见样式表注释）：浪是水线自己的一段起伏，间歇地从一端走到另一端再走回来；
+  // 浪（他 11-28 连报四次，见样式表注释）：浪是水线自己的一段起伏，间歇地往低的一侧走，不往回走（11-29）；
   // 周期与错相按舰稳定随机，同一艘每次一样，换一艘就不一样
   const swellOf = (html) => {
-    const m = html.match(/class="swell" style="--rt:([\d.]+)s;--rd:(-?[\d.]+)s"/)
+    const m = html.match(/class="swell(?: rtl)?" style="--rt:([\d.]+)s;--rd:(-?[\d.]+)s"/)
     return { period: Number(m[1]), delay: Number(m[2]) }
   }
   const seeded = (seed) => hitWaterHtml({ level: 40, listNow: 1, listBase: 1, docked: false, width: 600, height: H, seed })
   assert.equal(seeded(105), seeded(105), '同一艘逐字节一样，重画不打断正在走的浪')
   assert.notEqual(seeded(105), seeded(106), '不同的舰浪不在同一拍')
   const periods = Array.from({ length: 40 }, (_, i) => swellOf(seeded(200 + i)))
-  assert.ok(periods.every((s) => s.period >= 13 && s.period <= 19 && s.delay <= 0 && -s.delay < s.period * 2), '单程 13～19s，错相落在一来一回之内')
+  assert.ok(periods.every((s) => s.period >= 13 && s.period <= 19 && s.delay <= 0 && -s.delay < s.period), '一个周期 13～19s，错相落在一个周期之内')
   const css = fs.readFileSync(path.join(ROOT, 'src/renderer/index.html'), 'utf8')
   const rule = (selector) => css.slice(css.indexOf(`${selector} {`), css.indexOf('\n    }', css.indexOf(`${selector} {`)))
   const swell = rule('.fleet-skin .ship .water-body > .swell')
@@ -369,7 +370,8 @@ test('进水液面：右侧（破口侧）更深；入渠扶正回 0° 时液面
   assert.match(swell, /linear-gradient\(black, black\) 0 7px \/ calc\(50% - 70px\) 1px no-repeat, linear-gradient\(black, black\) 100% 7px \/ calc\(50% - 70px\) 1px no-repeat, url\(/, '两段平线接在起伏两头')
   assert.match(swell, /M0 7\.5C[^']*140 7\.5'/, '起伏首尾都落在水线上，两头收平')
   assert.doesNotMatch(swell, /linear-gradient\(90deg/, '不靠淡出收两头')
-  assert.match(swell, /animation: ru-water-slosh var\(--rt\) linear var\(--rd\) infinite alternate;/, '走到另一端后原路走回来')
+  assert.match(swell, /animation: ru-water-slosh var\(--rt\) linear var\(--rd\) infinite;/, '走到另一端停在行外，下一程又从起点那头来，不往回走')
+  assert.match(css, /\.fleet-skin \.ship \.water-body > \.swell\.rtl \{ animation-direction: reverse; \}/, '左边低倒着放')
   const slosh = css.slice(css.indexOf('@keyframes ru-water-slosh {'), css.indexOf('}\n    }', css.indexOf('@keyframes ru-water-slosh {')))
   assert.match(slosh, /0%, 20% \{ transform: translate3d\(0, 0, 0\); \}/, '起点停一阵')
   assert.match(slosh, /65%, 100% \{ transform: translate3d\(calc\(50% \+ 70px\), 0, 0\);/, '平移半条＝一行宽＋起伏宽：从行左端外走到右端外')
@@ -595,6 +597,16 @@ test('编队行：玻璃挂件的属性挂在行上、图层进 .dmg-fx、连接
 
 
 // 2026-11-26 他报「编队的动画消失是1帧消失」：余韵到点、泊修撤下都是硬切。
+// 编队玻璃层（全息镀膜，维护者 2026-11-29 定）开关开着时每行常驻：演出淡完后这一行只剩它——
+// 不挂余韵、泊修、在渠属性，不要修理底色，不留连接线
+const assertOnlyCoat = (fx, message) => {
+  assert.ok(fx, message)
+  assert.equal(fx.attrs, ' data-glass', message)
+  assert.equal(fx.wash, false, message)
+  assert.equal(fx.tether, '', message)
+  assert.match(fx.layers, /class="gc-host"/, message)
+}
+
 // 交接包：女神余韵「自然淡去」、入渠水青「约 2–3 秒后归于平静」。切 ru.ts 真代码跑，计时器与时钟换成假的。
 const fadeHarness = () => {
   let now = 1000
@@ -653,7 +665,7 @@ test('余韵退场：到点先挂 data-aura-fade 淡出，FX_FADE_MS 后再撤�
     assert.equal(rows.get(7).attrs.has('data-aura-fade'), true, '淡出没播完不撤')
     advance(1)
     assert.equal(rows.get(7).attrs.has('data-aura-fade'), false)
-    assert.equal(api.shipGlassFx({ id: 7, nowhp: 40, maxhp: 40 }, false), null, '淡完不留痕迹')
+    assertOnlyCoat(api.shipGlassFx({ id: 7, nowhp: 40, maxhp: 40 }, false), '淡完不留痕迹（只剩玻璃层）')
   }
 })
 
@@ -665,8 +677,8 @@ test('泊修常驻态退场：撤下的工作舰与受修舰续挂原属性淡�
   assert.match(attrsOf(8), /data-berth-repair="1" data-berth-fade="1"/)
   assert.match(api.shipGlassFx({ id: 8, nowhp: 30, maxhp: 40 }, false).tether, /berth-tether/, '连接线淡出期间还在')
   advance(api.FX_FADE_MS)
-  assert.equal(api.shipGlassFx({ id: 7, nowhp: 40, maxhp: 40 }, false), null)
-  assert.equal(api.shipGlassFx({ id: 8, nowhp: 30, maxhp: 40 }, false), null)
+  assertOnlyCoat(api.shipGlassFx({ id: 7, nowhp: 40, maxhp: 40 }, false), '工作舰淡完只剩玻璃层')
+  assertOnlyCoat(api.shipGlassFx({ id: 8, nowhp: 30, maxhp: 40 }, false), '受修舰淡完只剩玻璃层')
   assert.ok(rows.get(8).removed.some((selector) => selector.includes('berth-tether')), '淡完就地拆连接线')
   // 9 刚撤下又在下一次渲染里亮起：取消淡出，照常显示
   api.noteBerthFade(new Set([9]), new Set())
@@ -721,9 +733,9 @@ test('演出期间重画续挂同一份被弹参数与修理底色，播完才�
   now += 1160
   assert.equal(api.shipHitShake(ship), null, '播完才撤')
   api.repairWashUntil.set(6, now + 1500)
-  assert.match(api.shipGlassFx({ id: 6, nowhp: 40, maxhp: 40 }, false).layers, /fx-flash/)
+  assert.equal(api.shipGlassFx({ id: 6, nowhp: 40, maxhp: 40 }, false).wash, true, '修理演出期间续挂底色')
   now += 1500
-  assert.equal(api.shipGlassFx({ id: 6, nowhp: 40, maxhp: 40 }, false), null)
+  assertOnlyCoat(api.shipGlassFx({ id: 6, nowhp: 40, maxhp: 40 }, false), '播完才撤（只剩玻璃层）')
 })
 
 test('带伤入渠：行挂 data-docked 与入渠特色层，红黄告警与故障撤掉、换成缓慢脉冲的恢复光；弹孔照留', () => {

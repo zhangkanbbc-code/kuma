@@ -1,7 +1,11 @@
 // 锐 (Ru) · 编队展示。判定/度量/个体三层 + 联合舰队合并度量。
 // 数据边界：制空/索敌33/TP 走 fleet-calc（poi 口径 + 战斗计算模型 + wikiwiki 逐条核对）。
-import type { AirBaseSquad, BattleLevelUp, BattleView, Deck, PlayerShip } from '../../shared/mg-types'
+import type { AirBaseSquad, BattleLevelUp, BattleShipView, BattleView, Deck, PlayerShip } from '../../shared/mg-types'
 import { fleetStateTone } from '../../shared/fleet-state-tone'
+import { playWaterImpact } from '../water-impact'
+import { playAirRaid, playMvp, playNightOpening, playNodeScenes, type AirIconHtml, type MvpTarget, type NightOpeningPlayOptions, type NodeScene } from '../air-raid'
+import { airCraftOf, airTierOf, fleetPlanesOf, mvpEmblemOf, planeSpriteOf, type AirBaseWave, type AirCraft, type AirSide, type FleetPlane, type SupportKind } from '../../shared/air-raid'
+import { shipNationalityIdFromSortId } from '../../shared/ship-nationality'
 import {
   createHpWatch,
   hitCrackTier,
@@ -29,6 +33,8 @@ import {
   dockScar,
   dockWater,
   damageChainOf,
+  damageRoundHeadOf,
+  damageSeedOf,
   emptyDamageState,
   replayDamageChain,
   reconcileScar,
@@ -41,7 +47,7 @@ import {
 } from '../../shared/hit-damage'
 import { analyzeShipHitReport } from '../../shared/hit-report'
 import { barToneStops, type BarToneStop } from '../../shared/bar-tone'
-import { hitRustSvg, hitScarSvg, scarExtents, scarGeometry, scarMerge, scarParts, type ScarCorner } from '../../shared/hit-scar'
+import { glassCoatHtml, hitRustSvg, hitScarSvg, scarExtents, scarGeometry, scarMerge, scarParts, type ScarCorner } from '../../shared/hit-scar'
 import { isSubmarineStype } from '../../shared/kcs-domain'
 import {
   createRepairWatch,
@@ -49,7 +55,7 @@ import {
   type RepairFxEvent,
   type RepairItemSignal,
 } from '../../shared/repair-fx'
-import { HIT_REPORT_FX, REPAIR_FX, RETURN_FX, repairFxTotal, type DockOutStyle } from '../../shared/fleet-fx-timing'
+import { aswDetonateAt, HIT_REPORT_FX, REPAIR_FX, RETURN_FX, repairFxTotal, type DockOutStyle } from '../../shared/fleet-fx-timing'
 import { airBaseCustomName } from '../../shared/air-base-name'
 import { airBaseTabGlow } from '../../shared/air-base-tab'
 import { AIR_BASE_MUTE_KEY, isAirBaseAreaMuted, toggleAirBaseAreaMute, unmutedAirBaseSquads } from '../../shared/air-base-mute'
@@ -110,11 +116,13 @@ import {
   commitPaneHtml,
   deferPassive,
   forgetCommittedHtml,
+  keepAnimationPhases,
   onFilterInput,
   onMgChange,
   onMourningChange,
   onQpChange,
   onSortieScreen,
+  onGameScene,
   onTick,
   sunkEffectsEnabled,
   fleetStateToneEnabled,
@@ -156,7 +164,7 @@ import {
 import { equipTypeIconHtml } from '../equip-icon'
 import { isAviationEquipType } from '../equip-category'
 import { countCapacitySlotitems } from '../equip-capacity'
-import { shipThumbHtml } from '../entity-art'
+import { MATERIAL_ICON_BY_INDEX, materialIconHtml, shipThumbHtml, useItemIconHtml } from '../entity-art'
 import {
   SANDBOX_CAP,
   SANDBOX_DECK_ID,
@@ -184,7 +192,7 @@ import { activeEventAreaIds, sallyVerdict } from '../../shared/sally-lock'
 import { sallyMarkHtml } from '../sally-tag'
 import { invalidateRemodelOrder, progressiveRemodelOf, remodelChainRoot } from '../remodel'
 import { remodelStageLabel } from '../../shared/remodel-label'
-import { showSortieReadinessToast } from './lg'
+import { showExpeditionSupplyToast, showSortieReadinessToast } from './lg'
 import { questName } from './qn'
 import {
   deckBuilderJson,
@@ -1098,7 +1106,10 @@ const shipRow = (deck: Deck, ship: PlayerShip, isFlag: boolean) => {
   const stateBar = tone?.labels.length ? `<span class="state-bar" title="${tone.labels.join(' · ')}"></span>` : ''
   const hit = !escaped && !isSunkInSortie(ship.id) ? shipHitShake(ship) : null
   const crack = !escaped && !isSunkInSortie(ship.id) ? shipHitCrack(ship) : null
-  const fractureCss = crack || shattered ? shipHitFracture(ship) : ''
+  // 战损记录（种子、按缺失血量的保底碎裂、照账本重放）凡带伤的行都要补，不止到了小破线的：擦伤也有一角碎裂与弹孔。
+  // 头像裁角与故障错相变量照旧只挂在有裂纹档的行上（2026-11-29 他报重开 kuma 后擦伤舰的战损「又消失了」：原先只在有档时才补记录）
+  const fractureVars = crack || shattered || (!escaped && ship.nowhp < ship.maxhp) ? shipHitFracture(ship) : ''
+  const fractureCss = crack || shattered ? fractureVars : ''
   // 缺角玻璃层与修理演出挂件（维护者裁决 2026-11-26）：判定在 shipGlassFx，这里只拼进去；要在 shipHitFracture 之后取（它分配种子）
   const glass = escaped ? null : shipGlassFx(ship, shattered)
   const hitSev = hit ? hit.severity : 0
@@ -1719,6 +1730,31 @@ onSortieScreen(() => {
   atMapSelect = true
   deferPassive(pane, 'ru', render)
 })
+
+// 进远征页时提醒第 2～4 舰队没补满（维护者 2026-11-30「加一个234编队未补给进入远征界面的时候弹提示」）。
+// 第一舰队派不了远征；已经在外面的不算；联合舰队编成时第二舰队也派不出去。
+// 只看补给（他点名的就是这一条；伤、疲劳归出击前检查）。
+// 进一趟远征页只弹一次：派完一支游戏可能再取一次远征表，别跟着又弹；离开远征页才复位
+let expeditionSupplyWarned = false
+const warnExpeditionSupply = (scene: 'mission' | 'away') => {
+  if (scene === 'away') {
+    expeditionSupplyWarned = false
+    return
+  }
+  if (expeditionSupplyWarned) return
+  const warnings = mg.decks
+    .filter((deck) => deck.id >= 2 && !(deck.mission?.[0] > 0) && !inCombined(deck))
+    .map((deck) => ({ deck, count: fleetShips(deck).filter(isUnsupplied).length }))
+    .filter((warning) => warning.count > 0)
+  if (!warnings.length) return
+  expeditionSupplyWarned = true
+  showExpeditionSupplyToast(
+    '远征前检查：舰队未补给',
+    warnings.map(({ deck, count }) => `${fleetLabel(deck).canonical}：未补给 ${count}`).join('；'),
+    warnings[0].deck.id,
+  )
+}
+onGameScene(warnExpeditionSupply)
 
 /**
  * 札在**打开活动图**时提醒;陆航在**打开驻有中队的海区**时提醒
@@ -3280,6 +3316,21 @@ const scarMarkupOf = (shipId: number, state: ShipDamageState, progress: number |
 const glassLayersOf = (shipId: number, state: ShipDamageState, tier: HitGlassTier | null, progress: number | null, welded: boolean): string =>
   `${scarMarkupOf(shipId, state, progress)}${state.holes.length ? glassMarkupOf(shipId, state, tier, progress, welded) : ''}`
 
+/** 不量列位置时给玻璃层的空区域：满血没有碎角，用不到 */
+const NO_ZONES: RowZones = { width: 0, height: 0, avoid: [], safe: [] }
+
+/** 编队玻璃层（全息镀膜，shared/hit-scar glassCoatHtml）：碎掉的角与四角碎裂同一份缺失血量（入渠时按进度缩回） */
+const glassCoatOf = (shipId: number, state: ShipDamageState | undefined, progress: number | null): string => {
+  const loss = state ? dockScar(state.scar ?? 0, progress) : 0
+  return glassCoatHtml({
+    shipId,
+    seedKey: state?.seedKey ?? 0,
+    zones: loss > 0 ? glassZonesOf(shipId) : NO_ZONES,
+    loss,
+    height: cachedRowHeight,
+  })
+}
+
 /** 锈渍（入渠时随进度除净） */
 const rustMarkupOf = (shipId: number, state: ShipDamageState, progress: number | null): string => {
   const zones = glassZonesOf(shipId)
@@ -3356,6 +3407,15 @@ const activeRepairItems = (): Map<number, RepairItemSignal> => {
 
 const tierAt = (hp: number, max: number, sunk: boolean): HitGlassTier | null =>
   sunk ? 'sunk' : hitCrackTier({ nowhp: hp, maxhp: max, docked: false })
+
+/**
+ * 满血挨了第一下，新一轮伤开头：种子按眼下这一场取（damageSeedOf：出击开始时刻＋第几战，与账本同一套编号），
+ * 重开后照账本重放时找到同一场、取到同一个种子，伤口就是同一套。出击外（理论上不会）退回流水号
+ */
+const freshDamageSeed = (): number => {
+  const sortie = mg.sortie
+  return sortie?.active && !sortie.practice && sortie.battleCount > 0 ? damageSeedOf(sortie.startTs, sortie.battleCount) : nextDamageSeed()
+}
 
 const observeFleetHits = (deck: Deck) => {
   const decks = inCombined(deck)
@@ -3477,7 +3537,7 @@ const observeFleetHits = (deck: Deck) => {
       }
       const result = applyHitReport({
         shipId: ship.id,
-        state: base ?? emptyDamageState(nextDamageSeed()),
+        state: base ?? emptyDamageState(freshDamageSeed()),
         report,
         before: drop.before,
         after: drop.after,
@@ -3609,7 +3669,9 @@ const shipGlassFx = (ship: PlayerShip, sunk: boolean): ShipGlassFx | null => {
     ? `${rustMarkupOf(ship.id, state, progress)}${waterMarkupOf(ship.id, dockWater(state.water, progress), listRaw, state.listDeg, !!dock)}`
     : ''
   const dockKind: DockKind | null = dock && ship.nowhp < ship.maxhp ? dockKindOf(state, isSubShip(ship)) : null
-  if (!glassSvg && !waterSvg && !listed && !dockKind && !berthFlag && !berthRepair && !aura && !pending) return null
+  // 玻璃层每行都有（满血也有，裂了的角才碎）；击沉的行交给击沉演出，不挂
+  const coat = sunk ? '' : glassCoatOf(ship.id, state, progress)
+  if (!coat && !glassSvg && !waterSvg && !listed && !dockKind && !berthFlag && !berthRepair && !aura && !pending) return null
   const H = cachedRowHeight
   return {
     // data-glass：行上挂了玻璃 / 进水 / 入渠层。擦伤（没到小破线、没有 data-crack）也会留弹孔、进水，
@@ -3624,7 +3686,7 @@ const shipGlassFx = (ship: PlayerShip, sunk: boolean): ShipGlassFx | null => {
       listed ? ' data-listed="1"' : ''
     }${aura ? ` data-repair-aura="${aura.kind}"` : ''}${aura?.fading ? ' data-aura-fade="1"' : ''}`,
     style: listed ? [`--list-deg:${listNow.toFixed(2)}deg`, `--list-y:${(listNow * 0.45).toFixed(2)}px`] : [],
-    layers: `<span class="water-host" style="height:${H}px">${waterSvg}</span><span class="glass-host" style="height:${H}px">${glassSvg}</span>${
+    layers: `<span class="water-host" style="height:${H}px">${waterSvg}</span>${coat}<span class="glass-host" style="height:${H}px">${glassSvg}</span>${
       dockKind ? dockLayerHtml(dockKind, state?.rust ?? 0) : ''
     }${berthRepair ? '<span class="fx-akashi-wave"></span>' : ''}<span class="fx-motes"></span><span class="fx-flash"></span><span class="fx-sweep"></span>`,
     tether: berthRepair ? '<span class="berth-tether" aria-hidden="true"></span>' : '',
@@ -3634,8 +3696,8 @@ const shipGlassFx = (ship: PlayerShip, sunk: boolean): ShipGlassFx | null => {
 
 // 每艘舰这一轮带伤的持续战损（弹孔 / 积水 / 倾角，连同头像裁角与故障错相的种子）：带伤期间（含入渠中）冻结，
 // 重画不跳位；修满（且非击沉）后清空，下次再受创换一个新种子整套重来。
-// 只在内存里：重启后本就带伤、没有逐发战报的舰先占一个种子，等量到这一行的列位置再按缺失血量补一套默认碎裂
-// （syntheticPending，见 settleSyntheticDamage）。
+// 只在内存里：重启后本就带伤、没有逐发战报的舰先占一个流水号种子、按缺失血量补一套默认碎裂，等量到这一行的列位置
+// 再照账本重放（syntheticPending，见 settleSyntheticDamage）；找得到这一轮伤开头那场的，种子换成按那场取的（freshDamageSeed 同一个依据）。
 const damageStates = new Map<number, ShipDamageState>()
 const syntheticPending = new Set<number>()
 let damageSeedSeq = 1
@@ -4168,6 +4230,20 @@ const animateScarGrowth = (svg: Element, shipId: number, prev: ShipDamageState, 
   })
 }
 
+/** 返港时新亮起的角：玻璃层在那个角碎开、磨砂显出来，与四角碎裂同一条时间线（碎掉的范围是注册过的 --gc-<角>） */
+const animateCoatBreak = (host: HTMLElement, shipId: number, prev: ShipDamageState, next: ShipDamageState) => {
+  const zones = glassZonesOf(shipId)
+  const from = scarExtents(scarGeometry(shipId, next.seedKey, zones.width, zones.height), prev.scar ?? 0)
+  const timing = { duration: RETURN_FX.scar, delay: RETURN_FX.scarAt, easing: 'cubic-bezier(.2, .7, .3, 1)', fill: 'backwards' as const }
+  host.querySelectorAll<HTMLElement>('.gc-frost').forEach((el) => {
+    const corner = el.dataset.c as ScarCorner
+    if (from[corner] > 0.001) return
+    el.animate([{ opacity: 0 }, { opacity: 1 }], timing)
+    const hole = host.style.getPropertyValue(`--gc-${corner}`)
+    if (hole) host.animate([{ [`--gc-${corner}`]: '0' }, { [`--gc-${corner}`]: hole }], timing)
+  })
+}
+
 /**
  * 返港转化：这一趟的弹孔另挂一层、照出渠的逆向收口缩掉；四角碎裂同时从旧伤长到新伤。
  * 积水另挂一层液面降下去、倾侧扶正，锈渍晚半拍从原水线显出来。都在新画好的行上播（行本身已是转化后的样子）。
@@ -4184,6 +4260,8 @@ const playReturnToPort = (row: HTMLElement, shipId: number, prev: ShipDamageStat
   }
   const scar = gh?.querySelector('.scar-svg')
   if (scar) animateScarGrowth(scar, shipId, prev, next)
+  const coat = row.querySelector<HTMLElement>('.gc-host')
+  if (coat) animateCoatBreak(coat, shipId, prev, next)
   const wh = row.querySelector<HTMLElement>('.water-host')
   if (wh && prev.water > 0.4) {
     const layer = document.createElement('span')
@@ -4223,10 +4301,13 @@ const playReturnToPort = (row: HTMLElement, shipId: number, prev: ShipDamageStat
   }
 }
 
+/** 深弹落在行宽的哪几处（%）：投下动画与舱里冲出的空气洞同一组落点 */
+const aswDropXs = (dropCount: number): number[] => (dropCount <= 1 ? [42] : dropCount === 2 ? [39, 70] : [37, 45, 71])
+
 /** 反潜：声呐扫掠 → 从行上方投下深弹（顶缘入水涟漪 + 下潜尾泡）→ 定深起爆（扣血从这一刻起，由 --hit-lead 排在样式里） */
 const playAswDrop = (row: HTMLElement, motion: HitMotion) => {
   const A = HIT_REPORT_FX.aswDrop
-  const xs = motion.dropCount <= 1 ? [42] : motion.dropCount === 2 ? [39, 70] : [37, 45, 71]
+  const xs = aswDropXs(motion.dropCount)
   const air = airFxOf(row)
   spawnSonarRing(row, xs[0], 42, 'var(--asw-sonar)', 0, 2.2)
   xs.forEach((xPct, i) => {
@@ -4269,7 +4350,7 @@ const playAswDrop = (row: HTMLElement, motion: HitMotion) => {
   spawnBubbles(row, 11, [30, 76], 'var(--asw-sonar)', motion.leadMs + 40, 44)
 }
 
-/** 鱼雷：一两条航迹从右侧敌方切入水线；命中后右侧水柱浪花与进水气泡，积水液面涨上来 */
+/** 鱼雷：一两条航迹从右侧敌方切入水线；命中后右侧水柱浪花与进水气泡，水从破口涌进来 */
 const playTorpRuns = (row: HTMLElement, motion: HitMotion, torpRatio: number, zones: RowZones) => {
   const air = airFxOf(row)
   for (let t = 0; t < motion.torpRuns; t++) {
@@ -4290,16 +4371,37 @@ const playTorpRuns = (row: HTMLElement, motion: HitMotion, torpRatio: number, zo
   }
   spawnBubbles(row, Math.round(6 + torpRatio * 8), [54, 94], 'var(--accent)', motion.leadMs + 20, 40)
   spawnSonarRing(row, 82, 72, 'var(--accent)', motion.leadMs + 10, 2.4)
-  const rise = motion.waterTo - motion.waterFrom
-  const wh = row.querySelector<HTMLElement>('.water-host')
-  if (wh && rise > 0.4) {
-    wh.animate([{ transform: `translateY(${((rise / 100) * zones.height).toFixed(1)}px)` }, { transform: 'translateY(0)' }], {
-      duration: HIT_REPORT_FX.list,
-      delay: motion.leadMs,
-      easing: 'cubic-bezier(.22,.78,.32,1)',
-      fill: 'backwards',
-    })
+  // 进水涌入（破口在右侧水线 82% 处，与声呐环同一点）：两条鱼雷就分两股，第二股晚 280ms 在第一股的水面上再涌一次。
+  // 液面没再涨（积水已到上限）也照样推出往两边的浪
+  const risePx = Math.max(0, ((motion.waterTo - motion.waterFrom) / 100) * zones.height)
+  const strength = Math.min(1, 0.6 + 0.4 * torpRatio)
+  // 已经进了水（挨打前舱里有积水）：先冲出空气洞、水挤向两边，再回灌进水（维护者 2026-11-30 定）
+  const depthPx = Math.max(0, (motion.waterFrom / 100) * zones.height)
+  const cavity = depthPx > 0.4 ? depthPx : 0
+  if (risePx > 0.4 && motion.torpRuns >= 2) {
+    playWaterImpact(row, 0.82, strength, motion.leadMs, risePx * 0.6, cavity)
+    playWaterImpact(row, 0.82, strength * 0.8, motion.leadMs + 280, risePx * 0.4, cavity)
+  } else playWaterImpact(row, 0.82, strength, motion.leadMs, risePx > 0.4 ? risePx : 0, cavity)
+}
+
+/**
+ * 深弹命中时舱里的水（维护者 2026-11-30 定：「深弹命中的地方如果有水也形成空气洞」）：挨打前舱里有积水，
+ * 每颗深弹在自己的落点、自己起爆那一刻冲出空气洞，水挤向两边再合拢；深弹带进来的水平分到各颗、洞合上后涌入。
+ * 没有积水的照旧只从第一颗的落点推一串浪
+ */
+const playAswWater = (row: HTMLElement, motion: HitMotion, zones: RowZones) => {
+  const depthPx = Math.max(0, (motion.waterFrom / 100) * zones.height)
+  const xs = aswDropXs(motion.dropCount)
+  const risePx = Math.max(0, ((motion.waterTo - motion.waterFrom) / 100) * zones.height)
+  const each = risePx > 0.4 ? risePx / xs.length : 0
+  if (depthPx <= 0.4) {
+    // 没积水：第一次挨深弹进水，水从各颗的落点、起爆那一刻涌进来（2026-11-30 他问「深弹命中没有涨水吗」查出：
+    // 原先新液面在重画那一下就整片出现、比深弹起爆还早，水面层只推浪）。没进水就照旧只推一串浪
+    if (each > 0) xs.forEach((xPct, i) => playWaterImpact(row, xPct / 100, 0.55, aswDetonateAt(i + 1), each))
+    else playWaterImpact(row, 0.42, 0.55, motion.leadMs)
+    return
   }
+  xs.forEach((xPct, i) => playWaterImpact(row, xPct / 100, 0.55, aswDetonateAt(i + 1), each, depthPx))
 }
 
 /** 量每一行内各列的真实像素位置（相对行左上角，取整）。行可能正倾着 1° 上下，误差在一两像素内 */
@@ -4337,23 +4439,42 @@ const measureRowLayouts = (root: HTMLElement) => {
  * 只读、走现有的战斗快照查询（chron:battles / chron:battle），不碰游戏请求。从最近一场往回取，都找到起点就停，
  * 最多取这么多场（一场约 12KB，96 场读加解析约 10ms）。找不到满血开场的，已接上的那几场照样逐发重放、更早的伤补默认碎裂；
  * 接不上（中途泊修回过血、记录不全）或取不到就整个退回默认碎裂。同一时间只跑一批。
+ * 种子（维护者 2026-11-29 定：伤口要「记住」）：另外往回找这一轮伤从哪场开始（damageRoundHeadOf，泊修过也找得到，最多 LEDGER_SEED_MAX 场），
+ * 按那场取种子（damageSeedOf），与挨打当场 freshDamageSeed 同一个依据，重开前后是同一套伤口；找不到才留着流水号。
  * 账本 60 个重启点实测（2026-11-27）：接上的弹孔数与命中数逐个相等（鱼雷伤改为进水、7 个封顶的除外），没有接错的。
  */
 const LEDGER_REBUILD_MAX = 96
+/**
+ * 找这一轮伤从哪场开始（只为取种子）最多往回看这么多场：长期带着擦伤反复出击的舰，开头常在 96 场以外。
+ * 只有逐发重放那 96 场之后还有舰没找到开头才接着取，取到就扔、不留在内存里。
+ * 真账本 982 个重开点 2804 艘次带伤（2026-11-29）：96 场内找不到开头的 227 艘次，看到 500 场找回 202
+ */
+const LEDGER_SEED_MAX = 500
 let ledgerRebuildRunning = false
 
-const rebuildDamageFromLedger = async (ids: readonly number[]): Promise<Map<number, ShipDamageState | null>> => {
-  const out = new Map<number, ShipDamageState | null>()
+/** 账本重放的结果：重放出来的战损（接不上为 null），与按这一轮伤开头那场取的种子（找不到为 null） */
+interface LedgerRebuild {
+  state: ShipDamageState | null
+  seed: number | null
+}
+
+const rebuildDamageFromLedger = async (ids: readonly number[]): Promise<Map<number, LedgerRebuild>> => {
+  const states = new Map<number, ShipDamageState | null>()
+  const seeds = new Map<number, number>()
+  // 两件事各找各的：战斗链要一路接得上才逐发重放；这一轮伤从哪场开始（种子）中途泊修过也照样找得到，接不上的也接着往回找
   const open = new Set(ids)
+  const seeking = new Set(ids)
   const battles: BattleView[] = []
   // 按出击分段（维护者 2026-11-28 定）：之前出击的弹孔与积水在段尾转成四角碎裂与锈渍，只有眼下这次出击的还是弹孔
   const sortieOfBattle = new Map<BattleView, number>()
   let current: number | null | undefined
   const sorties = { sortieOf: (battle: BattleView) => sortieOfBattle.get(battle) ?? null, current: null as number | null }
+  const heldShip = (id: number) => (mg.ships[id] && damageStates.get(id) ? mg.ships[id] : null)
   try {
-    const summaries = await queryBattleSnapshots(LEDGER_REBUILD_MAX)
-    for (const summary of summaries) {
-      if (!open.size) break
+    const summaries = await queryBattleSnapshots(LEDGER_SEED_MAX)
+    for (const [index, summary] of summaries.entries()) {
+      const chaining = index < LEDGER_REBUILD_MAX
+      if (!seeking.size && (!open.size || !chaining)) break
       if (summary.practice) continue
       // 最近一场就是眼下这次出击的（在出击中、这次已经打过、图也对得上）才认它为当前出击
       if (current === undefined) {
@@ -4364,43 +4485,53 @@ const rebuildDamageFromLedger = async (ids: readonly number[]): Promise<Map<numb
       }
       const battle = (await queryBattleSnapshot(summary.id))?.sortie?.battle
       if (!battle) continue
+      // 逐场往回：这一场就能定下开头（满血开场）或认不出（最大耐久变过）的就定，否则接着往回（damageRoundHeadOf 逐场折叠）
+      for (const id of [...seeking]) {
+        const ship = heldShip(id)
+        const head = ship ? damageRoundHeadOf([battle], ship) : { status: 'broken' as const }
+        if (head.status === 'open') continue
+        seeking.delete(id)
+        if (head.status === 'done') seeds.set(id, damageSeedOf(summary.sortieId, summary.battleNo))
+      }
+      if (!chaining) continue
       battles.push(battle)
       sortieOfBattle.set(battle, summary.sortieId)
       for (const id of [...open]) {
-        const ship = mg.ships[id]
-        const state = damageStates.get(id)
-        if (!ship || !state) {
+        const ship = heldShip(id)
+        if (!ship) {
           open.delete(id)
           continue
         }
         const chain = damageChainOf(battles, ship)
         if (chain.status === 'open') continue
         open.delete(id)
-        out.set(id, chain.status === 'done' ? replayDamageChain(chain.battles, id, replayDepsOf(id), undefined, sorties) : null)
+        // 接上了满血开场：那一场也就是这一轮伤的开头，种子上面已经取到
+        states.set(id, chain.status === 'done' ? replayDamageChain(chain.battles, id, replayDepsOf(id, seeds.get(id)), undefined, sorties) : null)
       }
     }
     // 取到头也没找到满血开场：已接上的那几场照样逐发重放，链头之前的伤算历史战损
     for (const id of open) {
-      const ship = mg.ships[id]
-      if (!ship || !damageStates.get(id)) continue
+      const ship = heldShip(id)
+      if (!ship) continue
       const chain = damageChainOf(battles, ship)
       if (chain.status !== 'open' || !chain.battles.length) continue
-      const deps = replayDepsOf(id)
+      const deps = replayDepsOf(id, seeds.get(id))
       const base = syntheticDamageState(deps.seedKey, chain.startHp, ship.maxhp, isSubShip(ship))
-      out.set(id, replayDamageChain(chain.battles, id, deps, base, sorties))
+      states.set(id, replayDamageChain(chain.battles, id, deps, base, sorties))
       open.delete(id)
     }
   } catch {
     // 账本查不到：下面统一退回默认碎裂
   }
-  for (const id of open) out.set(id, null)
+  const out = new Map<number, LedgerRebuild>()
+  for (const id of ids) out.set(id, { state: states.get(id) ?? null, seed: seeds.get(id) ?? null })
   return out
 }
 
-const replayDepsOf = (id: number) => {
+const replayDepsOf = (id: number, seed?: number) => {
   const ship = mg.ships[id]
   return {
-    seedKey: damageStates.get(id)?.seedKey ?? 0,
+    seedKey: seed ?? damageStates.get(id)?.seedKey ?? 0,
     zones: liveZonesOf(id),
     stypeOf: (mstId: number) => mg.master.ships[mstId]?.stype ?? null,
     slotTypeOf: (mstId: number) => mg.master.slotitems[mstId]?.type2 ?? null,
@@ -4433,7 +4564,10 @@ const settleSyntheticDamage = (root: HTMLElement) => {
         syntheticPending.delete(id)
         const zones = liveZonesOf(id)
         const sunk = isSunkInSortie(id)
-        const replayed = rebuilt.get(id) ?? syntheticDamageState(state.seedKey, sunk ? 0 : ship.nowhp, ship.maxhp, isSubShip(ship))
+        const result = rebuilt.get(id)
+        // 找到了这一轮伤开头那场就换成按那场取的种子（与挨打当场同一个），重放接不上时补的默认碎裂也用它
+        const seed = result?.seed ?? state.seedKey
+        const replayed = result?.state ?? syntheticDamageState(seed, sunk ? 0 : ship.nowhp, ship.maxhp, isSubShip(ship))
         // 重放出来的也再按实际血量核一遍（账本缺了几场时，缺的那截补成四角碎裂）
         const next = sunk ? replayed : reconcileScar(replayed, ship.nowhp, ship.maxhp)
         damageStates.set(id, next)
@@ -4470,6 +4604,9 @@ const refreshDockProgress = (root: HTMLElement) => {
     const listNow = listRaw > 0 ? visibleListDeg(listRaw, glassZonesOf(id).width, true) : 0
     const gh = row.querySelector<HTMLElement>('.glass-host')
     if (gh) gh.innerHTML = state ? glassLayersOf(id, state, shipHitCrack(ship), progress, false) : ''
+    // 玻璃层碎掉的角跟着四角碎裂一起缩回
+    const coat = row.querySelector<HTMLElement>('.gc-host')
+    if (coat) coat.outerHTML = glassCoatOf(id, state, progress)
     const wh = row.querySelector<HTMLElement>('.water-host')
     if (wh) wh.innerHTML = state ? `${rustMarkupOf(id, state, progress)}${waterMarkupOf(id, dockWater(state.water, progress), listRaw, state.listDeg, true)}` : ''
     if (listNow > 0.04) {
@@ -4546,6 +4683,9 @@ const runPostRenderHitFx = (root: HTMLElement) => {
     const zones = glassZonesOf(shipId)
     if (motion.kind === 'asw') playAswDrop(row, motion)
     else if (motion.torpRuns > 0) playTorpRuns(row, motion, torpRatio, zones)
+    // 已经进了水的舰挨炮击、深弹：炮击从第一个新弹孔往两边晃开；深弹在每颗的落点冲出空气洞（playAswWater）
+    if (motion.kind === 'asw') playAswWater(row, motion, zones)
+    else if (motion.torpRuns <= 0) playWaterImpact(row, newHoles.length ? newHoles[0].x / Math.max(1, zones.width) : 0.5, 0.6, motion.leadMs)
     animateHolesSpread(row, newHoles.map((hole) => hole.idx), motion.leadMs)
     // 实血当场落位（残影随后下降）；跨了档的话颜色在冲击那一拍从旧档渐变到新档，不一下跳过去
     const bar = row.querySelector<HTMLElement>('.hpc .bar > i')
@@ -5318,6 +5458,206 @@ const retryFailedLoads = () => {
   }
 }
 
+// ---- 制空动画（维护者 2026-11-30 定；编排在 shared/air-raid，画法在 renderer/air-raid）----
+// 出击中新的一战带航空战结果（舰队的，或者有陆航来过）、眼前摆着出击的那一队时，先在战前那份列表上演完制空，演的时候压住重画，
+// 演完再画这一战的结果、接着播被弹（同日定「把制空动画和被弹动画分开，即先播完制空然后再接着播被弹」）。
+// 夜战包并进同一战（或开幕夜战）时另演一次夜战开场（同一批勾的「夜战开场」）。
+// 挂在被弹动画开关下；白天那一出与夜战开场每一战各演一次；演习、基地防空不演；
+// 只认刚到的战报（AIR_RAID_FRESH_MS 之内），重开 kuma 不补演
+const AIR_RAID_FRESH_MS = 15_000
+/** 已经轮过的几出（出击开始时刻:第几战，夜战开场再加 :night）：演过的、轮到时不该演的，都不再演；只留最近几个 */
+const airRaidSeen = new Set<string>()
+const AIR_RAID_SEEN_KEEP = 16
+const markAirRaidSeen = (...keys: string[]) => {
+  for (const key of keys) airRaidSeen.add(key)
+  for (const old of [...airRaidSeen].slice(0, Math.max(0, airRaidSeen.size - AIR_RAID_SEEN_KEEP))) airRaidSeen.delete(old)
+}
+/** 正在演的那一出：演给哪一队、演到几时；到点放行重画 */
+let airRaidHold: { fleetId: number; until: number; timer: ReturnType<typeof setTimeout> } | null = null
+/** 眼前 DOM 里摆的是哪一队（陆航、泊地修理、沙盘页与还没同步时为 null）：制空只演在战前那份同一队的列表上 */
+let shownFleetId: number | null = null
+
+/** 两边各飞舰载机还是水侦（维护者同日定「如果某边没有CV系包括可以搭载舰战的BBV等的话就播放水侦的贴图」）：退避了的不算 */
+const airCraftsOf = (battle: BattleView): Record<AirSide, AirCraft> => {
+  const sideOf = (ships: readonly BattleShipView[]) =>
+    airCraftOf(
+      ships
+        .filter((ship) => !ship.escaped)
+        .map((ship) => {
+          const mst = mg.master.ships[ship.mstId]
+          return {
+            stype: mst?.stype ?? 0,
+            fighterCapable: !!mst?.fighterCapable,
+            equipTypes: (ship.equipment ?? []).map((item) => mg.master.slotitems[item.mstId]?.type2 ?? 0),
+          }
+        }),
+    )
+  return { ally: sideOf(battle.fShips), foe: sideOf(battle.eShips) }
+}
+
+/** 这一战的陆航各波（维护者同日问「看看能不能加入陆航」，定先陆航后舰队、各波错开叠着飞）：中队按机种画，损失与迎击机取那一波自己的航空战 */
+const airBaseWavesOf = (battle: BattleView): AirBaseWave[] =>
+  battle.stages
+    .filter((stage) => stage.phase === 'lbas')
+    .map((stage) => ({
+      squadrons: (stage.squadronPlanes ?? []).filter((plane) => plane.count > 0).map((plane) => planeSpriteOf(mg.master.slotitems[plane.mstId]?.type2 ?? 0, plane.mstId)),
+      count: stage.air?.fCount ?? 0,
+      lost: (stage.air?.fLost ?? 0) + (stage.air?.fLost2 ?? 0),
+      interceptors: stage.air?.eCount ?? 0,
+      interceptorsLost: stage.air?.eLost ?? 0,
+    }))
+    .filter((wave) => wave.squadrons.length > 0)
+
+/** 我方舰队实际带出去的飞机（维护者同日定剪影「匹配上我方这边实际派出的飞机类型」）：各舰身上的飞机按剪影归类、按搭载架数算，退避了的不算 */
+const allyPlanesOf = (battle: BattleView): FleetPlane[] =>
+  fleetPlanesOf(
+    battle.fShips
+      .filter((ship) => !ship.escaped)
+      .flatMap((ship) => ship.equipment ?? [])
+      .map((item) => ({ mstId: item.mstId, type2: mg.master.slotitems[item.mstId]?.type2 ?? 0, count: item.planeCount ?? 1 })),
+  )
+
+/** 白天的支援舰队（api_support_info；夜战支援另算）：有航空战段的是航空支援，否则是炮击、雷击支援 */
+const supportKindOf = (battle: BattleView): SupportKind | undefined => {
+  const stage = battle.stages.find((item) => item.phase === 'support' && item.source === 'api_support_info')
+  return stage ? (stage.air ? 'air' : 'shelling') : undefined
+}
+
+/** 夜战开场演什么：我方照明弹那艘（api_flare_pos 是夜战那一队里的位置）、敌方照明弹、我方夜侦触接、友军舰队、夜战支援 */
+const nightOpeningOf = (battle: BattleView): NightOpeningPlayOptions => {
+  const [allyFlare, enemyFlare] = battle.flarePos ?? [-1, -1]
+  const nightFleet = battle.activeDeck?.[0] === 2 ? 'escort' : 'main'
+  const flareShip = allyFlare >= 0 ? (battle.fShips.find((ship) => ship.fleet === nightFleet && ship.position === allyFlare)?.rosterId ?? undefined) : undefined
+  const support = battle.stages.find((item) => item.phase === 'support' && item.source === 'api_n_support_info')
+  return {
+    flareShip,
+    enemyFlare: enemyFlare >= 0,
+    contact: (battle.nightContact?.[0] ?? -1) > 0,
+    friendly: battle.friendShips.length > 0 || battle.stages.some((item) => item.phase === 'friendly') ? 'shelling' : undefined,
+    support: support ? (support.air ? 'air' : 'shelling') : undefined,
+  }
+}
+
+/** 打出对空 CI 的那艘舰（在籍 id）：api_air_fire.api_idx 是本方位置（联合第二舰队 6～11） */
+const aaCutinShipOf = (battle: BattleView): number | undefined => {
+  const idx = battle.air?.aaCutinIdx
+  if (idx == null || idx < 0) return undefined
+  return battle.fShips.find((ship) => ship.index === idx)?.rosterId ?? undefined
+}
+
+/**
+ * MVP（同一批勾的）：这一战的结算刚到（出击的更新时刻在 AIR_RAID_FRESH_MS 之内）、眼前摆着出击那一队时，
+ * 给 MVP 那一行闪一下金光、蹦出那一国的奖励星（国籍按主数据 api_sort_id 的号段判，判不出是金色闪星）；联合舰队主力、护卫各一个。
+ * 每一战一次，不压住重画。返回要闪的那几艘与各自的奖励星
+ */
+const mvpShipsDue = (deck: Deck | null): MvpTarget[] => {
+  const sortie = mg.sortie
+  const battle = sortie?.active && !sortie.practice ? sortie.battle : null
+  const result = battle?.result
+  if (!sortie || !battle || !result) return []
+  const key = `${sortie.startTs}:${sortie.battleCount}:mvp`
+  if (airRaidSeen.has(key)) return []
+  markAirRaidSeen(key)
+  if (!deck || !hitShakeEnabled() || document.visibilityState !== 'visible') return []
+  if (Date.now() - sortie.updatedTs > AIR_RAID_FRESH_MS || shownFleetId !== deck.id || !deck.ships.some(shipInSortie)) return []
+  const at = (fleet: BattleShipView['fleet'], position: number): MvpTarget[] => {
+    const ship = position >= 0 ? battle.fShips.find((item) => item.fleet === fleet && item.position === position) : undefined
+    return ship?.rosterId == null ? [] : [{ ship: ship.rosterId, emblem: mvpEmblemOf(shipNationalityIdFromSortId(mg.master.ships[ship.mstId]?.sortId)) }]
+  }
+  return [...at('main', result.mvp), ...at('escort', result.mvpCombined)]
+}
+
+/** 运输装备的种别：大发系（上陆用舟艇）、运输桶（简易输送部材）、特型内火艇 */
+const LANDING_TYPES = new Set([24, 30, 46])
+
+/** 这艘舰带着运输装备（常规槽与补强增设） */
+const carriesLanding = (ship: PlayerShip): boolean =>
+  [...ship.slot, ship.slotEx].some((itemId) => {
+    const mstId = itemId > 0 ? mg.slotitems[itemId]?.mstId : undefined
+    return mstId != null && LANDING_TYPES.has(mg.master.slotitems[mstId]?.type2 ?? 0)
+  })
+
+/** 小牌子上的资源、道具图标 */
+const airIconHtml: AirIconHtml = (icon) =>
+  icon.kind === 'material'
+    ? materialIconHtml(MATERIAL_ICON_BY_INDEX[icon.id - 1] ?? 1, { className: 'xs' })
+    : useItemIconHtml(icon.id, '', { className: 'xs' })
+
+/**
+ * 地图节点（同一批勾的）：进了新的一格、眼前摆着出击那一队时，按这一格的实况演——涡潮、洋上补给、资源点（拿到的飘进旗舰那一行）、
+ * 扬陆（带运输装备的几行放物资箱，都没带就旗舰）；战斗粮食要等舰船报文确认吃了饭的那几艘，另起一次。
+ * 每一格各演一次，只认出击更新时刻 AIR_RAID_FRESH_MS 之内的，不压住重画
+ */
+const nodeScenesDue = (deck: Deck | null): NodeScene[] => {
+  const sortie = mg.sortie
+  if (!sortie?.active || sortie.practice) return []
+  const nodes = sortie.nodes ?? []
+  const node = nodes.at(-1)
+  if (!node) return []
+  const nodeKey = `${sortie.startTs}:node:${nodes.length}`
+  const rationKey = `${sortie.startTs}:ration:${nodes.length}`
+  const nodeDue = !airRaidSeen.has(nodeKey)
+  const rationDue = !!node.rationShips?.length && !airRaidSeen.has(rationKey)
+  if (!nodeDue && !rationDue) return []
+  markAirRaidSeen(...(nodeDue ? [nodeKey] : []), ...(rationDue ? [rationKey] : []))
+  if (!deck || !hitShakeEnabled() || document.visibilityState !== 'visible') return []
+  if (Date.now() - sortie.updatedTs > AIR_RAID_FRESH_MS || shownFleetId !== deck.id || !deck.ships.some(shipInSortie)) return []
+  const members = deck.ships.filter((id) => id > 0 && mg.ships[id])
+  const flagship = members[0]
+  const scenes: NodeScene[] = []
+  if (nodeDue) {
+    if (node.happening && node.happening.count > 0) scenes.push({ kind: 'whirlpool', loss: { id: node.happening.id, count: node.happening.count } })
+    if (node.offshoreSupply) scenes.push({ kind: 'supply', from: node.offshoreSupply.supplyShip, to: node.offshoreSupply.givenShips })
+    if (node.gains?.length && flagship) scenes.push({ kind: 'gains', target: flagship, gains: node.gains })
+    if (node.eventId === 9 && flagship) {
+      const carriers = members.filter((id) => carriesLanding(mg.ships[id]!))
+      scenes.push({ kind: 'landing', from: carriers.length ? carriers : [flagship] })
+    }
+  }
+  if (rationDue) scenes.push({ kind: 'ration', ships: node.rationShips! })
+  return scenes
+}
+
+/** 这一次重画要不要先压住、等制空演完：true＝压住（演完自己再画一次）。deck 为 null＝眼前不是舰队页 */
+const holdRenderForAirRaid = (deck: Deck | null): boolean => {
+  const now = Date.now()
+  if (airRaidHold) {
+    if (deck && hitShakeEnabled() && airRaidHold.fleetId === deck.id && now < airRaidHold.until) return true
+    // 换了页签、关了开关：不等了，直接画（换下来的列表连同这一出一起撤掉）
+    clearTimeout(airRaidHold.timer)
+    airRaidHold = null
+    return false
+  }
+  const sortie = mg.sortie
+  const battle = sortie?.active && !sortie.practice ? sortie.battle : null
+  if (!sortie || !battle || battle.kind === 'baseDefense') return false
+  const dayKey = `${sortie.startTs}:${sortie.battleCount}`
+  // 夜战包并进同一战、或开幕夜战：这一出是夜战开场；白天那一出到这时就不会再演
+  const night = battle.kind === 'nightonly' || battle.hasNight
+  const key = night ? `${dayKey}:night` : dayKey
+  if (airRaidSeen.has(key)) return false
+  markAirRaidSeen(...(night ? [dayKey, key] : [key]))
+  const tier = night ? null : airTierOf(battle.air?.seiku)
+  const waves = night ? [] : airBaseWavesOf(battle)
+  const support = night ? undefined : supportKindOf(battle)
+  const friendlyAir = !night && battle.stages.some((item) => item.phase === 'friendlyAir')
+  if ((!night && !tier && !waves.length && !support && !friendlyAir) || !deck || !hitShakeEnabled() || document.visibilityState !== 'visible') return false
+  if (now - battle.ts > AIR_RAID_FRESH_MS || shownFleetId !== deck.id || !deck.ships.some(shipInSortie)) return false
+  const list = pane?.querySelector<HTMLElement>('.ships[data-hit-fx]')
+  const ms = !list
+    ? 0
+    : night
+      ? playNightOpening(list, nightOpeningOf(battle))
+      : playAirRaid(list, tier, { craft: airCraftsOf(battle), allyPlanes: allyPlanesOf(battle), waves, aaCutinShip: aaCutinShipOf(battle), support, friendlyAir, seed: damageSeedOf(sortie.startTs, sortie.battleCount) })
+  if (ms <= 0) return false
+  const timer = setTimeout(() => {
+    airRaidHold = null
+    scheduleRender()
+  }, ms)
+  airRaidHold = { fleetId: deck.id, until: now + ms, timer }
+  return true
+}
+
 // ---- 总渲染 ----
 
 /**
@@ -5354,6 +5694,7 @@ const render = (force = false) => {
     forgetCommittedHtml(pane, 'ru') // 这一支绕开 commitPaneHtml，记忆不能留着
     pane.innerHTML = `<div class="pane-waiting">
       尚未同步编队数据 · 登录并返港一次</div>`
+    shownFleetId = null
     return
   }
   if (mg.combinedFlag > 0 && activeFleetId === 2) activeFleetId = 1
@@ -5374,6 +5715,8 @@ const render = (force = false) => {
       ? null
       : mg.decks.find((d) => d.id === activeFleetId)!
 
+  // 新的一战先演制空：演的时候眼前还是战前的样子，演完再往下画这一战的结果与被弹
+  if (holdRenderForAirRaid(deck && !sandboxActive ? deck : null)) return
   measureFleetRowSize()
   if (deck && !sandboxActive) observeFleetHits(deck)
   else {
@@ -5419,6 +5762,19 @@ const render = (force = false) => {
   const barsBusy = new Set<number>(pendingRepairFx.keys())
   const barsNow = Date.now()
   for (const [id, until] of repairWashUntil) if (until > barsNow) barsBusy.add(id)
+  // 输出没变时 DOM 本来就是这一队，照样记
+  shownFleetId = deck && !sandboxActive ? deck.id : null
+  const mvpShips = mvpShipsDue(deck && !sandboxActive ? deck : null)
+  const nodeScenes = nodeScenesDue(deck && !sandboxActive ? deck : null)
+  // MVP 的金光与地图节点的小动画演在提交后的列表上：下一帧时 DOM 已经是这一份（输出没变时本来就是）
+  if (mvpShips.length || nodeScenes.length) {
+    requestAnimationFrame(() => {
+      const mvpList = pane?.querySelector<HTMLElement>('.ships[data-hit-fx]')
+      if (!mvpList) return
+      if (mvpShips.length) playMvp(mvpList, mvpShips)
+      if (nodeScenes.length) playNodeScenes(mvpList, nodeScenes, airIconHtml)
+    })
+  }
   // 没换 DOM 就不能重绑，也不必重新测量收纳：DOM 还是上一帧那份
   if (!commitPaneHtml(pane, 'ru', html)) return
   // 在渠行的维修进度在 HTML 里只画到 10%，换完 DOM 当场就地补到 1%（见 DOCK_RENDER_STEP）
@@ -5485,6 +5841,10 @@ const tickTimers = () => {
 let lastFatigueRenderMinute = -1
 let lastBerthRenderMinute = -1
 
+// 整块换 DOM 时也要接着播、不重来的一次性动画：击沉入场、泊修与余韵的淡出（都是留在 HTML 里的状态）。
+// 挨打那几条不放进来——上一战的还挂着、下一战又挨打时得重新播
+const FLEET_ONE_SHOT_ANIMATIONS = ['ru-shatter-in', 'ru-shatter-in-fx', 'ru-fx-fade-shadow', 'ru-fx-fade-out', 'ru-fx-fade-fc']
+
 registerModule({
   id: 'ru',
   title: '编队',
@@ -5493,6 +5853,9 @@ registerModule({
     pane = el
     for (const key of ['ru.sandbox', 'ship.personal.v1', 'kuma.fleetStateTone', 'kuma.hitShake']) onUiPreferenceChange(key, scheduleRender)
     pane.classList.add('fleet-skin')
+    // 游戏切场景时那一串报文让编队整块换 DOM：常驻动画（呼吸、心跳、浪、入渠扫描）接着跑，按舰那一行对上
+    // （维护者 2026-11-30 报「游戏内出现加载的时候编队页面的动画也会重新刷新一次」）
+    keepAnimationPhases(pane, (target) => target.closest<HTMLElement>('.ship[data-ship]')?.dataset.ship ?? '', FLEET_ONE_SHOT_ANIMATIONS)
     if (!los33TipRegistered) {
       registerTipBody('los33', los33TipBodyHtml)
       los33TipRegistered = true

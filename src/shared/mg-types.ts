@@ -49,6 +49,10 @@ export interface MasterShip {
   maxKaihi: number
   maxTais: number
   maxLuck: number
+  // 能装舰战（装备种别 6）：舰种默认＋api_mst_equip_ship 逐舰例外（口径同 shared/equipability）。
+  // 空母系都能装；空母系以外只有秋津丸、伊势改二、日向改二、山汐丸改、熊野丸改、岛根丸这几种（2026-11-30 主数据）。
+  // 制空动画按它判这一边飞舰载机还是水侦；深海舰没有逐舰例外，只按舰种默认（レ级装不了，靠实际装备另判）
+  fighterCapable: boolean
 }
 
 export interface MasterSlotitem {
@@ -647,6 +651,10 @@ export interface SortieNode {
   next?: number
   rank: string | null // 战斗节点：battleresult 实际评级
   note: string | null // 非战斗点实况：获得/涡潮损失（api_itemget / api_happening）
+  // 同一份实况的结构化版本（编队的地图节点小动画用）：拿到的资源（api_usemst 4，id 是资源下标 1～8）与道具、
+  // 涡潮丢了哪种资源多少（api_happening；dentan＝电探减免了）。没有就不写这两个键
+  gains?: { kind: 'material' | 'item'; id: number; count: number }[]
+  happening?: { id: number; count: number; dentan: boolean }
   offshoreSupply?: { supplyShip: number; givenShips: number[]; useNum: number }
   rationUsed?: boolean
   rationShips?: number[] // 舰船报文确认用过战斗粮食的在籍 id

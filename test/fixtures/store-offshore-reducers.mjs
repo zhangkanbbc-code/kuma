@@ -37,7 +37,7 @@ export { describeDeltaDetail } from ${shared('material-delta-text')}
 type Section = string
 ${['state', 'toShip', 'toDeck', 'applyShipUpdates', 'applySortieShipUpdates', 'applyDeckUpdates', 'removeSlotitems',
   'MAT_NAMES', 'mapGains', 'nodeNote', 'applyMapMaterialDelta', 'applyMapUseitemGains',
-  'enemyPreviewOf', 'cellFlavorOf', 'sortieNodeOf', 'cellDataOf', 'selectRouteOf',
+  'enemyPreviewOf', 'cellFlavorOf', 'nodeEventsOf', 'sortieNodeOf', 'cellDataOf', 'selectRouteOf',
   'newSortie', 'beginSortie', 'bossClearedOf', 'setMapGauge', 'fleetContext',
   'syncBattleHp', 'consumeBattleStartRepairItems', 'collectSunkShips', 'onDayBattle', 'onNightBattle',
   'DAY_BATTLE_PATHS', 'NIGHT_BATTLE_PATHS'].map(pick).join('\n')}

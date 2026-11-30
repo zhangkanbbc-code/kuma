@@ -10,6 +10,8 @@ import { hashSeed, mulberry32, type GlassPoint, type GlassPolygon, type GlassPol
 
 /** 缺失多少血量时四角碎裂长满、左右两头各自接上（大破线） */
 export const SCAR_FULL_LOSS = 0.75
+/** 历史缺失血量比这小就当没有（取整误差），四角碎裂与玻璃层都不画 */
+export const SCAR_MIN_LOSS = 0.004
 /**
  * 四个角依次亮起的缺失血量，跟着伤势档走（2026-11-28 他看实机「没有补状态呀」：擦伤的碎裂只有几个像素，等于没画）：
  * 擦伤一角、小破（缺 25%）两角、中破（缺 50%）三角、再深一点四角，大破线两头接上
@@ -183,7 +185,7 @@ const pointsOf = (poly: GlassPolygon): string => poly.map(([x, y]) => `${x},${y}
  * 返港转化时按旧伤与新伤各自的长度做一次延伸动画（见 ru.ts）。没有伤返回空串。
  */
 export const hitScarSvg = ({ id, shipId, seedKey, zones, loss }: ScarSvgInput): string => {
-  if (!(loss > 0.004)) return ''
+  if (!(loss > SCAR_MIN_LOSS)) return ''
   const geo = scarGeometry(shipId, seedKey, zones.width, zones.height)
   const ext = scarExtents(geo, loss)
   const W = geo.width
@@ -228,6 +230,39 @@ export const hitScarSvg = ({ id, shipId, seedKey, zones, loss }: ScarSvgInput): 
     .map((a) => `<rect x="${Math.max(0, a.x0)}" y="${Math.max(0, a.y0)}" width="${Math.max(4, a.x1 - a.x0)}" height="${Math.max(4, a.y1 - a.y0)}" rx="4" fill="rgb(102,102,102)"/>`)
     .join('')
   return `<svg class="scar-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:${W}px"><defs><mask id="${maskId}"><rect x="0" y="0" width="${W}" height="${H}" fill="white"/>${maskRects}</mask></defs><g mask="url(#${maskId})">${facets}${cracks}${chips}</g></svg>`
+}
+
+// ---- 编队玻璃层：全息镀膜 ----
+
+export interface GlassCoatInput {
+  readonly shipId: number
+  readonly seedKey: number
+  readonly zones: RowZones
+  /** 与 hitScarSvg 同一个历史缺失血量（入渠时由调用方乘上 1 − 维修进度）；满血或没有战损给 0 */
+  readonly loss: number
+  /** 锁在收起行高 */
+  readonly height: number
+}
+
+/**
+ * 编队玻璃层（维护者 2026-11-29 定：「给编队加一层科技感玻璃感让角的破裂更容易发现和区分」，三案里选全息镀膜，
+ * 「特效不要这么明显」）：被弹动画开着时每行一层很淡的镀膜（顶边高光、斜向反光、扫描纹，样式在 index.html 的 .gc-*）；
+ * 四角碎裂亮起的角，镀膜在那个角碎掉、露出一片磨砂，裂得越长这片越大——哪几个角裂了一眼分得开。
+ * 亮没亮、长多长与 hitScarSvg 同一套（scarExtents）。碎掉的范围挂成 --gc-<角>，磨砂各角一片
+ */
+export const glassCoatHtml = ({ shipId, seedKey, zones, loss, height }: GlassCoatInput): string => {
+  let vars = ''
+  let frost = ''
+  if (loss > SCAR_MIN_LOSS) {
+    const ext = scarExtents(scarGeometry(shipId, seedKey, zones.width, zones.height), loss)
+    for (const corner of SCAR_CORNERS) {
+      const e = ext[corner]
+      if (e <= 0.001) continue
+      vars += `;--gc-${corner}:${(0.6 + 0.4 * e).toFixed(2)}`
+      frost += `<i class="gc-frost" data-c="${corner}" style="--e:${e.toFixed(2)}"></i>`
+    }
+  }
+  return `<span class="gc-host" aria-hidden="true" style="height:${height}px${vars}"><i class="gc-coat"></i>${frost}</span>`
 }
 
 // ---- 锈渍：积水抽干后留在原来水线附近 ----

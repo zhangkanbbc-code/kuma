@@ -26,6 +26,13 @@ test('曾持有 / 未持有照旧', () => {
   assert.equal(说明(renderEquipBookRow({ equip: 炮 })), '★ · 未持有')
 })
 
+test('增强视觉效果：持有的写上框的档（按星数）与平时 hidden 的反光点；曾持有 / 未持有不写', () => {
+  const held = renderEquipBookRow({ equip: { ...炮, api_rare: 4 }, instances: { 2: [11] } })
+  assert.match(held, /data-equip="2" data-holo="rainbow"/)
+  assert.match(held, /<i class="ico"><\/i><i class="holo-glint" hidden><\/i><\/div>/)
+  for (const html of [renderEquipBookRow({ equip: 炮, once: [2] }), renderEquipBookRow({ equip: 炮 })]) assert.doesNotMatch(html, /data-holo|holo-glint/)
+})
+
 test('行的其余结构不变：选中态、灰行与 data-equip', () => {
   const html = renderEquipBookRow({ equip: 炮, instances: { 2: [11] }, equipped: [11] })
   assert.match(html, /^<div class="row" data-equip="2"/)
