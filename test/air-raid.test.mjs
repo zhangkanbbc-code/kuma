@@ -631,24 +631,40 @@ test('夜战开场：整块列表先暗下来再亮回去（至少 1 秒），�
   assert.equal(full.actors[0].duration, full.totalMs)
 })
 
-test('照明弹：我方从那一行左段升起、升到头炸开一片光、慢慢往下坠着淡出；敌方从右下升起；夜侦是一架水侦慢慢掠过上方', () => {
+// 维护者 2026-12-02：「照明弹的动画改成目标舰投到画面右侧的外面，然后有一个漏进来的泛光特效」
+test('照明弹：我方从那一行往右上抛出列表右边缘、泛光从右边缘外漏进来闪两下淡掉；敌方从右边缘外丢进来、在我方上空炸开；夜侦是一架水侦慢慢掠过上方', () => {
   const plan = air.nightOpeningPlan(STAGE, { flareY: 150, enemyFlare: true, contact: true })
   const flares = plan.actors.filter((a) => a.kind === 'flare')
-  const glows = plan.actors.filter((a) => a.kind === 'flare-glow')
   assert.equal(flares.length, 2)
-  assert.equal(glows.length, 2)
   const ally = flares.find((f) => f.frames[0].y === 150)
-  assert.ok(ally, '从那一行升起')
+  assert.ok(ally, '从那一行抛出去')
   assert.ok(ally.frames[0].x < STAGE.width * 0.5)
-  const top = ally.frames[1]
-  assert.equal(top.y, 80, '升 70px')
-  assert.ok(ally.frames.at(-1).y > top.y && ally.frames.at(-1).opacity === 0, '往下坠着淡出')
-  const glow = glows.find((g) => Math.abs(g.frames[0].y - top.y) < 1e-6)
-  assert.ok(glow && Math.abs(glow.delay - (ally.delay + ally.duration * top.offset)) < 1e-6, '升到头那一刻炸开光')
-  assert.ok(Math.max(...glow.frames.map((f) => f.scale)) > 1.5)
+  for (let i = 1; i < ally.frames.length; i++) assert.ok(ally.frames[i].x > ally.frames[i - 1].x, '一路往右')
+  assert.ok(ally.frames.at(-1).x > STAGE.width, '飞出右边缘')
+  const highest = Math.min(...ally.frames.map((f) => f.y))
+  assert.ok(highest < 150 && 150 - highest <= 56, `往上抛、只高出那一行一点：${150 - highest}px`)
+  assert.ok(ally.frames.every((f) => f.opacity === 1), '飞出去之前一直亮着，不在列表里淡掉')
+  const leaks = plan.actors.filter((a) => a.kind === 'flare-leak')
+  assert.equal(leaks.length, 1, '我方那颗不再在列表里炸开，换成漏进来的泛光')
+  const leak = leaks[0]
+  assert.ok(leak.frames.every((f) => f.x > STAGE.width), '泛光的圆心在右边缘外，只有一半漏进来')
+  assert.ok(Math.abs(leak.frames[0].y - ally.frames.at(-1).y) < 1e-6, '在照明弹飞出去的地方')
+  assert.ok(leak.delay >= ally.delay + ally.duration * 0.8 && leak.delay <= ally.delay + ally.duration, '飞出去那一刻漏进来')
+  const ops = leak.frames.map((f) => f.opacity)
+  assert.equal(ops[0], 0)
+  assert.equal(ops.at(-1), 0)
+  assert.ok(ops.some((o, i) => i > 1 && i < ops.length - 1 && o > ops[i - 1]), `闪两下：${ops.join(' → ')}`)
+  // 维护者 2026-12-02：「敌方照明弹同理也是从框外丢过来的」
   const enemy = flares.find((f) => f !== ally)
-  assert.ok(enemy.frames[0].x > STAGE.width * 0.7 && enemy.frames[1].y < enemy.frames[0].y, '敌方从右下升起')
-  assert.equal(air.nightOpeningPlan(STAGE, { flareY: 30 }).actors.find((a) => a.kind === 'flare').frames[1].y, 14, '升不过顶边')
+  assert.ok(enemy.frames[0].x > STAGE.width, '敌方从右边缘外丢进来')
+  for (let i = 1; i < enemy.frames.length; i++) assert.ok(enemy.frames[i].x < enemy.frames[i - 1].x, '一路往左飞进来')
+  const glows = plan.actors.filter((a) => a.kind === 'flare-glow')
+  assert.equal(glows.length, 1, '炸开一片光的只有敌方那颗')
+  const burst = enemy.frames.find((f) => f.x === glows[0].frames[0].x && f.y === glows[0].frames[0].y)
+  assert.ok(burst && burst.x < STAGE.width && burst.y >= 14, '在列表里、我方上空炸开，不过顶边')
+  assert.ok(Math.abs(glows[0].delay - (enemy.delay + enemy.duration * burst.offset)) < 1e-6, '飞到那一刻炸开')
+  assert.ok(enemy.frames.at(-1).y > burst.y && enemy.frames.at(-1).opacity === 0, '炸开后往下坠着淡出')
+  assert.equal(Math.min(...air.nightOpeningPlan(STAGE, { flareY: 30 }).actors.find((a) => a.kind === 'flare').frames.map((f) => f.y)), 10, '抛不过顶边')
   const scout = plan.actors.find((a) => a.kind === 'ally')
   assert.equal(scout.sprite, 'seaplane')
   assert.ok(scout.duration >= 1800 && scout.frames[1].y < STAGE.height * 0.2, '慢慢掠过上方')
@@ -844,4 +860,13 @@ test('MVP 的各国奖励星（改定「MVP根据每个国家的设计不一样�
   for (const key of ['sakura', 'iron-cross', 'stella', 'battle-star', 'bath-star', 'legion', 'red-star', 'thai-star', 'war-cross', 'polar-star', 'william-cross', 'commonwealth-star', 'sparkle']) {
     assert.ok(new RegExp(`(^|\\s|')${key}'?: `, 'm').test(svgTable), `${key} 有图形`)
   }
+})
+
+test('样式：我方照明弹漏进来的泛光——圆心放在右边缘外的一大团光，颜色只取主题变量，窄框缩小', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'index.html'), 'utf8')
+  const rule = html.match(/\.air-raid \.air-flare-leak \{([^}]*)\}/)?.[1]
+  assert.ok(rule, '有 .air-flare-leak 的样式（renderer/air-raid 按角色种类挂 air-<kind>）')
+  assert.match(rule, /border-radius: 50%; background: radial-gradient\(circle, color-mix\(in srgb, var\(--air-flare\)/)
+  assert.doesNotMatch(rule, /#[0-9a-f]{3,8}\b|rgba?\(/i)
+  assert.match(html, /\.air-raid\.compact \.air-flare-leak \{ width: 420px;/)
 })

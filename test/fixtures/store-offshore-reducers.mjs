@@ -29,6 +29,7 @@ const shared = name => JSON.stringify(path.join(root, `src/shared/${name}.ts`))
 const harness = `
 import { OFFSHORE_SUPPLY_RATES, planOffshoreSupply, planOffshoreSupplyConsumption, offshoreSupplyNote, rationNote } from ${shared('offshore-supply')}
 import { mapIdOf } from ${shared('map-id')}
+import { airRaidMapEvents, battleResultMapEvents, portMapEvents } from ${shared('map-gimmick')}
 import { diffConsumedInstances } from ${shared('sortie-consumables')}
 import { patchMapGaugeFromSortiePayload } from ${shared('map-gauge')}
 import { newSunkEntries } from ${shared('sortie-mourning')}
@@ -45,7 +46,12 @@ ${['state', 'toShip', 'toDeck', 'applyShipUpdates', 'applySortieShipUpdates', 'a
 const runSortieHpAudit = () => []
 const incrementUseitem = () => false
 const recordAbyssVoiceSightings = () => {}
-const parseBaseDefenseBattle = () => { throw new Error('本用例未设置基地战斗') }
+// 基地空袭默认不许碰；要测空袭那一支的用例自己挂 globalThis.__kumaBaseDefense 接管（海域机关判据用到）
+const parseBaseDefenseBattle = (...args: any[]) => {
+  const fake = (globalThis as any).__kumaBaseDefense
+  if (fake) return fake(...args)
+  throw new Error('本用例未设置基地战斗')
+}
 const reducers = { ${reducers.map(p => p.getText(ast)).join(',\n')} }
 for (const p of DAY_BATTLE_PATHS) reducers[p] = onDayBattle(p)
 for (const p of NIGHT_BATTLE_PATHS) reducers[p] = onNightBattle(p)

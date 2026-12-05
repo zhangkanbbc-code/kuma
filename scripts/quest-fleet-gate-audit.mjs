@@ -3,14 +3,14 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { auditQuestFleetGates } from './lib/quest-fleet-gate-audit.mjs'
+import { userDataPathIfAny } from './lib/data-dir.mjs'
 import { loadQuestEngine, loadLodes, QUEST_LODE_IDS, offlineHost, quiet } from './lib/quest-engine.mjs'
 import { QUEST_CATEGORY_LETTERS } from '../src/shared/quest-observed.ts'
 import { questCodeFamily } from '../src/shared/quest-period.ts'
 
 export const runFleetGateAudit = async ({ masterPath, master: masterOverride, lodes: lodeOverrides } = {}) => {
-  masterPath ??= process.env.APPDATA
-    ? path.join(process.env.APPDATA, 'kuma', 'snapshots', 'kcsapi_api_start2_getData.json') : null
-  if (!masterOverride && (!masterPath || !fs.existsSync(masterPath))) throw new Error('缺少主数据快照，请用 --master 指定 api_start2 JSON；默认读取 APPDATA 下 kuma/snapshots/kcsapi_api_start2_getData.json')
+  masterPath ??= userDataPathIfAny('snapshots', 'kcsapi_api_start2_getData.json')
+  if (!masterOverride && (!masterPath || !fs.existsSync(masterPath))) throw new Error('缺少主数据快照，请用 --master 指定 api_start2 JSON；默认读取数据目录下 snapshots/kcsapi_api_start2_getData.json')
   const snapshot = masterOverride ? { body: masterOverride } : JSON.parse(fs.readFileSync(masterPath, 'utf8'))
   const master = snapshot.body?.api_data ?? snapshot.body ?? snapshot.api_data ?? snapshot
   if (!Array.isArray(master.api_mst_ship)) throw new Error('主数据 JSON 缺少 api_mst_ship')

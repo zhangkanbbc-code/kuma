@@ -915,3 +915,84 @@ test('照账本找这一轮带伤：中途回过血（泊修）、最大耐久�
   assert.equal(open.startHp, 30, '链头之前的伤（31 → 30）补默认碎裂')
   assert.equal(damageChainOf([chainBattle(31, 10, [21], { practice: true }), chainBattle(31, 24, [7])], ship).status, 'done', '演习不改耐久，跳过')
 })
+
+// ---- 画得自然一些（维护者 2026-12-02：「然后弹孔画自然一些」）----
+// 原来破口是规整的多边形、白描边，放射裂纹是笔直的细线，环裂是一段段直线拼成的多边形，像尺规画的
+
+const deviation = (pts) => {
+  const [a, b] = [pts[0], pts.at(-1)]
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
+  return Math.max(...pts.map(([x, y]) => Math.abs((b[0] - a[0]) * (a[1] - y) - (a[0] - x) * (b[1] - a[1])) / len))
+}
+
+test('自然一些：长裂纹折几下、不是一笔直线；单发重击的破口边缘带锯齿，边长有长有短', () => {
+  const { buildBulletHole, rowZonesOf } = load('hit-glass')
+  const zones = rowZonesOf(layoutOf(760))
+  let longRays = 0
+  let bent = 0
+  for (const id of SHIPS) {
+    const big = buildBulletHole({ shipId: id, seedKey: 2, idx: 1, singleLoss: 0.6, massive: true, kind: 'shell', zones, existing: [], forcedStyle: 'spiderweb' })
+    if (!big || big.edge) continue
+    for (const ray of big.rays) {
+      const span = Math.hypot(ray.pts.at(-1)[0] - ray.pts[0][0], ray.pts.at(-1)[1] - ray.pts[0][1])
+      if (span < 36) continue // 每 9px 左右一折：36px 以上的两段各折一下以上
+      longRays++
+      assert.ok(ray.pts.length >= 5, `#${id} 长裂纹只有 ${ray.pts.length} 个点`)
+      if (deviation(ray.pts) > 0.6) bent++
+    }
+    for (const poly of big.spallPolys) {
+      assert.ok(poly.length >= 10, `#${id} 破口只有 ${poly.length} 个顶点，还是规整多边形`)
+      const edges = poly.map((p, i) => Math.hypot(poly[(i + 1) % poly.length][0] - p[0], poly[(i + 1) % poly.length][1] - p[1]))
+      const mean = edges.reduce((t, e) => t + e, 0) / edges.length
+      const sd = Math.sqrt(edges.reduce((t, e) => t + (e - mean) ** 2, 0) / edges.length)
+      assert.ok(sd / mean > 0.25, `#${id} 破口边长太整齐（变异系数 ${(sd / mean).toFixed(2)}）`)
+    }
+  }
+  assert.ok(longRays > 100, `样本太少（${longRays}）`)
+  assert.ok(bent / longRays > 0.8, `长裂纹大多该折过：${bent}/${longRays}`)
+})
+
+test('自然一些：环裂顺着弧往外鼓（背向弹着点）；弹着点周围一圈细碎短裂，边缘崩缺没有', () => {
+  const { buildBulletHole, rowZonesOf } = load('hit-glass')
+  const zones = rowZonesOf(layoutOf(760))
+  let rings = 0
+  let crushed = 0
+  for (const id of SHIPS) {
+    for (const forcedStyle of ['spiderweb', 'starburst', 'mosaic', 'edge-cleave']) {
+      const hole = buildBulletHole({ shipId: id, seedKey: 4, idx: 1, singleLoss: 0.35, massive: false, kind: 'shell', zones, existing: [], forcedStyle })
+      if (!hole) continue
+      for (const ring of hole.rings) {
+        rings++
+        assert.equal(ring.length, 4, '两端不动、中间插两点')
+        const chordMid = [(ring[0][0] + ring[3][0]) / 2, (ring[0][1] + ring[3][1]) / 2]
+        const arcMid = [(ring[1][0] + ring[2][0]) / 2, (ring[1][1] + ring[2][1]) / 2]
+        assert.ok(Math.hypot(arcMid[0] - hole.x, arcMid[1] - hole.y) > Math.hypot(chordMid[0] - hole.x, chordMid[1] - hole.y) - 0.6, `#${id} ${forcedStyle} 环裂往里凹了`)
+      }
+      if (hole.edge) {
+        assert.equal(hole.crush, undefined, '边缘崩缺不画压碎的那一圈')
+        continue
+      }
+      crushed++
+      assert.ok(hole.crush.length >= 3)
+      for (const bit of hole.crush) {
+        assert.ok(Math.hypot(bit[1][0] - bit[0][0], bit[1][1] - bit[0][1]) <= 4.5, '发丝短裂只有一两像素')
+        assert.ok(Math.hypot(bit[0][0] - hole.x, bit[0][1] - hole.y) <= 12, '散在核心外一圈')
+      }
+    }
+  }
+  assert.ok(rings > 100 && crushed > 60, `样本太少（环裂 ${rings}、压碎 ${crushed}）`)
+})
+
+test('自然一些：止裂判据把环裂的每一段都算上；粗裂纹根部加粗一截、破口描边调细调淡', () => {
+  const { holeSegments, hitGlassSvg } = load('hit-glass')
+  const ring = [[0, 0], [3, -1], [6, -1], [9, 0]]
+  const segs = holeSegments([{ rays: [], rings: [ring], spallPolys: [] }])
+  assert.deepEqual(segs, [[ring[0], ring[1]], [ring[1], ring[2]], [ring[2], ring[3]]])
+  const { state, zones } = pound(105, 1, 760, [8, 30, 14], 60)
+  const svg = hitGlassSvg({ id: 105, holes: state.holes, tier: 'heavy', zones, progress: null })
+  const strongRays = state.holes.flatMap((hole) => hole.rays.filter((ray) => ray.strong && ray.pts.length >= 4)).length
+  const roots = (svg.match(/<path class="hole-ray"[^>]*stroke-width="[\d.]+"[^>]*opacity="[\d.]+"\/>/g) ?? []).length
+  assert.ok(strongRays > 0 && roots === strongRays, `每道粗裂纹除了暗影与主线还有一截加粗的根部（粗裂纹 ${strongRays}、根部 ${roots}）`)
+  assert.doesNotMatch(svg, /stroke-width="(?:1\.05|0\.85)" opacity="\.86"/, '破口那圈白描边不再又粗又亮')
+  assert.match(svg, /stroke-width="0\.(?:75|6)" opacity="\.62"/)
+})

@@ -82,6 +82,21 @@ export const FIT_BONUS_EQUIP_GROUPS = Object.freeze({
 })
 
 /**
+ * kcwiki「模块:舰娘数据」2026-12-01 版起取消了自己那三档细分 `舰种`（23 / 24 / 25），
+ * 这几艘的 `舰种` 并回 api 舰种，细分名挪到 `级别[2]`。按旧编号对照（2026-12-02 逐艘核，成员一艘不差）：
+ *   23 Gotland / Gotland andra            → 级别[2]「轻航空巡洋舰」
+ *   24 最上改二 / 三隈改二 / 最上改二特   → 级别[2]「改装航空巡洋舰」「特殊改装航空巡洋舰」
+ *   25 夕張改二 / 改二特 / 改二丁          → 级别[2]「兵装实验轻巡」
+ * 新旧两种写法都折回旧编号，词表的 wikiShipType 照旧按编号取成员
+ */
+const LEGACY_WIKI_SUBTYPE = Object.freeze({
+  轻航空巡洋舰: 23,
+  改装航空巡洋舰: 24,
+  特殊改装航空巡洋舰: 24,
+  兵装实验轻巡: 25,
+})
+
+/**
  * 机器规则落不了地的 22 个名字。**每条都带依据**，改之前先看 `why`。
  *
  * kind 的含义：
@@ -250,7 +265,7 @@ export const createFitBonusNameResolver = ({ masterShips, masterStypes, kcwikiSh
   const formsByWikiShipType = new Map()
   for (const row of kcwikiShips) {
     const id = Number(row?.ID)
-    const wikiType = Number(row?.['舰种'])
+    const wikiType = Number(LEGACY_WIKI_SUBTYPE[row?.['级别']?.[2]] ?? row?.['舰种'])
     if (!(id > 0) || !(wikiType > 0) || !shipById.has(id)) continue
     formsByWikiShipType.set(wikiType, [...(formsByWikiShipType.get(wikiType) ?? []), id])
   }

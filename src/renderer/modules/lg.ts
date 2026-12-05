@@ -48,9 +48,11 @@ import {
   noAdvanceAfterNode,
   taihaVerdictOf,
 } from '../../shared/taiha-verdict'
+import { escapedInSortieOf } from '../../shared/sortie-escape'
 import { navigate } from '../link'
 import { entityNamePlain } from '../localization'
-import { ensureMapCellLetters, mapPlaceText } from '../map-cell-letter'
+import { ensureMapCellLetters, mapCellLetter, mapPlaceText } from '../map-cell-letter'
+import type { SortieMapEvent } from '../../shared/map-gimmick'
 import { activateModule, getPopModule, registerModule } from '../mu'
 import { noteAcquiredShips, observeOwnedShips } from '../ship-first-owned'
 
@@ -125,6 +127,7 @@ const EVENTS: EventDef[] = [
   { id: 'shipSunk', label: '舰娘被击沉', note: '无条件 · 每舰一次', sev: 'crit', icon: '沈', jump: 'di', jumpLabel: '战斗详情', refLabel: '战斗详情', sortieBorn: true },
   // 婚礼只可能是你亲手点的，人必在机前——系统通知与声音这两路没有意义（同新舰）。
   { id: 'marriage', label: '婚舰 · 结为誓约', note: 'ケッコンカッコカリ 结为誓约时即报 · 每次一条', sev: 'gold', icon: '誓', jump: 'ji', jumpLabel: '舰娘图鉴', refLabel: '舰娘列表', na: ['system', 'sound'] },
+  { id: 'mapGimmick', label: '海域机关与推进', note: '机关推进、开出下一阶段时 · 每次一条', sev: 'gold', icon: '机', jump: 'ji', jumpLabel: '海域图鉴', refLabel: '海域图鉴', sortieBorn: true },
 ]
 
 interface Routes {
@@ -163,6 +166,8 @@ const DEFAULT_RULES: Record<string, Routes> = {
   shipSunk: { badge: true, toast: true, system: true, sound: false, push: false },
   // 婚礼：横幅接管前台，其余保守。push 一律不进默认名单（同上）。
   marriage: { badge: true, toast: true, system: false, sound: false, push: false },
+  // 海域机关与推进：维护者 2026-12-05 定默认开 Toast——照 poi 那条提示做，是纪律③「新事件只开徽章」的明文例外
+  mapGimmick: { badge: true, toast: true, system: false, sound: false, push: false },
 }
 
 // 可就地调的参数（矩阵条件列内联控件）
@@ -721,7 +726,7 @@ const evictOverflowToasts = (box: HTMLElement) => {
   }
 }
 
-const showToast = (def: EventDef, title: string, detail: string, ref?: EntityRef) => {
+const showToast = (def: EventDef, title: string, detail: string, ref?: EntityRef, noticeKey?: string) => {
   if (getPopModule()) return
   const box = ensureToastBox()
   // 同类合并（2026-08-17 用户点名「一次处理多了会瞬间占满那一条空间」）：
@@ -752,6 +757,7 @@ const showToast = (def: EventDef, title: string, detail: string, ref?: EntityRef
   const el = document.createElement('div')
   el.className = `lg-toast ${def.sev}`
   el.dataset.event = def.id
+  if (noticeKey) el.dataset.notice = noticeKey
   el.dataset.stack = `${toastCountOf(title)}`
   el.innerHTML = `<span class="ic">${def.icon}</span>
     <span class="tx"><b>${esc(title)}</b><span>${esc(detail)}</span><span class="act">→ ${esc(jumpLabelOf(def, ref))}</span></span>
@@ -1224,16 +1230,17 @@ const pollPushPresence = () => {
 
 // 13 稿第二纪律「每条必可跳转到具体面板位置」：带 ref 的通知走实体路由
 // （落到那一艘/那支队/那条任务），没有具体对象的才退回模块级跳转。
+/** 发一条通知；返回这一条的键（收回时用，见 retractNotice），没发出去返回 null */
 const notify = (
   eventId: string,
   title: string,
   detail: string,
   ref?: EntityRef,
   presentation: NotifyPresentation = {},
-) => {
-  if (getPopModule()) return
+): string | null => {
+  if (getPopModule()) return null
   const def = EVENTS.find((e) => e.id === eventId)
-  if (!def) return
+  if (!def) return null
   const displayDef: EventDef =
     presentation.priority === 'normal'
       ? { ...def, sev: 'warn', icon: '破', locked: false }
@@ -1303,12 +1310,23 @@ const notify = (
   if (!demo && !blocking && holdForDnd && (toast || sound || system)) {
     holdNotice({ def: displayDef, title, detail, toast, system, sound, ref })
   } else {
-    if (toast) showToast(displayDef, title, detail, ref)
+    if (toast) showToast(displayDef, title, detail, ref, notice.key)
     if (sound) beep(blocking)
     if (system) showSystemNotice(displayDef, title, detail, ref)
   }
   // 演示什么记录都没改，面板不必重画（这一路不活跃时还会顺手动徽标）
   if (!demo) renderIfActive()
+  return notice.key
+}
+
+/**
+ * 收回一条已经弹出的通知（置顶横幅或右下角那张卡，都走各自原有的退场过渡）；已经被手动关掉的什么都不做。
+ * 通知记录里那一行照留：发生过的事不抹。系统通知收不回来
+ */
+const retractNotice = (key: string) => {
+  if (activeBanners.has(key)) closeEventBanner(key)
+  const toast = toastBox?.querySelector<HTMLElement>(`[data-notice="${key}"]`)
+  if (toast) dismissToast(toast)
 }
 
 export const notifyAccountChanged = () => {
@@ -1675,6 +1693,11 @@ const detectAcquiredShips = (cue: { ts: number; mstIds: number[] }) => {
 
 // 大破（阻断级）
 let taihaSeen = new Set<string>()
+// 司令部退避（维护者 2026-12-02 要大破警告跟着退避更新）：最近一条大破提醒点名了哪几艘。
+// 玩家在这一战之后点了退避、名单里有人走了，就把那一条横幅 / 强制提醒收回；
+// 没走完的照下面的流程按新名单再报一次（名单变了，签名也就变了）。通知记录里那一行照留；
+// 返港后这里不用清：返港那一支提前返回，下一趟出击的出击时刻不同，旧记录直接作废
+let taihaOnScreen: { key: string; startTs: number; ships: number[] } | null = null
 // protected 档（只有联合二队旗舰大破）另有一层**出击级**去重，见下面 detectTaiha 里的注释。
 let protectedTaihaSeen = new Set<string>()
 // insured 档也按出击、按舰去重；与二队旗舰的系统保护分别记账。
@@ -1702,14 +1725,19 @@ const detectTaiha = () => {
   const correcting = correctionKey !== '' && correctionKey !== taihaCorrectionSeen
   if (correcting) taihaCorrectionSeen = correctionKey
   // 已退避的舰不再喊：她被送回港了，「大破后继续前进可能被击沉」说的不是她。
-  // 判据用战斗视图自带的 escaped（报文的 api_escape_idx / 血量 -1），与镝同一份。
-  const isTaiha = (x: BattleShipView) => isTaihaShip(x)
+  // 判据用战斗视图自带的 escaped（报文的 api_escape_idx / 血量 -1），与镝同一份；
+  // 这一战打完刚点了司令部退避的，报文要到下一战才标，按出击的退避名单补上（shared/sortie-escape）
+  const isTaiha = (x: BattleShipView) => isTaihaShip(x) && !escapedInSortieOf(s, x.rosterId)
   const atBoss = atBossNode(s)
   // Boss 点之外，死路战斗点（游戏报这一点之后没有下一点）打完也只能回港，同样没有进击选项
   const routeEnd = noAdvanceAfterNode(s)
   // 同一战里多艘大破只发一条：一战三破弹三次横幅，只会让人急着点掉，
   // 反而看不清到底谁破了。夜战后又新增大破时才再发一条，且内容列出当前全部。
   const taiha = s.battle.fShips.filter(isTaiha)
+  if (taihaOnScreen && (taihaOnScreen.startTs !== s.startTs || taihaOnScreen.ships.some((id) => escapedInSortieOf(s, id)))) {
+    if (taihaOnScreen.startTs === s.startTs) retractNotice(taihaOnScreen.key)
+    taihaOnScreen = null
+  }
   if (!taiha.length) return
   // 舰名走本地化（与新舰、应急修理两条同一份来源）。原先这里直接用战斗报文里的
   // 主数据原名，于是应急修理与大破两条横幅同屏时会一条写「铃谷改二」、
@@ -1792,7 +1820,7 @@ const detectTaiha = () => {
             (verdict.names.length > 1 ? ` · ${verdict.names.join('、')}` : '') +
               (verdict.insured.length ? ` · ${verdict.insured.map((ship) => `${ship.name} ${ship.item === 42 ? '带要员' : '带女神'}`).join('、')}` : ''),
           ]
-  notify(
+  const shown = notify(
     'taiha',
     title,
     // 标题按四档；「修正：」只加在正文头上，让人知道这是对账后的改口。
@@ -1801,6 +1829,9 @@ const detectTaiha = () => {
     // 带损管的说明档不上横幅：红色横幅是劝退级提示。
     routeEnd ? { banner: false, priority: 'normal' } : verdict.tier === 'insured' ? { banner: false, priority: 'normal' } : undefined,
   )
+  if (shown) {
+    taihaOnScreen = { key: shown, startTs: s.startTs, ships: taiha.map((ship) => ship.rosterId).filter((id): id is number => id != null) }
+  }
 }
 
 // 应急修理（要員 42 / 女神 43）
@@ -1909,6 +1940,59 @@ const detectAnchorageRepair = () => {
       `${mapPlaceText(mapIdOf(s.mapArea, s.mapNo), repair.cell)}${ships ? ` · ${ships}` : ''}`,
     )
   }
+}
+
+// 海域机关推进与海域推进（维护者 2026-12-05：玩家要 poi 那条「海域削弱」提示；判据见 shared/map-gimmick）。
+/** 文案单独拆出来：护栏直接摇它比对措辞。 */
+export const mapEventNotice = (
+  event: SortieMapEvent,
+  mapArea: number,
+  mapNo: number,
+): [string, string, string, EntityRef] => {
+  const mapId = mapIdOf(mapArea, mapNo)
+  const code = `${mapArea}-${mapNo}`
+  const at = event.cell >= 0 ? `${mapCellLetter(mapId, event.cell)} 点` : ''
+  const battle = event.battleNo > 0 ? `第 ${event.battleNo} 战 · ` : ''
+  const detail =
+    event.kind === 'advance'
+      ? `${battle}${at}${at ? ' · ' : ''}开出下一阶段或新航路`
+      : event.when === 'port'
+        ? '返港时生效'
+        : event.when === 'airRaid'
+          ? `${at}基地空袭后生效`
+          : `${battle}${at}结算时生效`
+  return ['mapGimmick', `${code} ${event.kind === 'advance' ? '海域推进' : '机关推进'}`, detail, { type: 'map', id: mapId }]
+}
+
+// 回港那条落在已结束的那一场上（active 已落下），不能像泊地修理那样遇到非现役就收手。
+// 「见过」的名单在模块装配时填：本次运行之前的事件（重启后主进程回放出来的上一场）算见过、不重报；
+// 本次运行里、装配之前就已到达的不算见过，装配时随即补报（内核先拿快照、后装配模块，中间有空档）。
+const mapEventSig = (startTs: number, event: SortieMapEvent) =>
+  `${startTs}:${event.kind}:${event.when}:${event.cell}:${event.ts}`
+const currentMapEvents = (): SortieMapEvent[] => {
+  const s = mg.sortie
+  return s && !s.practice && s.mapArea > 0 ? s.mapEvents ?? [] : []
+}
+let mapEventSeen = new Set<string>()
+const primeMapEventSeen = () => {
+  const startTs = mg.sortie?.startTs ?? 0
+  mapEventSeen = new Set(
+    currentMapEvents()
+      .filter((event) => event.ts < SESSION)
+      .map((event) => mapEventSig(startTs, event)),
+  )
+}
+const detectMapEvents = () => {
+  const s = mg.sortie
+  const events = currentMapEvents()
+  if (!s) return
+  for (const event of events) {
+    const sig = mapEventSig(s.startTs, event)
+    if (mapEventSeen.has(sig)) continue
+    notify(...mapEventNotice(event, s.mapArea, s.mapNo))
+  }
+  // 名单只留这一场的：换了出击，上一场的签名自然出局
+  mapEventSeen = new Set(events.map((event) => mapEventSig(s.startTs, event)))
 }
 
 // 击沉。判据与失色/碎裂视觉同源——都读内核的 sortieSunkShips()，
@@ -2328,6 +2412,8 @@ registerModule({
         }
       }
     })
+    primeMapEventSeen()
+    detectMapEvents()
     onMgChange((keys) => {
       if (keys.includes('quests')) detectQuests()
       if (keys.includes('sortie')) {
@@ -2337,6 +2423,7 @@ registerModule({
         detectAnchorageRepair()
         detectSunk()
         detectTaiha() // 归港时它顺带送达暂留队列
+        detectMapEvents()
         // 出击自动勿扰随 sortie 起停：不同步的话托盘勾选停在「勿扰关」，
         // 而通知实际都在暂留——恰是 syncTrayDnd 注释里说要避免的不诚实。
         syncTrayDnd()

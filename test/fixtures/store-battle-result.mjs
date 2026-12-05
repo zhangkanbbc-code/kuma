@@ -51,7 +51,11 @@ assert.ok(
 )
 const RESULT_READERS = source.slice(readersStart, readersEnd)
 
+// 海域机关判据（shared/map-gimmick）不碰模块状态，引真模块，不另写桩
+const MAP_GIMMICK = JSON.stringify(path.join(ROOT, 'src', 'shared', 'map-gimmick.ts'))
+
 const HARNESS = `
+import { airRaidMapEvents, battleResultMapEvents, portMapEvents } from ${MAP_GIMMICK}
 type Section = string
 type SortieView = any
 

@@ -9,8 +9,8 @@
 
 import { damageTierOf } from './battle-damage'
 import { aswDetonateAt, HIT_REPORT_FX } from './fleet-fx-timing'
-import { buildBulletHole, hashSeed, type GlassHole, type RowZones } from './hit-glass'
-import { analyzeShipHitReport, type HitDominant, type ShipHitReport } from './hit-report'
+import { buildBulletHole, hashSeed, type GlassHole, type GlassPlacement, type RowZones } from './hit-glass'
+import { analyzeShipHitReport, type AirDelivery, type HitDominant, type ShipHitReport } from './hit-report'
 import type { BattleView } from './mg-types'
 
 export const HIT_CAPS = {
@@ -85,9 +85,11 @@ const RECONCILE_SLACK = 0.015
 
 /** 被弹那一下的动作参数（编队行挂成 CSS 变量） */
 export interface HitMotion {
-  /** shell：水平后坐；torp：破口侧下沉倾侧；asw：垂直水压浮沉 */
-  readonly kind: 'shell' | 'torp' | 'asw'
+  /** shell：水平后坐；torp：破口侧下沉倾侧；asw：垂直水压浮沉；slam：俯冲投弹往下砸 */
+  readonly kind: 'shell' | 'torp' | 'asw' | 'slam'
   readonly dominant: HitDominant
+  /** 这一下以空袭为主：按哪种空袭演（renderer/hit-variants）；不是就 null */
+  readonly air: AirDelivery | null
   /** 扣血这一拍整体往后挪多久：反潜等深弹起爆、鱼雷等航迹切入 */
   readonly leadMs: number
   /** 这一下之前 / 之后的常驻倾角，与冲击峰值（deg） */
@@ -121,6 +123,19 @@ export interface ApplyHitResult {
 }
 
 const TIER_RANK = { none: 0, light: 1, medium: 2, heavy: 3, sunk: 4 } as const
+
+/**
+ * 这一下以空袭为主时按哪种空袭演（维护者 2026-12-01 定：只在以空袭为主时演，一次掉血仍只演一下）：
+ * 鱼雷主导时，舰攻投雷占雷伤一半以上就演舰攻；炮击主导时，俯冲与反跳加起来占炮伤一半以上就演两者里多的那个
+ */
+export const airDeliveryOf = (report: ShipHitReport): AirDelivery | null => {
+  const air = report.airDmg
+  if (!air || report.aswHits.length) return null
+  if (report.torpRatio >= 0.5) return air['aerial-torp'] * 2 >= report.torpDmg && air['aerial-torp'] > 0 ? 'aerial-torp' : null
+  const bombs = air.dive + air.skip
+  if (!(bombs > 0) || bombs * 2 < report.shellDmg) return null
+  return air.skip > air.dive ? 'skip' : 'dive'
+}
 const tierOf = (hp: number, max: number): keyof typeof TIER_RANK => (hp <= 0 ? 'sunk' : damageTierOf(hp, max) ?? 'none')
 const nextIdxOf = (holes: readonly GlassHole[]): number => holes.reduce((top, hole) => Math.max(top, hole.idx), 0) + 1
 
@@ -137,9 +152,9 @@ export const applyHitReport = ({ shipId, state, report, before, after, max, zone
   const holes: GlassHole[] = [...state.holes]
   const newHoles: GlassHole[] = []
   let idx = nextIdxOf(holes)
-  const add = (damage: number, massive: boolean, kind: GlassHole['kind']) => {
+  const add = (damage: number, massive: boolean, kind: GlassHole['kind'], placement?: GlassPlacement) => {
     if (holes.length >= HIT_CAPS.holesTotal) return
-    const hole = buildBulletHole({ shipId, seedKey: state.seedKey, idx: idx++, singleLoss: damage / max, massive, kind, zones, existing: holes })
+    const hole = buildBulletHole({ shipId, seedKey: state.seedKey, idx: idx++, singleLoss: damage / max, massive, kind, zones, existing: holes, placement })
     if (!hole) return
     holes.push(hole)
     newHoles.push(hole)
@@ -164,6 +179,7 @@ export const applyHitReport = ({ shipId, state, report, before, after, max, zone
         listRest: state.listDeg,
         listPeak: state.listDeg,
         heaveAmp: Math.min(6, 2.5 + (report.aswDmg / max) * 5),
+        air: null,
         dropCount,
         torpRuns: 0,
         waterFrom: state.water,
@@ -173,6 +189,9 @@ export const applyHitReport = ({ shipId, state, report, before, after, max, zone
   }
 
   const hasTorp = report.torpDmg > 0
+  const air = airDeliveryOf(report)
+  // 空袭不画来袭的飞机：俯冲、反跳的弹孔落在行中间偏右，当作从对面打过来（维护者 2026-12-01）
+  const placement = air === 'dive' || air === 'skip' ? 'center-right' : undefined
   if (report.shellHits.length) {
     // 最重那一发压轴
     const usable = [...report.shellHits].sort((a, b) => a - b).slice(-HIT_CAPS.holesPerStage)
@@ -183,7 +202,7 @@ export const applyHitReport = ({ shipId, state, report, before, after, max, zone
         loss >= 0.45 ||
         (biggest && prevTier === 'none' && (nextTier === 'heavy' || nextTier === 'sunk')) ||
         (biggest && loss >= 0.36 && nextTier === 'heavy')
-      add(damage, massive, 'shell')
+      add(damage, massive, 'shell', placement)
     })
   }
   let water = state.water
@@ -208,9 +227,10 @@ export const applyHitReport = ({ shipId, state, report, before, after, max, zone
     },
     newHoles,
     motion: {
-      kind: report.torpRatio >= 0.5 ? 'torp' : 'shell',
+      kind: report.torpRatio >= 0.5 ? 'torp' : air === 'dive' ? 'slam' : 'shell',
       dominant: report.dominant,
-      leadMs: hasTorp ? HIT_REPORT_FX.torpLead : 0,
+      air,
+      leadMs: air ? HIT_REPORT_FX.airLead[air] : hasTorp ? HIT_REPORT_FX.torpLead : 0,
       listFrom: state.listDeg,
       listRest: round2(listDeg),
       listPeak: round2(Math.max(listPeak, listDeg)),

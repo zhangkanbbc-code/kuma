@@ -197,6 +197,19 @@ export const parseQuestRewardItems = (
   }
   const pending: PendingEntity[] = []
   const nameStarts: number[] = []
+  // 家具名里常带舰名（B168「家具：【矢矧の掛け軸】」、B122「【「摩耶の盾」掛け軸】」）：家具既不是舰娘也不是
+  // 装备，整段不参与实体匹配，留给下面的补漏当一块原文列出（维护者 2026-12-03 报 B168 奖励冒出「矢矧」）。
+  // 只认带括号的两种写法：「家具：【…】」与「家具「…」」（含「新家具「…」」）。无括号的「家具：…」不遮——
+  // 归一化已抹掉空白，名字在哪儿结束无从判断，硬遮会把后面的奖励整段吞进家具名；
+  // 那种写法（2611B3 两面大渔旗）名字里也没有舰名，交给补漏按「家具：」切开就够
+  const furnitureSpans = [...normalized.matchAll(/家具(?:[:：]\s*)?(?:【[^】]*】|「[^」]*」)/g)].map(
+    (match) => [match.index ?? 0, (match.index ?? 0) + match[0].length] as const,
+  )
+  const inFurniture = (at: number) => furnitureSpans.some(([from, to]) => at >= from && at < to)
+  const materialText = furnitureSpans.reduce(
+    (text, [from, to]) => `${text.slice(0, from)}${' '.repeat(to - from)}${text.slice(to)}`,
+    normalized,
+  )
   const addEntity = (
     kind: PendingEntity['kind'],
     id: number,
@@ -209,6 +222,7 @@ export const parseQuestRewardItems = (
     const spots: { alias: string; start: number }[] = []
     for (const alias of aliases.filter((entry) => entry.length >= 2)) {
       for (let at = normalized.indexOf(alias); at >= 0; at = normalized.indexOf(alias, at + 1)) {
+        if (inFurniture(at)) continue
         spots.push({ alias, start: at })
         nameStarts.push(at)
       }
@@ -318,7 +332,9 @@ export const parseQuestRewardItems = (
     [3, '铝土'],
   ]
   for (const [id, name] of materialDefs) {
-    const hit = matchMaterialRewardName(normalized, name)
+    // 家具名里的资源字（「燃料…」）不算资源奖励。资源匹配只取第一处，所以在家具段抹成空白的文本上找，
+    // 跳过家具名的同时不丢后面真正的「燃料×500」（索引等长不变）
+    const hit = matchMaterialRewardName(materialText, name)
     if (!hit) continue
     // 资源数量同样会跟邻项的口径数字黏连（×300 + 25mm…），同一把尺截断
     const rawDigits = hit.rawDigits

@@ -355,3 +355,44 @@ test('#866 两组选一里的舰娘认成 ship 芯片，不落原文', skip, () 
   assert.ok(!groups.flat().some((item) => item.startsWith('raw')), JSON.stringify(groups))
   assert.deepEqual(groups.map((group) => group.length), [3, 3])
 })
+
+// ---- 家具名里的舰名（维护者 2026-12-03：B168 奖励里冒出「矢矧」，实为家具【矢矧の掛け軸】） ----
+// 家具不是舰娘也不是装备，「家具：【…】」整段不参与实体匹配，按原文列出。
+test('家具名里带舰名的六条：不认成舰娘芯片，家具整段按原文列出', skip, () => {
+  for (const [code, furniture] of [
+    ['B168', '矢矧の掛け軸'], ['B138', '羽黒の護り'], ['B128', '「比叡」の掛け軸'],
+    ['C20', '択捉型海防艦'], ['C46', '加賀岬'], ['B122', '摩耶の盾'],
+  ]) {
+    const ctx = shipContext()
+    const { fixed, groups } = sections(code, ctx)
+    const all = [...fixed, ...groups.flat()]
+    assert.ok(!all.some((item) => item.startsWith('ship')), `${code} 把家具名里的舰名认成了舰娘：${JSON.stringify(all)}`)
+    // 家具名整段是一块原文芯片，不许切碎（改之前是「家具:」「の挂け轴」两块残渣）
+    const pieces = all.filter((item) => item.startsWith('raw'))
+    assert.equal(pieces.length, 1, `${code} 原文芯片不是一块：${JSON.stringify(all)}`)
+    assert.ok(pieces[0].includes('家具') && pieces[0].includes(ctx.normalize(furniture)), `${code} 家具没按原文整段列出：${JSON.stringify(all)}`)
+  }
+  // 家具段外的东西照认：B168 的「15.2cm连装炮改二」★+2 仍是装备芯片
+  assert.ok(sections('B168', shipContext()).fixed.some((item) => item.startsWith('equip')), 'B168 的装备奖励丢了')
+})
+
+test('家具段的边界：括号家具后面的奖励照认，「」写法同样遮，家具名里的资源字不算资源，无括号写法不吞后面的奖励', skip, () => {
+  const ctx = shipContext()
+  const parse = (text) => parseQuestRewardItems(text, 0, ctx).map(chip)
+  // 括号家具后面紧跟的奖励（归一化后中间没有空白）照认
+  const after = parse('家具：【矢矧の掛け軸】 高速修复材×3')
+  assert.ok(!after.some((item) => item.startsWith('ship')), JSON.stringify(after))
+  assert.ok(after.some((item) => item.startsWith('useitem') && item.includes('×3')), `家具后面的高速修复材丢了：${JSON.stringify(after)}`)
+  // 「新家具「…」」这种写法同样整段遮
+  const quoted = parse('新家具「矢矧の掛け軸」')
+  assert.ok(!quoted.some((item) => item.startsWith('ship')), JSON.stringify(quoted))
+  // 家具名里的资源字不当资源奖励
+  const fuel = parse('家具：【燃料タンクの床】')
+  assert.ok(!fuel.some((item) => item.startsWith('material')), `家具名里的「燃料」被认成了资源：${JSON.stringify(fuel)}`)
+  // 资源匹配只取第一处：第一处落在家具名里时，后面真正的资源奖励不许跟着丢
+  const fuelAfter = parse('家具：【燃料タンクの床】 燃料×500')
+  assert.ok(fuelAfter.some((item) => item.startsWith('material') && item.includes('×500')), `家具后面的燃料×500 丢了：${JSON.stringify(fuelAfter)}`)
+  // 无括号写法不遮：后面的奖励不许被吞进家具名
+  const bare = parse('家具：二五式大渔旗 高速修复材×3')
+  assert.ok(bare.some((item) => item.startsWith('useitem') && item.includes('×3')), `无括号家具把后面的奖励吞了：${JSON.stringify(bare)}`)
+})

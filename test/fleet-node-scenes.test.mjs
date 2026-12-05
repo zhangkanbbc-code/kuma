@@ -122,6 +122,8 @@ const harness = ({ nodes, ageMs = 0, hitShake = true, shown = 1, practice = fals
     document: { visibilityState: 'visible' },
     shipInSortie: (id) => [11, 12, 13].includes(id),
     shownFleetId: shown,
+    // 司令部退避名单（kernel.escapedInSortie）：这份护栏里没人退避；退避舰不放物资箱钉在 test/sortie-escape
+    escapedInSortie: () => null,
   })
   return { due: api.nodeScenesDue, sortie }
 }

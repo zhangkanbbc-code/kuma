@@ -60,7 +60,7 @@ const SORTIE_ESCAPE = path.join(ROOT, 'src', 'shared', 'sortie-escape.ts').repla
 const TAIHA_VERDICT = path.join(ROOT, 'src', 'shared', 'taiha-verdict.ts').replace(/\\/g, '/')
 
 const HARNESS = `
-import { escapedShipsOf } from '${SORTIE_ESCAPE}'
+import { escapedShipsOf, escapedInSortieOf } from '${SORTIE_ESCAPE}'
 import { ESCORT_FLAGSHIP_INDEX, atBossNode, dameconOfShip, isTaihaShip, noAdvanceAfterNode, taihaVerdictOf } from '${TAIHA_VERDICT}'
 
 type SortieEscapedShip = any
@@ -75,7 +75,11 @@ export const mg: any = { sortie: null, ships: {}, slotitems: {} }
 export const notices: any[] = []
 const notify = (kind: string, title: string, detail: string, ref?: any, opts?: any) => {
   notices.push({ kind, title, detail, ref, opts })
+  return 'n' + notices.length
 }
+// 收回了哪几条（司令部退避后大破提醒收回，维护者 2026-12-02）
+export const retracted: string[] = []
+const retractNotice = (key: string) => { retracted.push(key) }
 const entityNamePlain = (_kind: string, _mstId: number, name: string) => name
 const heldQueue: any[] = []
 const dndActive = () => false
@@ -112,7 +116,15 @@ const loaded = createRequire(import.meta.url)(bundle)
 export const setSortie = (sortie) => {
   loaded.mg.sortie = sortie
   loaded.notices.length = 0
+  loaded.retracted.length = 0
 }
+
+/** 换出击切片但不清已发 / 已收回的记录：同一趟里先大破、再点退避，看前后两次各做了什么 */
+export const updateSortie = (sortie) => {
+  loaded.mg.sortie = sortie
+}
+
+export const retracted = () => loaded.retracted
 
 export const engagedShips = (ships) => loaded.engagedShips(ships)
 export const isEscapedInSortie = (rosterId) => loaded.isEscapedInSortie(rosterId)

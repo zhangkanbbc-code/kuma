@@ -17,7 +17,23 @@
   },
   {
     "category": "1",
-    "stat": "Z1・Z3​ボーナス",
+    "stat": "Mogador改Mogador",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      535
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      535
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "1",
+    "stat": "Z1・Z3ボーナス",
     "proven": false,
     "convention": "—",
     "formula": null,
@@ -44,6 +60,58 @@
     "matchedIds": [],
     "mismatches": [
       509
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "1",
+    "stat": "その他フランス艦",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      535
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      535
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "1",
+    "stat": "ボーナス艦1",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      122,
+      533,
+      553
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      122,
+      533,
+      553
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "1",
+    "stat": "ボーナス艦2",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      553
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      553
     ],
     "exceptions": []
   },
@@ -84,7 +152,7 @@
         "plus": true
       }
     },
-    "matchedCount": 9,
+    "matchedCount": 14,
     "sampleIds": [
       1,
       2,
@@ -111,12 +179,19 @@
       382,
       393,
       394,
+      397,
+      398,
       455,
       470,
       509,
       529,
       533,
-      534
+      534,
+      535,
+      553,
+      572,
+      579,
+      584
     ],
     "matchedIds": [
       78,
@@ -124,10 +199,15 @@
       294,
       366,
       379,
+      397,
+      398,
       509,
       529,
       533,
-      534
+      534,
+      535,
+      553,
+      572
     ],
     "mismatches": [
       1,
@@ -151,7 +231,27 @@
       393,
       394,
       455,
-      470
+      470,
+      579,
+      584
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "1",
+    "stat": "改修ボーナス",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      379,
+      572
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      379,
+      572
     ],
     "exceptions": []
   },
@@ -207,6 +307,22 @@
   },
   {
     "category": "1",
+    "stat": "秋月型改二",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      533
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      533
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "1",
     "stat": "春雨改二",
     "proven": false,
     "convention": "—",
@@ -239,6 +355,40 @@
   },
   {
     "category": "1",
+    "stat": "吹雪改三",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      533
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      533
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "1",
+    "stat": "雪風改二ボーナス",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      397,
+      398
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      397,
+      398
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "1",
     "stat": "対空",
     "proven": false,
     "convention": "先乘系数再截断（2位小数）",
@@ -258,7 +408,7 @@
         "plus": true
       }
     },
-    "matchedCount": 4,
+    "matchedCount": 8,
     "sampleIds": [
       3,
       91,
@@ -270,14 +420,22 @@
       313,
       379,
       382,
+      397,
+      398,
       509,
-      533
+      533,
+      553,
+      572
     ],
     "matchedIds": [
       122,
       379,
+      397,
+      398,
       509,
-      533
+      533,
+      553,
+      572
     ],
     "mismatches": [
       3,
@@ -288,6 +446,24 @@
       296,
       313,
       382
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "1",
+    "stat": "丹陽ボーナス",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      397,
+      398
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      397,
+      398
     ],
     "exceptions": []
   },
@@ -312,7 +488,7 @@
         "plus": true
       }
     },
-    "matchedCount": 9,
+    "matchedCount": 14,
     "sampleIds": [
       1,
       2,
@@ -339,12 +515,19 @@
       382,
       393,
       394,
+      397,
+      398,
       455,
       470,
       509,
       529,
       533,
-      534
+      534,
+      535,
+      553,
+      572,
+      579,
+      584
     ],
     "matchedIds": [
       78,
@@ -352,10 +535,15 @@
       294,
       366,
       379,
+      397,
+      398,
       509,
       529,
       533,
-      534
+      534,
+      535,
+      553,
+      572
     ],
     "mismatches": [
       1,
@@ -379,7 +567,9 @@
       393,
       394,
       455,
-      470
+      470,
+      579,
+      584
     ],
     "exceptions": []
   },
@@ -404,7 +594,7 @@
         "plus": true
       }
     },
-    "matchedCount": 9,
+    "matchedCount": 14,
     "sampleIds": [
       1,
       2,
@@ -431,12 +621,19 @@
       382,
       393,
       394,
+      397,
+      398,
       455,
       470,
       509,
       529,
       533,
-      534
+      534,
+      535,
+      553,
+      572,
+      579,
+      584
     ],
     "matchedIds": [
       78,
@@ -444,10 +641,15 @@
       294,
       366,
       379,
+      397,
+      398,
       509,
       529,
       533,
-      534
+      534,
+      535,
+      553,
+      572
     ],
     "mismatches": [
       1,
@@ -471,7 +673,9 @@
       393,
       394,
       455,
-      470
+      470,
+      579,
+      584
     ],
     "exceptions": []
   },
@@ -496,7 +700,7 @@
         "plus": true
       }
     },
-    "matchedCount": 31,
+    "matchedCount": 38,
     "sampleIds": [
       1,
       2,
@@ -523,12 +727,19 @@
       382,
       393,
       394,
+      397,
+      398,
       455,
       470,
       509,
       529,
       533,
-      534
+      534,
+      535,
+      553,
+      572,
+      579,
+      584
     ],
     "matchedIds": [
       1,
@@ -556,12 +767,19 @@
       382,
       393,
       394,
+      397,
+      398,
       455,
       470,
       509,
       529,
       533,
-      534
+      534,
+      535,
+      553,
+      572,
+      579,
+      584
     ],
     "mismatches": [],
     "exceptions": []
@@ -603,7 +821,7 @@
         "plus": true
       }
     },
-    "matchedCount": 2,
+    "matchedCount": 4,
     "sampleIds": [
       3,
       91,
@@ -612,11 +830,16 @@
       313,
       379,
       382,
-      509
+      397,
+      509,
+      553,
+      572
     ],
     "matchedIds": [
       379,
-      509
+      397,
+      509,
+      572
     ],
     "mismatches": [
       3,
@@ -624,7 +847,8 @@
       229,
       284,
       313,
-      382
+      382,
+      553
     ],
     "exceptions": []
   },
@@ -649,20 +873,70 @@
         "plus": true
       }
     },
-    "matchedCount": 2,
+    "matchedCount": 3,
     "sampleIds": [
       122,
       295,
       296,
+      398,
       533
     ],
     "matchedIds": [
       122,
+      398,
       533
     ],
     "mismatches": [
       295,
       296
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "2",
+    "stat": "Sheffieldボーナス",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      399
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      399
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "2",
+    "stat": "その他ボーナス",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      399
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      399
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "2",
+    "stat": "ボーナス",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      341
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      341
     ],
     "exceptions": []
   },
@@ -687,7 +961,7 @@
         "plus": true
       }
     },
-    "matchedCount": 9,
+    "matchedCount": 14,
     "sampleIds": [
       4,
       5,
@@ -702,6 +976,8 @@
       235,
       303,
       310,
+      340,
+      341,
       356,
       357,
       359,
@@ -709,21 +985,30 @@
       363,
       386,
       387,
+      399,
       407,
       518,
       520,
-      536
+      536,
+      537,
+      555,
+      564
     ],
     "matchedIds": [
       123,
       310,
+      341,
       359,
       362,
       363,
       386,
       387,
+      399,
       518,
-      536
+      536,
+      537,
+      555,
+      564
     ],
     "mismatches": [
       4,
@@ -737,6 +1022,7 @@
       162,
       235,
       303,
+      340,
       356,
       357,
       407,
@@ -779,6 +1065,48 @@
   },
   {
     "category": "2",
+    "stat": "装備",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      341
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      341
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "2",
+    "stat": "装備ボーナス",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      123,
+      386,
+      387,
+      536,
+      537,
+      564
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      123,
+      386,
+      387,
+      536,
+      537,
+      564
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "2",
     "stat": "対空",
     "proven": false,
     "convention": "先乘系数再截断（2位小数）",
@@ -808,6 +1136,22 @@
       363
     ],
     "mismatches": [],
+    "exceptions": []
+  },
+  {
+    "category": "2",
+    "stat": "日進",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      518
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      518
+    ],
     "exceptions": []
   },
   {
@@ -847,7 +1191,7 @@
         "plus": true
       }
     },
-    "matchedCount": 9,
+    "matchedCount": 14,
     "sampleIds": [
       4,
       5,
@@ -862,6 +1206,8 @@
       235,
       303,
       310,
+      340,
+      341,
       356,
       357,
       359,
@@ -869,21 +1215,30 @@
       363,
       386,
       387,
+      399,
       407,
       518,
       520,
-      536
+      536,
+      537,
+      555,
+      564
     ],
     "matchedIds": [
       123,
       310,
+      341,
       359,
       362,
       363,
       386,
       387,
+      399,
       518,
-      536
+      536,
+      537,
+      555,
+      564
     ],
     "mismatches": [
       4,
@@ -897,6 +1252,7 @@
       162,
       235,
       303,
+      340,
       356,
       357,
       407,
@@ -925,7 +1281,7 @@
         "plus": true
       }
     },
-    "matchedCount": 9,
+    "matchedCount": 14,
     "sampleIds": [
       4,
       5,
@@ -940,6 +1296,8 @@
       235,
       303,
       310,
+      340,
+      341,
       356,
       357,
       359,
@@ -947,21 +1305,30 @@
       363,
       386,
       387,
+      399,
       407,
       518,
       520,
-      536
+      536,
+      537,
+      555,
+      564
     ],
     "matchedIds": [
       123,
       310,
+      341,
       359,
       362,
       363,
       386,
       387,
+      399,
       518,
-      536
+      536,
+      537,
+      555,
+      564
     ],
     "mismatches": [
       4,
@@ -975,6 +1342,7 @@
       162,
       235,
       303,
+      340,
       356,
       357,
       407,
@@ -1003,7 +1371,7 @@
         "plus": true
       }
     },
-    "matchedCount": 24,
+    "matchedCount": 30,
     "sampleIds": [
       4,
       5,
@@ -1018,6 +1386,8 @@
       235,
       303,
       310,
+      340,
+      341,
       356,
       357,
       359,
@@ -1025,10 +1395,14 @@
       363,
       386,
       387,
+      399,
       407,
       518,
       520,
-      536
+      536,
+      537,
+      555,
+      564
     ],
     "matchedIds": [
       4,
@@ -1044,6 +1418,8 @@
       235,
       303,
       310,
+      340,
+      341,
       356,
       357,
       359,
@@ -1051,10 +1427,14 @@
       363,
       386,
       387,
+      399,
       407,
       518,
       520,
-      536
+      536,
+      537,
+      555,
+      564
     ],
     "mismatches": [],
     "exceptions": []
@@ -1077,6 +1457,38 @@
   },
   {
     "category": "2",
+    "stat": "夕張改二特/丁",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      518
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      518
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "2",
+    "stat": "練習巡洋艦",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      518
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      518
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "2",
     "stat": "練巡ボーナス",
     "proven": false,
     "convention": "—",
@@ -1088,6 +1500,38 @@
     "matchedIds": [],
     "mismatches": [
       310
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "2",
+    "stat": "Кировボーナス",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      555
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      555
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "2",
+    "stat": "Киров以外ボーナス",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      555
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      555
     ],
     "exceptions": []
   },
@@ -1104,6 +1548,22 @@
     "matchedIds": [],
     "mismatches": [
       114
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "3",
+    "stat": "アメリカ艦",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      385
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      385
     ],
     "exceptions": []
   },
@@ -1128,7 +1588,7 @@
         "plus": true
       }
     },
-    "matchedCount": 6,
+    "matchedCount": 7,
     "sampleIds": [
       7,
       8,
@@ -1167,6 +1627,10 @@
       381,
       385,
       390,
+      426,
+      427,
+      428,
+      429,
       468,
       502,
       507,
@@ -1175,6 +1639,7 @@
     ],
     "matchedIds": [
       114,
+      381,
       385,
       390,
       468,
@@ -1215,9 +1680,126 @@
       330,
       331,
       332,
-      381,
+      426,
+      427,
+      428,
+      429,
       507,
       508
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "3",
+    "stat": "金剛改二丙",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      502
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      502
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "3",
+    "stat": "金剛改二丙榛名改二丙",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      530
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      530
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "3",
+    "stat": "榛名改二乙",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      530
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      530
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "3",
+    "stat": "榛名改二乙榛名改二丙",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      502
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      502
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "3",
+    "stat": "装備ボーナス",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      381,
+      468
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      381,
+      468
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "3",
+    "stat": "比叡改二丙霧島改二丙",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      502
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      502
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "3",
+    "stat": "霧島改二丙比叡改二丙",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      530
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      530
     ],
     "exceptions": []
   },
@@ -1242,7 +1824,7 @@
         "plus": true
       }
     },
-    "matchedCount": 6,
+    "matchedCount": 7,
     "sampleIds": [
       7,
       8,
@@ -1281,6 +1863,10 @@
       381,
       385,
       390,
+      426,
+      427,
+      428,
+      429,
       468,
       502,
       507,
@@ -1289,6 +1875,7 @@
     ],
     "matchedIds": [
       114,
+      381,
       385,
       390,
       468,
@@ -1329,7 +1916,10 @@
       330,
       331,
       332,
-      381,
+      426,
+      427,
+      428,
+      429,
       507,
       508
     ],
@@ -1356,7 +1946,7 @@
         "plus": true
       }
     },
-    "matchedCount": 6,
+    "matchedCount": 7,
     "sampleIds": [
       7,
       8,
@@ -1395,6 +1985,10 @@
       381,
       385,
       390,
+      426,
+      427,
+      428,
+      429,
       468,
       502,
       507,
@@ -1403,6 +1997,7 @@
     ],
     "matchedIds": [
       114,
+      381,
       385,
       390,
       468,
@@ -1443,7 +2038,10 @@
       330,
       331,
       332,
-      381,
+      426,
+      427,
+      428,
+      429,
       507,
       508
     ],
@@ -1470,7 +2068,7 @@
         "plus": true
       }
     },
-    "matchedCount": 42,
+    "matchedCount": 46,
     "sampleIds": [
       7,
       8,
@@ -1509,6 +2107,10 @@
       381,
       385,
       390,
+      426,
+      427,
+      428,
+      429,
       468,
       502,
       507,
@@ -1553,6 +2155,10 @@
       381,
       385,
       390,
+      426,
+      427,
+      428,
+      429,
       468,
       502,
       507,
@@ -1564,7 +2170,285 @@
   },
   {
     "category": "4",
+    "stat": "Iowa",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      172
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      172
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "4",
+    "stat": "その他米国戦艦",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      172
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      172
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "4",
+    "stat": "ボーナス艦1",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      524
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      524
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "4",
     "stat": "火力",
+    "proven": false,
+    "convention": "先乘系数再四舍五入（1位小数）",
+    "formula": {
+      "segments": [
+        {
+          "from": 0,
+          "to": 39,
+          "family": "linear",
+          "a": 0.2,
+          "b": 0
+        }
+      ],
+      "rounding": "round",
+      "format": {
+        "digits": 1,
+        "plus": true
+      }
+    },
+    "matchedCount": 9,
+    "sampleIds": [
+      10,
+      11,
+      12,
+      66,
+      71,
+      130,
+      134,
+      135,
+      172,
+      220,
+      234,
+      247,
+      275,
+      358,
+      464,
+      524,
+      565
+    ],
+    "matchedIds": [
+      10,
+      66,
+      71,
+      172,
+      220,
+      275,
+      358,
+      464,
+      524
+    ],
+    "mismatches": [
+      11,
+      12,
+      130,
+      134,
+      135,
+      234,
+      247,
+      565
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "4",
+    "stat": "五十鈴改二",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      130
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      130
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "4",
+    "stat": "装備ボーナス",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      247,
+      565
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      247,
+      565
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "4",
+    "stat": "対空",
+    "proven": false,
+    "convention": "先乘系数再截断（2位小数）",
+    "formula": {
+      "segments": [
+        {
+          "from": 0,
+          "to": 9,
+          "family": "sqrt",
+          "a": 0.7,
+          "b": 0
+        }
+      ],
+      "rounding": "truncate",
+      "format": {
+        "digits": 2,
+        "plus": true
+      }
+    },
+    "matchedCount": 4,
+    "sampleIds": [
+      10,
+      66,
+      71,
+      130,
+      135,
+      172,
+      220,
+      275,
+      358,
+      464,
+      524
+    ],
+    "matchedIds": [
+      130,
+      172,
+      358,
+      524
+    ],
+    "mismatches": [
+      10,
+      66,
+      71,
+      135,
+      220,
+      275,
+      464
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "4",
+    "stat": "摩耶改二",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      130
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      130
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "4",
+    "stat": "命中",
+    "proven": false,
+    "convention": "先乘系数再截断（2位小数）",
+    "formula": {
+      "segments": [
+        {
+          "from": 0,
+          "to": 9,
+          "family": "sqrt",
+          "a": 1,
+          "b": 0
+        }
+      ],
+      "rounding": "truncate",
+      "format": {
+        "digits": 2,
+        "plus": true
+      }
+    },
+    "matchedCount": 6,
+    "sampleIds": [
+      10,
+      11,
+      12,
+      66,
+      71,
+      130,
+      134,
+      135,
+      172,
+      220,
+      234,
+      247,
+      275,
+      358,
+      464,
+      524,
+      565
+    ],
+    "matchedIds": [
+      130,
+      172,
+      247,
+      358,
+      524,
+      565
+    ],
+    "mismatches": [
+      10,
+      11,
+      12,
+      66,
+      71,
+      134,
+      135,
+      220,
+      234,
+      275,
+      464
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "4",
+    "stat": "夜戦火力",
     "proven": false,
     "convention": "先乘系数再四舍五入（1位小数）",
     "formula": {
@@ -1593,188 +2477,21 @@
       130,
       134,
       135,
+      172,
       220,
       234,
       247,
       275,
       358,
       464,
-      524
+      524,
+      565
     ],
     "matchedIds": [
       10,
       66,
       71,
-      220,
-      275,
-      358,
-      464,
-      524
-    ],
-    "mismatches": [
-      11,
-      12,
-      130,
-      134,
-      135,
-      234,
-      247
-    ],
-    "exceptions": []
-  },
-  {
-    "category": "4",
-    "stat": "対空",
-    "proven": false,
-    "convention": "先乘系数再截断（2位小数）",
-    "formula": {
-      "segments": [
-        {
-          "from": 0,
-          "to": 9,
-          "family": "sqrt",
-          "a": 0.7,
-          "b": 0
-        }
-      ],
-      "rounding": "truncate",
-      "format": {
-        "digits": 2,
-        "plus": true
-      }
-    },
-    "matchedCount": 3,
-    "sampleIds": [
-      10,
-      66,
-      71,
-      130,
-      135,
-      220,
-      275,
-      358,
-      464,
-      524
-    ],
-    "matchedIds": [
-      130,
-      358,
-      524
-    ],
-    "mismatches": [
-      10,
-      66,
-      71,
-      135,
-      220,
-      275,
-      464
-    ],
-    "exceptions": []
-  },
-  {
-    "category": "4",
-    "stat": "命中",
-    "proven": false,
-    "convention": "先乘系数再截断（2位小数）",
-    "formula": {
-      "segments": [
-        {
-          "from": 0,
-          "to": 9,
-          "family": "sqrt",
-          "a": 1,
-          "b": 0
-        }
-      ],
-      "rounding": "truncate",
-      "format": {
-        "digits": 2,
-        "plus": true
-      }
-    },
-    "matchedCount": 4,
-    "sampleIds": [
-      10,
-      11,
-      12,
-      66,
-      71,
-      130,
-      134,
-      135,
-      220,
-      234,
-      247,
-      275,
-      358,
-      464,
-      524
-    ],
-    "matchedIds": [
-      130,
-      247,
-      358,
-      524
-    ],
-    "mismatches": [
-      10,
-      11,
-      12,
-      66,
-      71,
-      134,
-      135,
-      220,
-      234,
-      275,
-      464
-    ],
-    "exceptions": []
-  },
-  {
-    "category": "4",
-    "stat": "夜戦火力",
-    "proven": false,
-    "convention": "先乘系数再四舍五入（1位小数）",
-    "formula": {
-      "segments": [
-        {
-          "from": 0,
-          "to": 39,
-          "family": "linear",
-          "a": 0.2,
-          "b": 0
-        }
-      ],
-      "rounding": "round",
-      "format": {
-        "digits": 1,
-        "plus": true
-      }
-    },
-    "matchedCount": 7,
-    "sampleIds": [
-      10,
-      11,
-      12,
-      66,
-      71,
-      130,
-      134,
-      135,
-      220,
-      234,
-      247,
-      275,
-      358,
-      464,
-      524
-    ],
-    "matchedIds": [
-      10,
-      66,
-      71,
+      172,
       220,
       275,
       464,
@@ -1788,7 +2505,8 @@
       135,
       234,
       247,
-      358
+      358,
+      565
     ],
     "exceptions": []
   },
@@ -1813,7 +2531,7 @@
         "plus": true
       }
     },
-    "matchedCount": 14,
+    "matchedCount": 16,
     "sampleIds": [
       10,
       11,
@@ -1823,12 +2541,14 @@
       130,
       134,
       135,
+      172,
       220,
       234,
       247,
       275,
       464,
-      524
+      524,
+      565
     ],
     "matchedIds": [
       10,
@@ -1839,12 +2559,14 @@
       130,
       134,
       135,
+      172,
       220,
       234,
       247,
       275,
       464,
-      524
+      524,
+      565
     ],
     "mismatches": [],
     "exceptions": []
@@ -1912,15 +2634,17 @@
         "plus": true
       }
     },
-    "matchedCount": 1,
+    "matchedCount": 2,
     "sampleIds": [
       130,
       135,
+      172,
       275,
       464
     ],
     "matchedIds": [
-      130
+      130,
+      172
     ],
     "mismatches": [
       135,
@@ -1931,7 +2655,23 @@
   },
   {
     "category": "5",
-    "stat": "竹​ボーナス",
+    "stat": "装備可能艦",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      400
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      400
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "5",
+    "stat": "竹ボーナス",
     "proven": false,
     "convention": "—",
     "formula": null,
@@ -1947,7 +2687,55 @@
   },
   {
     "category": "5",
-    "stat": "白露/朝潮/夕雲型改二",
+    "stat": "天霧改二ボーナス",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      285
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      285
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "5",
+    "stat": "天霧改二丁ボーナス",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      285
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      285
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "5",
+    "stat": "特定艦ボーナス",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      285
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      285
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "5",
+    "stat": "白露/朝潮夕雲型改二",
     "proven": false,
     "convention": "—",
     "formula": null,
@@ -1982,7 +2770,7 @@
         "plus": true
       }
     },
-    "matchedCount": 3,
+    "matchedCount": 5,
     "sampleIds": [
       13,
       14,
@@ -1994,12 +2782,17 @@
       283,
       285,
       286,
-      314
+      314,
+      400,
+      577,
+      580
     ],
     "matchedIds": [
       174,
       285,
-      286
+      286,
+      400,
+      577
     ],
     "mismatches": [
       13,
@@ -2009,7 +2802,8 @@
       125,
       179,
       283,
-      314
+      314,
+      580
     ],
     "exceptions": []
   },
@@ -2034,7 +2828,7 @@
         "plus": true
       }
     },
-    "matchedCount": 9,
+    "matchedCount": 12,
     "sampleIds": [
       13,
       14,
@@ -2044,7 +2838,10 @@
       174,
       179,
       283,
-      314
+      314,
+      400,
+      577,
+      580
     ],
     "matchedIds": [
       13,
@@ -2055,14 +2852,17 @@
       174,
       179,
       283,
-      314
+      314,
+      400,
+      577,
+      580
     ],
     "mismatches": [],
     "exceptions": []
   },
   {
     "category": "5",
-    "stat": "陽炎型改二​ボーナス",
+    "stat": "陽炎型改二ボーナス",
     "proven": false,
     "convention": "—",
     "formula": null,
@@ -2097,7 +2897,7 @@
         "plus": true
       }
     },
-    "matchedCount": 3,
+    "matchedCount": 5,
     "sampleIds": [
       13,
       14,
@@ -2109,12 +2909,17 @@
       283,
       285,
       286,
-      314
+      314,
+      400,
+      577,
+      580
     ],
     "matchedIds": [
       174,
       285,
-      286
+      286,
+      400,
+      577
     ],
     "mismatches": [
       13,
@@ -2124,7 +2929,8 @@
       125,
       179,
       283,
-      314
+      314,
+      580
     ],
     "exceptions": []
   },
@@ -2149,7 +2955,7 @@
         "plus": true
       }
     },
-    "matchedCount": 3,
+    "matchedCount": 5,
     "sampleIds": [
       13,
       14,
@@ -2161,12 +2967,17 @@
       283,
       285,
       286,
-      314
+      314,
+      400,
+      577,
+      580
     ],
     "matchedIds": [
       174,
       285,
-      286
+      286,
+      400,
+      577
     ],
     "mismatches": [
       13,
@@ -2176,7 +2987,88 @@
       125,
       179,
       283,
-      314
+      314,
+      580
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "6",
+    "stat": "Ark RoyalVictorious",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      252
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      252
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "6",
+    "stat": "G.B Mk.IIアメリカ軽空母",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      422
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      422
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "6",
+    "stat": "アメリカ空母",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      422
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      422
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "6",
+    "stat": "その他軽空母",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      422
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      422
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "6",
+    "stat": "改修ボーナス",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      486
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      486
     ],
     "exceptions": []
   },
@@ -2201,11 +3093,13 @@
         "plus": true
       }
     },
-    "matchedCount": 21,
+    "matchedCount": 31,
     "sampleIds": [
       19,
       20,
       21,
+      22,
+      53,
       55,
       96,
       109,
@@ -2214,22 +3108,32 @@
       153,
       156,
       157,
+      158,
       181,
       182,
       184,
+      189,
       197,
       198,
       205,
       206,
       228,
       249,
+      252,
       271,
-      486
+      422,
+      473,
+      486,
+      492,
+      547,
+      589
     ],
     "matchedIds": [
       19,
       20,
       21,
+      22,
+      53,
       55,
       96,
       109,
@@ -2238,16 +3142,24 @@
       153,
       156,
       157,
+      158,
       181,
       182,
       184,
+      189,
       197,
       198,
       205,
       206,
       228,
       249,
-      271
+      252,
+      271,
+      422,
+      473,
+      492,
+      547,
+      589
     ],
     "mismatches": [
       486
@@ -2288,6 +3200,69 @@
   },
   {
     "category": "6",
+    "stat": "日本その他空母",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      53
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      53
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "6",
+    "stat": "日本正規空母",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      53
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      53
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "6",
+    "stat": "夜戦火力",
+    "proven": false,
+    "convention": "先乘系数再截断（2位小数）",
+    "formula": {
+      "segments": [
+        {
+          "from": 0,
+          "to": 9,
+          "family": "sqrt",
+          "a": 1,
+          "b": 0
+        }
+      ],
+      "rounding": "truncate",
+      "format": {
+        "digits": 2,
+        "plus": true
+      }
+    },
+    "matchedCount": 1,
+    "sampleIds": [
+      473
+    ],
+    "matchedIds": [
+      473
+    ],
+    "mismatches": [],
+    "exceptions": []
+  },
+  {
+    "category": "6",
     "stat": "鈴谷航改二熊野航改二龍鳳改二/戊",
     "proven": false,
     "convention": "—",
@@ -2299,6 +3274,184 @@
     "matchedIds": [],
     "mismatches": [
       271
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "7:艦爆",
+    "stat": "Bearn改",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      586
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      586
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "7:艦爆",
+    "stat": "Bearn鳳翔",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      586
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      586
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "7:艦爆",
+    "stat": "Graf Zeppelin",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      64
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      64
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "7:艦爆",
+    "stat": "アメリカ空母",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      419
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      419
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "7:艦爆",
+    "stat": "ボーナス艦",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      474
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      474
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "7:艦爆",
+    "stat": "ボーナス艦1",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      421
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      421
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "7:艦爆",
+    "stat": "ボーナス艦2",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      421
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      421
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "7:艦爆",
+    "stat": "瑞鳳改二/乙龍鳳改二赤城加賀改二戊",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      552
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      552
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "7:艦爆",
+    "stat": "赤城・神鷹",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      64
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      64
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "7:艦爆",
+    "stat": "装備ボーナス艦",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      541,
+      544
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      541,
+      544
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "7:艦爆",
+    "stat": "装備可能艦",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      586
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      586
     ],
     "exceptions": []
   },
@@ -2323,16 +3476,19 @@
         "plus": true
       }
     },
-    "matchedCount": 17,
+    "matchedCount": 25,
     "sampleIds": [
       23,
       24,
       57,
+      64,
       99,
       100,
       195,
+      233,
       248,
       277,
+      305,
       316,
       320,
       391,
@@ -2340,18 +3496,26 @@
       419,
       420,
       421,
+      474,
       541,
-      544
+      544,
+      550,
+      551,
+      552,
+      586
     ],
     "matchedIds": [
       23,
       24,
       57,
+      64,
       99,
       100,
       195,
+      233,
       248,
       277,
+      305,
       316,
       320,
       391,
@@ -2359,8 +3523,13 @@
       419,
       420,
       421,
+      474,
       541,
-      544
+      544,
+      550,
+      551,
+      552,
+      586
     ],
     "mismatches": [],
     "exceptions": []
@@ -2386,16 +3555,19 @@
         "plus": true
       }
     },
-    "matchedCount": 17,
+    "matchedCount": 25,
     "sampleIds": [
       23,
       24,
       57,
+      64,
       99,
       100,
       195,
+      233,
       248,
       277,
+      305,
       316,
       320,
       391,
@@ -2403,18 +3575,26 @@
       419,
       420,
       421,
+      474,
       541,
-      544
+      544,
+      550,
+      551,
+      552,
+      586
     ],
     "matchedIds": [
       23,
       24,
       57,
+      64,
       99,
       100,
       195,
+      233,
       248,
       277,
+      305,
       316,
       320,
       391,
@@ -2422,10 +3602,110 @@
       419,
       420,
       421,
+      474,
       541,
-      544
+      544,
+      550,
+      551,
+      552,
+      586
     ],
     "mismatches": [],
+    "exceptions": []
+  },
+  {
+    "category": "7:艦爆",
+    "stat": "鳳翔改/改二/戦瑞鳳・鳳翔",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      550
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      550
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "7:艦爆",
+    "stat": "鳳翔改/改二/戦龍鳳改/改二/戊瑞鳳",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      551
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      551
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "7:艦爆",
+    "stat": "鳳翔改二戦龍鳳改二戊",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      552
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      552
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "7:艦爆",
+    "stat": "夜戦火力",
+    "proven": false,
+    "convention": "先乘系数再截断（2位小数）",
+    "formula": {
+      "segments": [
+        {
+          "from": 0,
+          "to": 9,
+          "family": "sqrt",
+          "a": 1,
+          "b": 0
+        }
+      ],
+      "rounding": "truncate",
+      "format": {
+        "digits": 2,
+        "plus": true
+      }
+    },
+    "matchedCount": 1,
+    "sampleIds": [
+      552
+    ],
+    "matchedIds": [
+      552
+    ],
+    "mismatches": [],
+    "exceptions": []
+  },
+  {
+    "category": "7:零式爆戦",
+    "stat": "改修ボーナス",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      487
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      487
+    ],
     "exceptions": []
   },
   {
@@ -2470,7 +3750,8 @@
       60,
       154,
       219,
-      447
+      447,
+      487
     ],
     "matchedIds": [
       60,
@@ -2478,7 +3759,9 @@
       219,
       447
     ],
-    "mismatches": [],
+    "mismatches": [
+      487
+    ],
     "exceptions": []
   },
   {
@@ -2513,6 +3796,71 @@
     "exceptions": []
   },
   {
+    "category": "7:零式爆戦",
+    "stat": "夜戦火力",
+    "proven": false,
+    "convention": "先乘系数再截断（2位小数）",
+    "formula": {
+      "segments": [
+        {
+          "from": 0,
+          "to": 9,
+          "family": "sqrt",
+          "a": 1,
+          "b": 0
+        }
+      ],
+      "rounding": "truncate",
+      "format": {
+        "digits": 2,
+        "plus": true
+      }
+    },
+    "matchedCount": 1,
+    "sampleIds": [
+      154
+    ],
+    "matchedIds": [
+      154
+    ],
+    "mismatches": [],
+    "exceptions": []
+  },
+  {
+    "category": "8",
+    "stat": "装備ボーナス",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      570
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      570
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "8",
+    "stat": "装備ボーナス艦",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      424,
+      542
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      424,
+      542
+    ],
+    "exceptions": []
+  },
+  {
     "category": "8",
     "stat": "対潜",
     "proven": true,
@@ -2533,7 +3881,7 @@
         "plus": true
       }
     },
-    "matchedCount": 18,
+    "matchedCount": 21,
     "sampleIds": [
       16,
       17,
@@ -2550,9 +3898,12 @@
       256,
       344,
       372,
+      373,
       424,
       425,
-      542
+      466,
+      542,
+      570
     ],
     "matchedIds": [
       16,
@@ -2570,9 +3921,49 @@
       256,
       344,
       372,
+      373,
       424,
       425,
-      542
+      466,
+      542,
+      570
+    ],
+    "mismatches": [],
+    "exceptions": []
+  },
+  {
+    "category": "8",
+    "stat": "夜戦火力",
+    "proven": false,
+    "convention": "先乘系数再截断（2位小数）",
+    "formula": {
+      "segments": [
+        {
+          "from": 0,
+          "to": 9,
+          "family": "sqrt",
+          "a": 1,
+          "b": 0
+        }
+      ],
+      "rounding": "truncate",
+      "format": {
+        "digits": 2,
+        "plus": true
+      }
+    },
+    "matchedCount": 4,
+    "sampleIds": [
+      242,
+      243,
+      344,
+      373
+    ],
+    "matchedIds": [
+      242,
+      243,
+      344,
+      373
     ],
     "mismatches": [],
     "exceptions": []
@@ -2598,7 +3989,7 @@
         "plus": true
       }
     },
-    "matchedCount": 18,
+    "matchedCount": 21,
     "sampleIds": [
       16,
       17,
@@ -2615,9 +4006,12 @@
       256,
       344,
       372,
+      373,
       424,
       425,
-      542
+      466,
+      542,
+      570
     ],
     "matchedIds": [
       16,
@@ -2635,11 +4029,78 @@
       256,
       344,
       372,
+      373,
       424,
       425,
-      542
+      466,
+      542,
+      570
     ],
     "mismatches": [],
+    "exceptions": []
+  },
+  {
+    "category": "9",
+    "stat": "Bearn鳳翔",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      585
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      585
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "9",
+    "stat": "アメリカ艦",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      543
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      543
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "9",
+    "stat": "その他空母",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      543
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      543
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "9",
+    "stat": "改修ボーナス",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      423
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      423
+    ],
     "exceptions": []
   },
   {
@@ -2655,6 +4116,22 @@
     "matchedIds": [],
     "mismatches": [
       54
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "9",
+    "stat": "空母​伊勢型改二",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      61
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      61
     ],
     "exceptions": []
   },
@@ -2679,16 +4156,20 @@
         "plus": true
       }
     },
-    "matchedCount": 2,
+    "matchedCount": 4,
     "sampleIds": [
       54,
       61,
       151,
-      543
+      423,
+      543,
+      585
     ],
     "matchedIds": [
       54,
-      543
+      423,
+      543,
+      585
     ],
     "mismatches": [
       61,
@@ -2713,6 +4194,70 @@
     "exceptions": []
   },
   {
+    "category": "9",
+    "stat": "全空母伊勢型改二",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      585
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      585
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "9",
+    "stat": "蒼龍改二",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      61
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      61
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "9",
+    "stat": "飛龍改二",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      61
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      61
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "10",
+    "stat": "+ deux★max",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      471
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      471
+    ],
+    "exceptions": []
+  },
+  {
     "category": "10",
     "stat": "BismarckPrinz Eugen",
     "proven": false,
@@ -2730,7 +4275,7 @@
   },
   {
     "category": "10",
-    "stat": "アメリカ艦",
+    "stat": "アメリカ重巡・軽巡級",
     "proven": false,
     "convention": "—",
     "formula": null,
@@ -2741,6 +4286,40 @@
     "matchedIds": [],
     "mismatches": [
       171
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "10",
+    "stat": "アメリカ巡洋艦",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      539
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      539
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "10",
+    "stat": "アメリカ戦艦級",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      171,
+      539
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      171,
+      539
     ],
     "exceptions": []
   },
@@ -2765,7 +4344,7 @@
         "plus": true
       }
     },
-    "matchedCount": 5,
+    "matchedCount": 8,
     "sampleIds": [
       25,
       59,
@@ -2780,6 +4359,8 @@
       371,
       414,
       471,
+      522,
+      523,
       539
     ],
     "matchedIds": [
@@ -2787,7 +4368,10 @@
       118,
       171,
       414,
-      471
+      471,
+      522,
+      523,
+      539
     ],
     "mismatches": [
       25,
@@ -2797,14 +4381,47 @@
       238,
       304,
       370,
-      371,
-      539
+      371
     ],
     "exceptions": []
   },
   {
     "category": "10",
-    "stat": "大淀​ボーナス",
+    "stat": "潜水空母",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      522,
+      523
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      522,
+      523
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "10",
+    "stat": "装備ボーナス",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      471
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      471
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "10",
+    "stat": "大淀ボーナス",
     "proven": false,
     "convention": "—",
     "formula": null,
@@ -2950,18 +4567,68 @@
   },
   {
     "category": "12",
-    "stat": "艦隊防空",
+    "stat": "シナジーボーナス",
     "proven": false,
     "convention": "—",
     "formula": null,
     "matchedCount": 0,
     "sampleIds": [
+      573
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      573
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "12",
+    "stat": "改修ボーナス",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      517
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      517
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "12",
+    "stat": "艦隊防空",
+    "proven": false,
+    "convention": "先乘系数再截断（2位小数）",
+    "formula": {
+      "segments": [
+        {
+          "from": 0,
+          "to": 9,
+          "family": "sqrt",
+          "a": 1.5,
+          "b": 0
+        }
+      ],
+      "rounding": "truncate",
+      "format": {
+        "digits": 2,
+        "plus": true
+      }
+    },
+    "matchedCount": 1,
+    "sampleIds": [
       27,
       106,
       315,
-      450
+      450,
+      574
     ],
-    "matchedIds": [],
+    "matchedIds": [
+      574
+    ],
     "mismatches": [
       27,
       106,
@@ -2981,7 +4648,7 @@
           "from": 0,
           "to": 9,
           "family": "sqrt",
-          "a": 1.4,
+          "a": 1.25,
           "b": 0
         }
       ],
@@ -2991,8 +4658,25 @@
         "plus": true
       }
     },
-    "matchedCount": 1,
+    "matchedCount": 2,
     "sampleIds": [
+      27,
+      28,
+      29,
+      88,
+      106,
+      240,
+      315,
+      450,
+      517,
+      573,
+      574
+    ],
+    "matchedIds": [
+      573,
+      574
+    ],
+    "mismatches": [
       27,
       28,
       29,
@@ -3003,18 +4687,23 @@
       450,
       517
     ],
-    "matchedIds": [
-      517
+    "exceptions": []
+  },
+  {
+    "category": "12",
+    "stat": "装備ボーナス",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      573,
+      574
     ],
+    "matchedIds": [],
     "mismatches": [
-      27,
-      28,
-      29,
-      88,
-      106,
-      240,
-      315,
-      450
+      573,
+      574
     ],
     "exceptions": []
   },
@@ -3039,7 +4728,7 @@
         "plus": true
       }
     },
-    "matchedCount": 6,
+    "matchedCount": 8,
     "sampleIds": [
       27,
       28,
@@ -3049,7 +4738,9 @@
       240,
       315,
       450,
-      517
+      517,
+      573,
+      574
     ],
     "matchedIds": [
       28,
@@ -3057,7 +4748,9 @@
       88,
       240,
       315,
-      517
+      517,
+      573,
+      574
     ],
     "mismatches": [
       27,
@@ -3107,17 +4800,21 @@
         "plus": true
       }
     },
-    "matchedCount": 1,
+    "matchedCount": 3,
     "sampleIds": [
       28,
       29,
       88,
       240,
       315,
-      517
+      517,
+      573,
+      574
     ],
     "matchedIds": [
-      517
+      517,
+      573,
+      574
     ],
     "mismatches": [
       28,
@@ -3125,6 +4822,22 @@
       88,
       240,
       315
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "13",
+    "stat": "イタリア艦",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      124
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      124
     ],
     "exceptions": []
   },
@@ -3241,6 +4954,38 @@
       278,
       279,
       410
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "13",
+    "stat": "霧島改二丙",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      411
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      411
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "13",
+    "stat": "霧島改二丙以外",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      411
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      411
     ],
     "exceptions": []
   },
@@ -3389,6 +5134,7 @@
       47,
       149,
       260,
+      261,
       438
     ],
     "matchedIds": [
@@ -3398,7 +5144,24 @@
       46,
       47,
       149,
-      260
+      260,
+      261
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "14",
+    "stat": "神風改春風改時雨改二/三山風改二/丁朝霜改二",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      438
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      438
     ],
     "exceptions": []
   },
@@ -3429,6 +5192,7 @@
       47,
       149,
       260,
+      261,
       438
     ],
     "matchedIds": [
@@ -3438,7 +5202,8 @@
       46,
       47,
       149,
-      260
+      260,
+      261
     ],
     "exceptions": []
   },
@@ -3469,6 +5234,7 @@
       47,
       149,
       260,
+      261,
       438
     ],
     "matchedIds": [
@@ -3478,7 +5244,8 @@
       46,
       47,
       149,
-      260
+      260,
+      261
     ],
     "exceptions": []
   },
@@ -3509,6 +5276,7 @@
       47,
       149,
       260,
+      261,
       438
     ],
     "matchedIds": [
@@ -3518,7 +5286,24 @@
       46,
       47,
       149,
-      260
+      260,
+      261
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "15",
+    "stat": "ボーナス対象艦",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      488
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      488
     ],
     "exceptions": []
   },
@@ -3533,6 +5318,7 @@
       44,
       45,
       287,
+      288,
       346
     ],
     "matchedIds": [],
@@ -3540,23 +5326,24 @@
       44,
       45,
       287,
+      288,
       346
     ],
     "exceptions": []
   },
   {
     "category": "15",
-    "stat": "改修ボーナス対潜",
+    "stat": "時雨改二",
     "proven": false,
     "convention": "—",
     "formula": null,
     "matchedCount": 0,
     "sampleIds": [
-      227
+      488
     ],
     "matchedIds": [],
     "mismatches": [
-      227
+      488
     ],
     "exceptions": []
   },
@@ -3588,6 +5375,7 @@
       226,
       227,
       287,
+      288,
       346,
       488
     ],
@@ -3600,6 +5388,69 @@
       45,
       226,
       287,
+      288,
+      346
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "15",
+    "stat": "対潜改修ボーナス",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      227
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      227
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "15",
+    "stat": "対潜命中",
+    "proven": false,
+    "convention": "先乘系数再截断（2位小数）",
+    "formula": {
+      "segments": [
+        {
+          "from": 0,
+          "to": 9,
+          "family": "sqrt",
+          "a": 1.3,
+          "b": 0
+        }
+      ],
+      "rounding": "truncate",
+      "format": {
+        "digits": 2,
+        "plus": true
+      }
+    },
+    "matchedCount": 2,
+    "sampleIds": [
+      44,
+      45,
+      226,
+      227,
+      287,
+      288,
+      346,
+      488
+    ],
+    "matchedIds": [
+      227,
+      488
+    ],
+    "mismatches": [
+      44,
+      45,
+      226,
+      287,
+      288,
       346
     ],
     "exceptions": []
@@ -3671,6 +5522,38 @@
   },
   {
     "category": "18",
+    "stat": "伊勢型",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      317
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      317
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "18",
+    "stat": "伊勢型改二ボーナス",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      483
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      483
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "18",
     "stat": "火力",
     "proven": false,
     "convention": "先乘系数再截断（2位小数）",
@@ -3702,6 +5585,86 @@
     ],
     "mismatches": [
       35
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "18",
+    "stat": "金剛型",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      317
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      317
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "18",
+    "stat": "金剛型ボーナス",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      483
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      483
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "18",
+    "stat": "重巡級ボーナス",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      483
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      483
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "18",
+    "stat": "上記以外戦艦級",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      483
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      483
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "18",
+    "stat": "大和型改二ボーナス",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      483
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      483
     ],
     "exceptions": []
   },
@@ -3925,6 +5888,42 @@
   },
   {
     "category": "21",
+    "stat": "ドイツ/イタリア艦",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      84
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      84
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "21",
+    "stat": "稲木改二",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      39,
+      40,
+      49
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      39,
+      40,
+      49
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "21",
     "stat": "加重対空",
     "proven": false,
     "convention": "先乘系数再截断（2位小数）",
@@ -3944,7 +5943,7 @@
         "plus": true
       }
     },
-    "matchedCount": 7,
+    "matchedCount": 4,
     "sampleIds": [
       37,
       38,
@@ -3957,23 +5956,25 @@
       131,
       173,
       191,
-      274
+      274,
+      575
     ],
     "matchedIds": [
-      37,
-      38,
       39,
       40,
       49,
-      84,
-      92
+      84
     ],
     "mismatches": [
+      37,
+      38,
       51,
+      92,
       131,
       173,
       191,
-      274
+      274,
+      575
     ],
     "exceptions": []
   },
@@ -3998,7 +5999,7 @@
         "plus": true
       }
     },
-    "matchedCount": 6,
+    "matchedCount": 8,
     "sampleIds": [
       37,
       38,
@@ -4011,23 +6012,73 @@
       131,
       173,
       191,
-      274
+      274,
+      575
     ],
     "matchedIds": [
+      39,
       40,
       49,
       84,
       173,
       191,
-      274
+      274,
+      575
     ],
     "mismatches": [
       37,
       38,
-      39,
       51,
       92,
       131
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "21",
+    "stat": "日本駆逐ボーナス",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      575
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      575
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "21",
+    "stat": "日本軽巡ボーナス",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      575
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      575
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "21",
+    "stat": "白雪改二初雪改二",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      39
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      39
     ],
     "exceptions": []
   },
@@ -4068,7 +6119,7 @@
         "plus": true
       }
     },
-    "matchedCount": 6,
+    "matchedCount": 8,
     "sampleIds": [
       37,
       38,
@@ -4081,23 +6132,113 @@
       131,
       173,
       191,
-      274
+      274,
+      575
     ],
     "matchedIds": [
+      39,
       40,
       49,
       84,
       173,
       191,
-      274
+      274,
+      575
     ],
     "mismatches": [
       37,
       38,
-      39,
       51,
       92,
       131
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "21",
+    "stat": "雷撃命中",
+    "proven": false,
+    "convention": "先乘系数再截断（2位小数）",
+    "formula": {
+      "segments": [
+        {
+          "from": 0,
+          "to": 9,
+          "family": "sqrt",
+          "a": 2,
+          "b": 0
+        }
+      ],
+      "rounding": "truncate",
+      "format": {
+        "digits": 2,
+        "plus": true
+      }
+    },
+    "matchedCount": 8,
+    "sampleIds": [
+      37,
+      38,
+      39,
+      40,
+      49,
+      51,
+      84,
+      92,
+      131,
+      173,
+      191,
+      274,
+      575
+    ],
+    "matchedIds": [
+      39,
+      40,
+      49,
+      84,
+      173,
+      191,
+      274,
+      575
+    ],
+    "mismatches": [
+      37,
+      38,
+      51,
+      92,
+      131
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "22",
+    "stat": "ボーナス艦1",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      309
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      309
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "22",
+    "stat": "他装備可能艦",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      309
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      309
     ],
     "exceptions": []
   },
@@ -4113,6 +6254,39 @@
           "to": 9,
           "family": "sqrt",
           "a": 1,
+          "b": 0
+        }
+      ],
+      "rounding": "truncate",
+      "format": {
+        "digits": 2,
+        "plus": true
+      }
+    },
+    "matchedCount": 2,
+    "sampleIds": [
+      41,
+      309
+    ],
+    "matchedIds": [
+      41,
+      309
+    ],
+    "mismatches": [],
+    "exceptions": []
+  },
+  {
+    "category": "22",
+    "stat": "夜戦命中",
+    "proven": false,
+    "convention": "先乘系数再截断（2位小数）",
+    "formula": {
+      "segments": [
+        {
+          "from": 0,
+          "to": 9,
+          "family": "sqrt",
+          "a": 1.3,
           "b": 0
         }
       ],
@@ -4466,6 +6640,22 @@
   },
   {
     "category": "26",
+    "stat": "あきつ丸山汐丸 熊野丸",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      549
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      549
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "26",
     "stat": "索敵値",
     "proven": false,
     "convention": "先乘系数再截断（2位小数）",
@@ -4485,16 +6675,36 @@
         "plus": true
       }
     },
-    "matchedCount": 2,
+    "matchedCount": 4,
     "sampleIds": [
       70,
-      451
+      451,
+      489,
+      549
     ],
     "matchedIds": [
       70,
-      451
+      451,
+      489,
+      549
     ],
     "mismatches": [],
+    "exceptions": []
+  },
+  {
+    "category": "26",
+    "stat": "山汐丸熊野丸",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      451
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      451
+    ],
     "exceptions": []
   },
   {
@@ -4508,7 +6718,7 @@
           "from": 0,
           "to": 9,
           "family": "linear",
-          "a": 0.2,
+          "a": 0.3,
           "b": 0
         }
       ],
@@ -4518,14 +6728,37 @@
         "plus": true
       }
     },
-    "matchedCount": 1,
+    "matchedCount": 3,
     "sampleIds": [
-      70
+      70,
+      451,
+      489,
+      549
     ],
     "matchedIds": [
+      451,
+      489,
+      549
+    ],
+    "mismatches": [
       70
     ],
-    "mismatches": [],
+    "exceptions": []
+  },
+  {
+    "category": "26",
+    "stat": "大鷹神鷹 雲鷹",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      549
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      549
+    ],
     "exceptions": []
   },
   {
@@ -4559,6 +6792,38 @@
       203
     ],
     "mismatches": [],
+    "exceptions": []
+  },
+  {
+    "category": "28",
+    "stat": "ボーナス艦1",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      136
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      136
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "28",
+    "stat": "金剛型改二丙",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      204
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      204
+    ],
     "exceptions": []
   },
   {
@@ -4910,6 +7175,178 @@
     "exceptions": []
   },
   {
+    "category": "34",
+    "stat": "援護確率",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      531
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      531
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "34",
+    "stat": "火力",
+    "proven": false,
+    "convention": "先乘系数再截断（2位小数）",
+    "formula": {
+      "segments": [
+        {
+          "from": 0,
+          "to": 9,
+          "family": "sqrt",
+          "a": 1,
+          "b": 0
+        }
+      ],
+      "rounding": "truncate",
+      "format": {
+        "digits": 2,
+        "plus": true
+      }
+    },
+    "matchedCount": 1,
+    "sampleIds": [
+      531
+    ],
+    "matchedIds": [
+      531
+    ],
+    "mismatches": [],
+    "exceptions": []
+  },
+  {
+    "category": "34",
+    "stat": "改修ボーナス",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      531
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      531
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "34",
+    "stat": "支援",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      531
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      531
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "34",
+    "stat": "命中",
+    "proven": false,
+    "convention": "先乘系数再截断（2位小数）",
+    "formula": {
+      "segments": [
+        {
+          "from": 0,
+          "to": 9,
+          "family": "sqrt",
+          "a": 1,
+          "b": 0
+        }
+      ],
+      "rounding": "truncate",
+      "format": {
+        "digits": 2,
+        "plus": true
+      }
+    },
+    "matchedCount": 1,
+    "sampleIds": [
+      531
+    ],
+    "matchedIds": [
+      531
+    ],
+    "mismatches": [],
+    "exceptions": []
+  },
+  {
+    "category": "34",
+    "stat": "夜戦火力",
+    "proven": false,
+    "convention": "先乘系数再截断（2位小数）",
+    "formula": {
+      "segments": [
+        {
+          "from": 0,
+          "to": 9,
+          "family": "sqrt",
+          "a": 1,
+          "b": 0
+        }
+      ],
+      "rounding": "truncate",
+      "format": {
+        "digits": 2,
+        "plus": true
+      }
+    },
+    "matchedCount": 1,
+    "sampleIds": [
+      531
+    ],
+    "matchedIds": [
+      531
+    ],
+    "mismatches": [],
+    "exceptions": []
+  },
+  {
+    "category": "34",
+    "stat": "夜戦命中",
+    "proven": false,
+    "convention": "先乘系数再截断（2位小数）",
+    "formula": {
+      "segments": [
+        {
+          "from": 0,
+          "to": 9,
+          "family": "sqrt",
+          "a": 1.3,
+          "b": 0
+        }
+      ],
+      "rounding": "truncate",
+      "format": {
+        "digits": 2,
+        "plus": true
+      }
+    },
+    "matchedCount": 1,
+    "sampleIds": [
+      531
+    ],
+    "matchedIds": [
+      531
+    ],
+    "mismatches": [],
+    "exceptions": []
+  },
+  {
     "category": "35",
     "stat": "火力",
     "proven": false,
@@ -5254,6 +7691,37 @@
   },
   {
     "category": "37",
+    "stat": "命中?",
+    "proven": false,
+    "convention": "先乘系数再截断（2位小数）",
+    "formula": {
+      "segments": [
+        {
+          "from": 0,
+          "to": 9,
+          "family": "sqrt",
+          "a": 1,
+          "b": 0
+        }
+      ],
+      "rounding": "truncate",
+      "format": {
+        "digits": 2,
+        "plus": true
+      }
+    },
+    "matchedCount": 1,
+    "sampleIds": [
+      348
+    ],
+    "matchedIds": [
+      348
+    ],
+    "mismatches": [],
+    "exceptions": []
+  },
+  {
+    "category": "37",
     "stat": "夜戦火力",
     "proven": false,
     "convention": "先乘系数再截断（2位小数）",
@@ -5281,6 +7749,53 @@
       348
     ],
     "mismatches": [],
+    "exceptions": []
+  },
+  {
+    "category": "37",
+    "stat": "夜戦命中?",
+    "proven": false,
+    "convention": "先乘系数再截断（2位小数）",
+    "formula": {
+      "segments": [
+        {
+          "from": 0,
+          "to": 9,
+          "family": "sqrt",
+          "a": 1.3,
+          "b": 0
+        }
+      ],
+      "rounding": "truncate",
+      "format": {
+        "digits": 2,
+        "plus": true
+      }
+    },
+    "matchedCount": 1,
+    "sampleIds": [
+      348
+    ],
+    "matchedIds": [
+      348
+    ],
+    "mismatches": [],
+    "exceptions": []
+  },
+  {
+    "category": "39",
+    "stat": "ボーナス艦",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      129
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      129
+    ],
     "exceptions": []
   },
   {
@@ -5383,6 +7898,37 @@
     "exceptions": []
   },
   {
+    "category": "39",
+    "stat": "夜戦命中",
+    "proven": false,
+    "convention": "先乘系数再截断（2位小数）",
+    "formula": {
+      "segments": [
+        {
+          "from": 0,
+          "to": 9,
+          "family": "sqrt",
+          "a": 1.3,
+          "b": 0
+        }
+      ],
+      "rounding": "truncate",
+      "format": {
+        "digits": 2,
+        "plus": true
+      }
+    },
+    "matchedCount": 1,
+    "sampleIds": [
+      129
+    ],
+    "matchedIds": [
+      129
+    ],
+    "mismatches": [],
+    "exceptions": []
+  },
+  {
     "category": "40",
     "stat": "火力",
     "proven": false,
@@ -5444,6 +7990,39 @@
     "mismatches": [
       132
     ],
+    "exceptions": []
+  },
+  {
+    "category": "41",
+    "stat": "索敵値",
+    "proven": false,
+    "convention": "先乘系数再截断（2位小数）",
+    "formula": {
+      "segments": [
+        {
+          "from": 0,
+          "to": 9,
+          "family": "sqrt",
+          "a": 1.2,
+          "b": 0
+        }
+      ],
+      "rounding": "truncate",
+      "format": {
+        "digits": 2,
+        "plus": true
+      }
+    },
+    "matchedCount": 2,
+    "sampleIds": [
+      138,
+      178
+    ],
+    "matchedIds": [
+      138,
+      178
+    ],
+    "mismatches": [],
     "exceptions": []
   },
   {
@@ -5639,14 +8218,15 @@
         "plus": true
       }
     },
-    "matchedCount": 6,
+    "matchedCount": 7,
     "sampleIds": [
       164,
       165,
       215,
       216,
       217,
-      485
+      485,
+      568
     ],
     "matchedIds": [
       164,
@@ -5654,7 +8234,8 @@
       215,
       216,
       217,
-      485
+      485,
+      568
     ],
     "mismatches": [],
     "exceptions": []
@@ -5837,7 +8418,7 @@
         "plus": true
       }
     },
-    "matchedCount": 10,
+    "matchedCount": 16,
     "sampleIds": [
       168,
       169,
@@ -5846,9 +8427,15 @@
       186,
       187,
       224,
+      388,
       401,
       403,
-      493
+      406,
+      431,
+      432,
+      493,
+      504,
+      562
     ],
     "matchedIds": [
       168,
@@ -5858,9 +8445,15 @@
       186,
       187,
       224,
+      388,
       401,
       403,
-      493
+      406,
+      431,
+      432,
+      493,
+      504,
+      562
     ],
     "mismatches": [],
     "exceptions": []
@@ -5886,7 +8479,7 @@
         "plus": true
       }
     },
-    "matchedCount": 10,
+    "matchedCount": 16,
     "sampleIds": [
       168,
       169,
@@ -5895,9 +8488,15 @@
       186,
       187,
       224,
+      388,
       401,
       403,
-      493
+      406,
+      431,
+      432,
+      493,
+      504,
+      562
     ],
     "matchedIds": [
       168,
@@ -5907,9 +8506,15 @@
       186,
       187,
       224,
+      388,
       401,
       403,
-      493
+      406,
+      431,
+      432,
+      493,
+      504,
+      562
     ],
     "mismatches": [],
     "exceptions": []
@@ -5935,7 +8540,7 @@
         "plus": true
       }
     },
-    "matchedCount": 10,
+    "matchedCount": 16,
     "sampleIds": [
       168,
       169,
@@ -5944,9 +8549,15 @@
       186,
       187,
       224,
+      388,
       401,
       403,
-      493
+      406,
+      431,
+      432,
+      493,
+      504,
+      562
     ],
     "matchedIds": [
       168,
@@ -5956,9 +8567,15 @@
       186,
       187,
       224,
+      388,
       401,
       403,
-      493
+      406,
+      431,
+      432,
+      493,
+      504,
+      562
     ],
     "mismatches": [],
     "exceptions": []
@@ -5984,8 +8601,9 @@
         "plus": true
       }
     },
-    "matchedCount": 13,
+    "matchedCount": 15,
     "sampleIds": [
+      175,
       176,
       177,
       185,
@@ -5998,9 +8616,11 @@
       251,
       445,
       446,
-      452
+      452,
+      546
     ],
     "matchedIds": [
+      175,
       176,
       177,
       185,
@@ -6013,7 +8633,191 @@
       251,
       445,
       446,
-      452
+      452,
+      546
+    ],
+    "mismatches": [],
+    "exceptions": []
+  },
+  {
+    "category": "51",
+    "stat": "回避",
+    "proven": false,
+    "convention": "先乘系数再截断（2位小数）",
+    "formula": {
+      "segments": [
+        {
+          "from": 0,
+          "to": 9,
+          "family": "sqrt",
+          "a": 1.5,
+          "b": 0
+        }
+      ],
+      "rounding": "truncate",
+      "format": {
+        "digits": 2,
+        "plus": true
+      }
+    },
+    "matchedCount": 3,
+    "sampleIds": [
+      210,
+      211,
+      519
+    ],
+    "matchedIds": [
+      210,
+      211,
+      519
+    ],
+    "mismatches": [],
+    "exceptions": []
+  },
+  {
+    "category": "52",
+    "stat": "火力",
+    "proven": false,
+    "convention": "先乘系数再截断（2位小数）",
+    "formula": {
+      "segments": [
+        {
+          "from": 0,
+          "to": 9,
+          "family": "sqrt",
+          "a": 1,
+          "b": 0
+        }
+      ],
+      "rounding": "truncate",
+      "format": {
+        "digits": 2,
+        "plus": true
+      }
+    },
+    "matchedCount": 2,
+    "sampleIds": [
+      496,
+      498
+    ],
+    "matchedIds": [
+      496,
+      498
+    ],
+    "mismatches": [],
+    "exceptions": []
+  },
+  {
+    "category": "52",
+    "stat": "砲台特効倍率",
+    "proven": false,
+    "convention": "—",
+    "formula": null,
+    "matchedCount": 0,
+    "sampleIds": [
+      498
+    ],
+    "matchedIds": [],
+    "mismatches": [
+      498
+    ],
+    "exceptions": []
+  },
+  {
+    "category": "52",
+    "stat": "命中",
+    "proven": false,
+    "convention": "先乘系数再截断（2位小数）",
+    "formula": {
+      "segments": [
+        {
+          "from": 0,
+          "to": 9,
+          "family": "sqrt",
+          "a": 1,
+          "b": 0
+        }
+      ],
+      "rounding": "truncate",
+      "format": {
+        "digits": 2,
+        "plus": true
+      }
+    },
+    "matchedCount": 2,
+    "sampleIds": [
+      496,
+      498
+    ],
+    "matchedIds": [
+      496,
+      498
+    ],
+    "mismatches": [],
+    "exceptions": []
+  },
+  {
+    "category": "52",
+    "stat": "夜戦火力",
+    "proven": false,
+    "convention": "先乘系数再截断（2位小数）",
+    "formula": {
+      "segments": [
+        {
+          "from": 0,
+          "to": 9,
+          "family": "sqrt",
+          "a": 1,
+          "b": 0
+        }
+      ],
+      "rounding": "truncate",
+      "format": {
+        "digits": 2,
+        "plus": true
+      }
+    },
+    "matchedCount": 2,
+    "sampleIds": [
+      496,
+      498
+    ],
+    "matchedIds": [
+      496,
+      498
+    ],
+    "mismatches": [],
+    "exceptions": []
+  },
+  {
+    "category": "52",
+    "stat": "夜戦命中",
+    "proven": false,
+    "convention": "先乘系数再截断（2位小数）",
+    "formula": {
+      "segments": [
+        {
+          "from": 0,
+          "to": 9,
+          "family": "sqrt",
+          "a": 1.3,
+          "b": 0
+        }
+      ],
+      "rounding": "truncate",
+      "format": {
+        "digits": 2,
+        "plus": true
+      }
+    },
+    "matchedCount": 2,
+    "sampleIds": [
+      496,
+      498
+    ],
+    "matchedIds": [
+      496,
+      498
     ],
     "mismatches": [],
     "exceptions": []

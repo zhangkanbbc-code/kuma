@@ -291,8 +291,9 @@ test('全库前后对拍：新增别名来自异常词条；原有整词命中�
   // 维护者裁决 2026-11-15：2611Cw1、F144 定号后增加 7 处整词、2 处部分命中。
   // 舰娘百科任务页 2026-11-17 修订：2611Cw2 定号后增加 3 处整词。
   // 舰娘百科「任务/最新任务」2026-11-25 修订：秋刀鱼主线 866～868 入库，加上 11-21 批量排版，出现位置 2076 → 2267。
-  assert.deepEqual(before.summary, { total: 2267, matched: 1986, unmatched: 222, partial: 59 })
-  assert.deepEqual(after.summary, { total: 2267, matched: 2010, unmatched: 203, partial: 54 })
+  // 2026-12-02 2611F1 定号 1110 入库：奖励栏「熟练见张员」整词 +1、「战斗粮食(特制饭团)」部分命中 +1，出现位置 2267 → 2269。
+  assert.deepEqual(before.summary, { total: 2269, matched: 1987, unmatched: 222, partial: 60 })
+  assert.deepEqual(after.summary, { total: 2269, matched: 2011, unmatched: 203, partial: 55 })
 })
 
 test('任务舰种新增的七处审计覆盖：六处整词；改装特务空母只标部分命中', () => {
@@ -397,8 +398,9 @@ test('全库短名规则前后对拍：仅新增九个两字词条 42 处，已�
   const before = auditQuestEntities(quests, indexes, beforeRuntime)
   const after = auditQuestEntities(quests, indexes, runtime)
   // 舰娘百科 2026-11-21 排版与 11-25 秋刀鱼任务入库后的全库计数
-  assert.deepEqual(before.summary, { total: 2267, matched: 1968, unmatched: 245, partial: 54 })
-  assert.deepEqual(after.summary, { total: 2267, matched: 2010, unmatched: 203, partial: 54 })
+  // 2026-12-02 2611F1 定号 1110 入库：奖励栏「熟练见张员」整词 +1、「战斗粮食(特制饭团)」部分命中 +1，出现位置 2267 → 2269。
+  assert.deepEqual(before.summary, { total: 2269, matched: 1969, unmatched: 245, partial: 55 })
+  assert.deepEqual(after.summary, { total: 2269, matched: 2011, unmatched: 203, partial: 55 })
   const added = []
   for (let i = 0; i < before.occurrences.length; i += 1) {
     const old = before.occurrences[i]
@@ -470,8 +472,9 @@ test('烈风别名前后全库对拍：仅 F15 desc、F47 memo2 两处新增命�
   const before = auditQuestEntities(quests, beforeIndexes, runtime)
   const after = auditQuestEntities(quests, indexes, runtime)
   // 舰娘百科 2026-11-21 排版与 11-25 秋刀鱼任务入库后的全库计数；新增命中仍只有 F15、F47 两处
-  assert.deepEqual(before.summary, { total: 2267, matched: 2008, unmatched: 205, partial: 54 })
-  assert.deepEqual(after.summary, { total: 2267, matched: 2010, unmatched: 203, partial: 54 })
+  // 2026-12-02 2611F1 定号 1110 入库：奖励栏「熟练见张员」整词 +1、「战斗粮食(特制饭团)」部分命中 +1，出现位置 2267 → 2269。
+  assert.deepEqual(before.summary, { total: 2269, matched: 2009, unmatched: 205, partial: 55 })
+  assert.deepEqual(after.summary, { total: 2269, matched: 2011, unmatched: 203, partial: 55 })
   assert.equal(after.occurrences.length, before.occurrences.length)
   const added = []
   for (let i = 0; i < before.occurrences.length; i += 1) {

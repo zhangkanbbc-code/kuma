@@ -85,7 +85,7 @@ export const LODE_CREDIT_SOURCES: readonly LodeCreditSource[] = [
   },
   {
     key: 'kcwiki-akashi',
-    name: '参考舰娘百科·明石工厂数据（资料日期 2026-02-24）',
+    name: '参考舰娘百科·明石工厂数据（资料日期 2026-11-20）',
     url: 'https://zh.kcwiki.cn/wiki/模块:明石工厂数据',
     license: '知识共享 署名-非商业性使用-相同方式共享 3.0',
     provides: '装备改修的逐星加成与图鉴说明（日文原文）',

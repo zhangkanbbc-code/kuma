@@ -88,3 +88,23 @@ export const escapedShipsOf = (
   if (!sortie || !sortie.active || sortie.practice) return []
   return Array.isArray(sortie.escaped) ? sortie.escaped : []
 }
+
+/**
+ * 这一艘在这趟出击里退避了吗（在籍 id；给哪份出击就按哪份算）。
+ *
+ * 大破警告靠它补上战斗报文管不到的那一段（维护者 2026-12-02 要大破警告跟着司令部退避更新）：
+ * 报文自带的 escaped（api_escape_idx）只认「这一战之前就退走的」，这一战打完刚点了退避的，
+ * 要到下一战开打才会出现在报文里——中间正好是玩家决定进击还是撤退的那一刻
+ */
+export const escapedInSortieOf = (
+  sortie: Pick<SortieView, 'active' | 'practice' | 'escaped'> | null | undefined,
+  rosterId: number | null | undefined,
+): boolean => rosterId != null && escapedShipsOf(sortie).some((entry) => entry.rosterId === rosterId)
+
+/**
+ * 这一格打完之后有人退避走了：这一战的退避选项已经用掉（落账时记的是出击停在的那一格，见 onGobackPort）。
+ * 报文没给格号（-1）的不算
+ */
+export const retreatedAtCurrentCell = (
+  sortie: Pick<SortieView, 'active' | 'practice' | 'escaped' | 'currentCell'> | null | undefined,
+): boolean => escapedShipsOf(sortie).some((entry) => entry.cell >= 0 && entry.cell === sortie?.currentCell)

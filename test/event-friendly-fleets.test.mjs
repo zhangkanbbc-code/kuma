@@ -37,8 +37,9 @@ test('友军缓存节逐图解析全部组，保留日文舰名与等级，不�
 test('既有 kcwiki 日文名匹配器支持拉丁字母；不把部分命中当改造形态', () => {
   const { data, unresolved } = parseEventFriendlyFleets(html, ships, 62)
   assert.deepEqual(data.maps['62-3'].friendlyFleets[0].ships[0], { id: 697, name: 'South Dakota改', lv: 87 })
+  // 2026-12-02 kcwiki-ships 收录 Phoenix改 之后，它按日文名等值命中，不再落进未解析
   assert.deepEqual([...new Set(unresolved.map((one) => one.name))].sort(), [
-    'Fletcher Mk.II', 'L.d.S.D.d.Abruzzi改', 'Phoenix改', 'Saratoga Mk.II', 'Z1 zwei', 'Z3 zwei',
+    'Fletcher Mk.II', 'L.d.S.D.d.Abruzzi改', 'Saratoga Mk.II', 'Z1 zwei', 'Z3 zwei',
   ].sort())
   const unknown = data.maps['62-3'].friendlyFleets.flatMap((one) => one.ships).find((one) => one.name === 'Saratoga Mk.II')
   assert.equal(unknown.id, undefined, '不能误配到未改 Saratoga 433')

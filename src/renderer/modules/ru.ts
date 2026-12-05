@@ -3,6 +3,7 @@
 import type { AirBaseSquad, BattleLevelUp, BattleShipView, BattleView, Deck, PlayerShip } from '../../shared/mg-types'
 import { fleetStateTone } from '../../shared/fleet-state-tone'
 import { playWaterImpact } from '../water-impact'
+import { airFxOf, playAerialTorp, playDiveBomb, playSkipBomb, spawnBubbles, spawnSonarRing } from '../hit-variants'
 import { playAirRaid, playMvp, playNightOpening, playNodeScenes, type AirIconHtml, type MvpTarget, type NightOpeningPlayOptions, type NodeScene } from '../air-raid'
 import { airCraftOf, airTierOf, fleetPlanesOf, mvpEmblemOf, planeSpriteOf, type AirBaseWave, type AirCraft, type AirSide, type FleetPlane, type SupportKind } from '../../shared/air-raid'
 import { shipNationalityIdFromSortId } from '../../shared/ship-nationality'
@@ -1135,10 +1136,11 @@ const shipRow = (deck: Deck, ship: PlayerShip, isFlag: boolean) => {
     if (hit.leadMs > 0) styleParts.push(`--hit-lead:${hit.leadMs}ms`)
     if (hit.kind === 'torp') styleParts.push(`--list-from:${hit.listFrom}deg`, `--list-peak:${hit.listPeak}deg`)
     if (hit.kind === 'asw') styleParts.push(`--heave-amp:${hit.heaveAmp}px`)
+    if (hit.air && hit.focusX != null) styleParts.push(`--fx-x:${hit.focusX}px`)
   }
   const hitAttr = `${
     hit
-      ? ` data-hit data-hit-sev="${hitSev}"${hit.kind === 'torp' || hit.kind === 'asw' ? ` data-hit-kind="${hit.kind}"` : ''}${hit.leadMs > 0 ? ' data-hit-lead' : ''}${hit.crossedTier ? ' data-hit-cross="1"' : ''}${hit.glitchBurst ? ' data-glitch-burst="1"' : ''}`
+      ? ` data-hit data-hit-sev="${hitSev}"${hit.kind !== 'shell' ? ` data-hit-kind="${hit.kind}"` : ''}${hit.air ? ` data-hit-air="${hit.air}"` : ''}${hit.leadMs > 0 ? ' data-hit-lead' : ''}${hit.crossedTier ? ' data-hit-cross="1"' : ''}${hit.glitchBurst ? ' data-glitch-burst="1"' : ''}`
       : ''
   }${crack ? ` data-crack="${crack}"` : ''}${shattered && fractureCss ? ' data-fracture' : ''}${glass?.attrs ?? ''}${styleParts.length ? ` style="${styleParts.join(';')}"` : ''}`
   const dmgFxHtml =
@@ -3554,7 +3556,7 @@ const observeFleetHits = (deck: Deck) => {
           listFrom: visibleListDeg(result.motion.listFrom, zones.width, true),
           listPeak: visibleListDeg(result.motion.listPeak, zones.width, ship.id === lastShipId),
         }
-        const params = hitShakeParams(drop, motion, result.newHoles.length)
+        const params = hitShakeParams(drop, motion, result.newHoles.length, result.newHoles[0]?.x ?? null)
         if (params) {
           activeHits.set(ship.id, { params, until: Date.now() + params.totalMs })
           pendingHitFx.set(ship.id, {
@@ -3974,57 +3976,6 @@ const makeSvgEl = (markup: string): SVGSVGElement | null => {
 // 玻璃层里的弹孔则停在首帧（fill backwards，首帧就是还没裂开）；
 // 中途换了 DOM 就随旧行一起没掉，不在新行上补播半段。减少动态效果时一概不播（runPostRenderHitFx 统一判）。
 
-/** 行上方不裁切的特效层（深弹从行上方落下、碎片飞出行外）；每次换 DOM 后按需补一个 */
-const airFxOf = (row: HTMLElement): HTMLElement => {
-  let air = row.querySelector<HTMLElement>(':scope > .air-fx')
-  if (!air) {
-    air = document.createElement('span')
-    air.className = 'air-fx'
-    air.setAttribute('aria-hidden', 'true')
-    row.appendChild(air)
-  }
-  return air
-}
-
-const spawnBubbles = (row: HTMLElement, count: number, [x0, x1]: [number, number], colorVar: string, delayMs = 0, risePx = 38) => {
-  const air = airFxOf(row)
-  for (let i = 0; i < count; i++) {
-    const bubble = document.createElement('span')
-    const size = 2.5 + Math.random() * 4.2
-    bubble.className = 'fx-bubble'
-    bubble.style.cssText = `left:${(x0 + Math.random() * (x1 - x0)).toFixed(1)}%;top:${(58 + Math.random() * 34).toFixed(1)}%;width:${size.toFixed(1)}px;height:${size.toFixed(1)}px;--bubble:${colorVar}`
-    air.appendChild(bubble)
-    const dx = (Math.random() - 0.5) * 18
-    bubble
-      .animate(
-        [
-          { opacity: 0, transform: 'translate(0, 4px) scale(.4)' },
-          { opacity: 0.9, transform: `translate(${(dx * 0.4).toFixed(1)}px, ${(-risePx * 0.45).toFixed(1)}px) scale(1.05)`, offset: 0.35 },
-          { opacity: 0, transform: `translate(${dx.toFixed(1)}px, ${-risePx}px) scale(.7)` },
-        ],
-        { duration: HIT_REPORT_FX.bubble + Math.random() * HIT_REPORT_FX.bubbleJitter, delay: delayMs + i * 38, easing: 'ease-out', fill: 'none' },
-      )
-      .onfinish = () => bubble.remove()
-  }
-}
-
-const spawnSonarRing = (row: HTMLElement, xPct: number, yPct: number, colorVar: string, delayMs = 0, maxScale = 2.5) => {
-  const ring = document.createElement('span')
-  ring.className = 'fx-sonar'
-  ring.style.cssText = `left:${xPct}%;top:${yPct}%;--sonar:${colorVar}`
-  airFxOf(row).appendChild(ring)
-  ring
-    .animate(
-      [
-        { opacity: 0.95, transform: 'scale(.25)' },
-        { opacity: 0.55, transform: `scale(${(maxScale * 0.62).toFixed(2)})`, offset: 0.48 },
-        { opacity: 0, transform: `scale(${maxScale.toFixed(2)})` },
-      ],
-      { duration: HIT_REPORT_FX.sonar, delay: delayMs, easing: 'cubic-bezier(.16,.84,.3,1)', fill: 'none' },
-    )
-    .onfinish = () => ring.remove()
-}
-
 /**
  * 一块碎片自己那么大的 SVG（坐标仍是行内像素）。整行宽的 SVG 绕碎片一转，包围盒能有上千像素——
  * 编队表只留了几像素余量，会闪出滚动条、整列跟着挤一下。
@@ -4404,6 +4355,19 @@ const playAswWater = (row: HTMLElement, motion: HitMotion, zones: RowZones) => {
   xs.forEach((xPct, i) => playWaterImpact(row, xPct / 100, 0.55, aswDetonateAt(i + 1), each, depthPx))
 }
 
+/**
+ * 空袭的炸弹（维护者 2026-12-01 定，不画来袭的飞机）：每个新弹孔各落一颗，跟着弹孔延展的节拍一前一后；
+ * 俯冲从本行右上角切进来，反跳贴着水面从右边缘跳过来。弹孔封顶了没再添的，落在行宽 65% 处
+ */
+const playAirBombs = (row: HTMLElement, motion: HitMotion, holes: readonly GlassHole[], zones: RowZones) => {
+  const step = HIT_REPORT_FX.spread.holeStep
+  const spots = holes.length ? holes.map((hole) => [hole.x, hole.y] as const) : [[Math.round(zones.width * 0.65), Math.round(zones.height * 0.5)] as const]
+  spots.forEach(([x, y], i) => {
+    if (motion.air === 'skip') playSkipBomb(row, x, y, zones.width, zones.height, i * step, motion.leadMs + i * step)
+    else playDiveBomb(row, x, y, zones.width, i * step, motion.leadMs + i * step)
+  })
+}
+
 /** 量每一行内各列的真实像素位置（相对行左上角，取整）。行可能正倾着 1° 上下，误差在一两像素内 */
 const measureRowLayouts = (root: HTMLElement) => {
   for (const row of root.querySelectorAll<HTMLElement>('.ship[data-ship]')) {
@@ -4682,7 +4646,12 @@ const runPostRenderHitFx = (root: HTMLElement) => {
     const { motion, newHoles, tier, torpRatio } = item
     const zones = glassZonesOf(shipId)
     if (motion.kind === 'asw') playAswDrop(row, motion)
-    else if (motion.torpRuns > 0) playTorpRuns(row, motion, torpRatio, zones)
+    else if (motion.air === 'aerial-torp') {
+      // 舰攻投雷：水面舰的航迹换成从行外钻进右侧水线的那一道，命中照旧（水花、进水、倾侧）
+      playAerialTorp(row, zones.width, zones.height, 0, motion.leadMs)
+      playTorpRuns(row, { ...motion, torpRuns: 0 }, torpRatio, zones)
+    } else if (motion.torpRuns > 0) playTorpRuns(row, motion, torpRatio, zones)
+    else if (motion.air === 'dive' || motion.air === 'skip') playAirBombs(row, motion, newHoles, zones)
     // 已经进了水的舰挨炮击、深弹：炮击从第一个新弹孔往两边晃开；深弹在每颗的落点冲出空气洞（playAswWater）
     if (motion.kind === 'asw') playAswWater(row, motion, zones)
     else if (motion.torpRuns <= 0) playWaterImpact(row, newHoles.length ? newHoles[0].x / Math.max(1, zones.width) : 0.5, 0.6, motion.leadMs)
@@ -5610,7 +5579,8 @@ const nodeScenesDue = (deck: Deck | null): NodeScene[] => {
     if (node.offshoreSupply) scenes.push({ kind: 'supply', from: node.offshoreSupply.supplyShip, to: node.offshoreSupply.givenShips })
     if (node.gains?.length && flagship) scenes.push({ kind: 'gains', target: flagship, gains: node.gains })
     if (node.eventId === 9 && flagship) {
-      const carriers = members.filter((id) => carriesLanding(mg.ships[id]!))
+      // 已经司令部退避走了的不算（维护者 2026-12-02）：她不在队里了，物资箱只从还在的几行放
+      const carriers = members.filter((id) => !escapedInSortie(id) && carriesLanding(mg.ships[id]!))
       scenes.push({ kind: 'landing', from: carriers.length ? carriers : [flagship] })
     }
   }

@@ -1,6 +1,7 @@
 // 铭的状态形状——主进程与渲染层共用的类型（仅类型，无运行时代码）。
 
 import type { LocalDropCell } from './local-drop-cells'
+import type { SortieMapEvent } from './map-gimmick'
 
 export interface MasterShip {
   name: string
@@ -766,6 +767,9 @@ export interface SortieView {
   anchorageRepairs: SortieAnchorageRepair[]
   // 本轮退避掉的舰（同上，出击级累积）。演习没有退避这回事。
   escaped: SortieEscapedShip[]
+  // 本轮的海域机关推进与海域推进（判据见 shared/map-gimmick）。出击级累积；回港那一条落在
+  // 刚结束的这一场上（回港后 active 已落下，但这一场留作复盘，直到下次出击或打开演习对手才换）。演习不入此表。
+  mapEvents: SortieMapEvent[]
   consumedItems: { rosterId: number; mstId: number; cell: number; battleCount: number; ts: number }[]
   // 本次出击给各基地航空队指定的攻击点位。出击时 start_air_base 会明确下发
   // 「第 N 队打哪个点」，每队两波（例：{2:[40,40], 3:[40,40]} = 第2、3队各两波打 40 点）。

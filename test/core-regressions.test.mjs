@@ -11031,7 +11031,8 @@ test('任务自选奖励：识别数对不上声明数时按原文兜底，别�
   // 资源数量(燃料×300 之类)同样过截断
   assert.match(reward, /trimDigits\(rawDigits, hit\.index \+ hit\.full\.length - rawDigits\.length\)/)
   // kcQuests「燃料燃料×700」连写只算一项；useitem 31–34 是资源入口，不进自选组
-  assert.match(reward, /matchMaterialRewardName\(normalized, name\)/)
+  // 2026-12-05 起在 materialText 上匹配：就是 normalized 把带括号的家具段抹成等长空白（家具名里的「燃料」不算资源）
+  assert.match(reward, /matchMaterialRewardName\(materialText, name\)/)
   assert.match(quest, /if \(isResourceMirrorUseitem\(id\)\) continue/)
   // 星级要摆到面板上(玩家决策依据),匹配跨度盖住整段后缀避免掩码残渣
   assert.match(quest, /rw-star/)
@@ -12461,8 +12462,8 @@ test('手机推送：默认全关、目标可选（ntfy 默认 / Bark 次选）�
     ([, id, value]) => [id, value === 'true'],
   )
   // 换号提醒也登记独立路由，默认不推手机。
-  // 紧急泊地修理新增一行，默认仍不推手机；精确点齐全部 15 个事件。
-  assert.equal(pushColumn.length, 15, '有事件没写 push 这一列')
+  // 紧急泊地修理新增一行，默认仍不推手机；2026-12-05 海域机关与推进再加一行，同样不推。精确点齐全部 16 个事件。
+  assert.equal(pushColumn.length, 16, '有事件没写 push 这一列')
   assert.deepEqual(
     pushColumn.filter(([, on]) => on).map(([id]) => id).sort(),
     ['build', 'dock', 'expedition', 'pracRefresh'],

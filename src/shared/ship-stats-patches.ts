@@ -10,7 +10,7 @@
 //
 // 出路与 `fit-bonus-corrections.ts` 同一条：**不搬表**（wikiwiki 无许可声明，一格文件都不许抄进随包的包），
 // 而是把**分歧的那几格事实**逐条转写进这张第一方台账，带值、带来源、带依据。
-// 全表 862 友军形态 × 3 项 × 2 端点 = 5172 格里，需要转写的只有下面这 64 格。
+// 全表 870 友军形态 × 3 项 × 2 端点 = 5220 格里，需要转写的只有下面这 74 格（2026-12-02 计）。
 //
 // ---- 三张票与裁决顺序（2026-08-22 维护者规格「端点表改多源」）----
 //
@@ -59,7 +59,11 @@ export interface ShipStatPatch {
   why: string
 }
 
-/** 补丁台账。裁决日 2026-08-22，游戏报文观测日 2026-08-06。 */
+/**
+ * 补丁台账。裁决日 2026-08-22，游戏报文观测日 2026-08-06。
+ * 2026-12-02 续：kcwiki 新形态（由良 / 川内 / 高波改二偵、青葉改偵）三项写占位 0，照 §裁决一 补缺取 wikiwiki（川内改二偵的上限有游戏报文一手）；
+ * Phoenix改、Phoenix 两组撤掉——kcwiki 补上了这两条形态，数值与原补丁逐格相同
+ */
 export const SHIP_STAT_PATCHES: readonly ShipStatPatch[] = Object.freeze([
   { formId: 195, name: '綾波改二', key: 'los', end: 'max', value: 51, base: 49, via: 'wikiwiki',
     why: '两 wiki 分歧 kcwiki 49 / wikiwiki 51（+2，上方修正型），取勤快侧待印证' },
@@ -107,18 +111,6 @@ export const SHIP_STAT_PATCHES: readonly ShipStatPatch[] = Object.freeze([
     why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 12' },
   { formId: 732, name: 'Drum改', key: 'los', end: 'max', value: 43, base: null, via: 'ledger',
     why: '游戏报文一手 api_sakuteki[1]=43（观测 2026-08-06）；kcwiki 基座缺这一格、wikiwiki 43' },
-  { formId: 734, name: 'Phoenix改', key: 'evasion', end: 'init', value: 37, base: null, via: 'wikiwiki',
-    why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 37' },
-  { formId: 734, name: 'Phoenix改', key: 'evasion', end: 'max', value: 82, base: null, via: 'wikiwiki',
-    why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 82' },
-  { formId: 734, name: 'Phoenix改', key: 'asw', end: 'init', value: 0, base: null, via: 'wikiwiki',
-    why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 0' },
-  { formId: 734, name: 'Phoenix改', key: 'asw', end: 'max', value: 42, base: null, via: 'wikiwiki',
-    why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 42' },
-  { formId: 734, name: 'Phoenix改', key: 'los', end: 'init', value: 22, base: null, via: 'wikiwiki',
-    why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 22' },
-  { formId: 734, name: 'Phoenix改', key: 'los', end: 'max', value: 78, base: null, via: 'wikiwiki',
-    why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 78' },
   { formId: 736, name: '榧改', key: 'evasion', end: 'max', value: 85, base: 83, via: 'wikiwiki',
     why: '两 wiki 分歧 kcwiki 83 / wikiwiki 85（+2，上方修正型），取勤快侧待印证' },
   { formId: 736, name: '榧改', key: 'los', end: 'max', value: 48, base: 47, via: 'wikiwiki',
@@ -155,6 +147,50 @@ export const SHIP_STAT_PATCHES: readonly ShipStatPatch[] = Object.freeze([
     why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 11' },
   { formId: 944, name: '平安丸', key: 'los', end: 'max', value: 30, base: null, via: 'ledger',
     why: '游戏报文一手 api_sakuteki[1]=30（观测 2026-08-06）；kcwiki 基座缺这一格、wikiwiki 30' },
+  { formId: 750, name: '由良改二偵', key: 'evasion', end: 'init', value: 47, base: 0, via: 'wikiwiki',
+    why: 'kcwiki 基座这一格写 0（新形态占位，回避对潜索敌全 0）；wikiwiki 舰页 47' },
+  { formId: 750, name: '由良改二偵', key: 'evasion', end: 'max', value: 88, base: 0, via: 'wikiwiki',
+    why: 'kcwiki 基座这一格写 0（新形态占位，回避对潜索敌全 0）；wikiwiki 舰页 88' },
+  { formId: 750, name: '由良改二偵', key: 'asw', end: 'init', value: 49, base: 0, via: 'wikiwiki',
+    why: 'kcwiki 基座这一格写 0（新形态占位，回避对潜索敌全 0）；wikiwiki 舰页 49' },
+  { formId: 750, name: '由良改二偵', key: 'asw', end: 'max', value: 84, base: 0, via: 'wikiwiki',
+    why: 'kcwiki 基座这一格写 0（新形态占位，回避对潜索敌全 0）；wikiwiki 舰页 84' },
+  { formId: 750, name: '由良改二偵', key: 'los', end: 'init', value: 22, base: 0, via: 'wikiwiki',
+    why: 'kcwiki 基座这一格写 0（新形态占位，回避对潜索敌全 0）；wikiwiki 舰页 22' },
+  { formId: 750, name: '由良改二偵', key: 'los', end: 'max', value: 72, base: 0, via: 'wikiwiki',
+    why: 'kcwiki 基座这一格写 0（新形态占位，回避对潜索敌全 0）；wikiwiki 舰页 72' },
+  { formId: 751, name: '川内改二偵', key: 'evasion', end: 'init', value: 47, base: 0, via: 'wikiwiki',
+    why: 'kcwiki 基座这一格写 0（新形态占位，回避对潜索敌全 0）；wikiwiki 舰页 47' },
+  { formId: 751, name: '川内改二偵', key: 'evasion', end: 'max', value: 88, base: 0, via: 'ledger',
+    why: '游戏报文一手 api_kaihi[1]=88（观测 2026-12-02，Lv92 那艘）；kcwiki 基座占位 0、wikiwiki 88' },
+  { formId: 751, name: '川内改二偵', key: 'asw', end: 'init', value: 38, base: 0, via: 'wikiwiki',
+    why: 'kcwiki 基座这一格写 0（新形态占位，回避对潜索敌全 0）；wikiwiki 舰页 38' },
+  { formId: 751, name: '川内改二偵', key: 'asw', end: 'max', value: 78, base: 0, via: 'ledger',
+    why: '游戏报文一手 api_taisen[1]=78（观测 2026-12-02，Lv92 那艘）；kcwiki 基座占位 0、wikiwiki 78' },
+  { formId: 751, name: '川内改二偵', key: 'los', end: 'init', value: 24, base: 0, via: 'wikiwiki',
+    why: 'kcwiki 基座这一格写 0（新形态占位，回避对潜索敌全 0）；wikiwiki 舰页 24' },
+  { formId: 751, name: '川内改二偵', key: 'los', end: 'max', value: 66, base: 0, via: 'ledger',
+    why: '游戏报文一手 api_sakuteki[1]=66（观测 2026-12-02，Lv92 那艘）；kcwiki 基座占位 0、wikiwiki 66' },
+  { formId: 752, name: '高波改二偵', key: 'evasion', end: 'init', value: 51, base: 0, via: 'wikiwiki',
+    why: 'kcwiki 基座这一格写 0（新形态占位，回避对潜索敌全 0）；wikiwiki 舰页 51' },
+  { formId: 752, name: '高波改二偵', key: 'evasion', end: 'max', value: 94, base: 0, via: 'wikiwiki',
+    why: 'kcwiki 基座这一格写 0（新形态占位，回避对潜索敌全 0）；wikiwiki 舰页 94' },
+  { formId: 752, name: '高波改二偵', key: 'asw', end: 'init', value: 30, base: 0, via: 'wikiwiki',
+    why: 'kcwiki 基座这一格写 0（新形态占位，回避对潜索敌全 0）；wikiwiki 舰页 30' },
+  { formId: 752, name: '高波改二偵', key: 'asw', end: 'max', value: 74, base: 0, via: 'wikiwiki',
+    why: 'kcwiki 基座这一格写 0（新形态占位，回避对潜索敌全 0）；wikiwiki 舰页 74' },
+  { formId: 752, name: '高波改二偵', key: 'los', end: 'init', value: 20, base: 0, via: 'wikiwiki',
+    why: 'kcwiki 基座这一格写 0（新形态占位，回避对潜索敌全 0）；wikiwiki 舰页 20' },
+  { formId: 752, name: '高波改二偵', key: 'los', end: 'max', value: 69, base: 0, via: 'wikiwiki',
+    why: 'kcwiki 基座这一格写 0（新形态占位，回避对潜索敌全 0）；wikiwiki 舰页 69' },
+  { formId: 753, name: '青葉改偵', key: 'evasion', end: 'init', value: 41, base: 0, via: 'wikiwiki',
+    why: 'kcwiki 基座这一格写 0（新形态占位，回避对潜索敌全 0）；wikiwiki 舰页 41' },
+  { formId: 753, name: '青葉改偵', key: 'evasion', end: 'max', value: 84, base: 0, via: 'wikiwiki',
+    why: 'kcwiki 基座这一格写 0（新形态占位，回避对潜索敌全 0）；wikiwiki 舰页 84' },
+  { formId: 753, name: '青葉改偵', key: 'los', end: 'init', value: 30, base: 0, via: 'wikiwiki',
+    why: 'kcwiki 基座这一格写 0（新形态占位，回避对潜索敌全 0）；wikiwiki 舰页 30' },
+  { formId: 753, name: '青葉改偵', key: 'los', end: 'max', value: 73, base: 0, via: 'wikiwiki',
+    why: 'kcwiki 基座这一格写 0（新形态占位，回避对潜索敌全 0）；wikiwiki 舰页 73' },
   { formId: 949, name: '平安丸改', key: 'evasion', end: 'init', value: 16, base: null, via: 'wikiwiki',
     why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 16' },
   { formId: 949, name: '平安丸改', key: 'evasion', end: 'max', value: 37, base: null, via: 'wikiwiki',
@@ -163,18 +199,6 @@ export const SHIP_STAT_PATCHES: readonly ShipStatPatch[] = Object.freeze([
     why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 18' },
   { formId: 949, name: '平安丸改', key: 'los', end: 'max', value: 39, base: null, via: 'wikiwiki',
     why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 39' },
-  { formId: 952, name: 'Phoenix', key: 'evasion', end: 'init', value: 31, base: null, via: 'wikiwiki',
-    why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 31' },
-  { formId: 952, name: 'Phoenix', key: 'evasion', end: 'max', value: 68, base: null, via: 'wikiwiki',
-    why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 68' },
-  { formId: 952, name: 'Phoenix', key: 'asw', end: 'init', value: 0, base: null, via: 'wikiwiki',
-    why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 0' },
-  { formId: 952, name: 'Phoenix', key: 'asw', end: 'max', value: 34, base: null, via: 'wikiwiki',
-    why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 34' },
-  { formId: 952, name: 'Phoenix', key: 'los', end: 'init', value: 18, base: null, via: 'wikiwiki',
-    why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 18' },
-  { formId: 952, name: 'Phoenix', key: 'los', end: 'max', value: 68, base: null, via: 'wikiwiki',
-    why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 68' },
   { formId: 1027, name: 'Glorious', key: 'evasion', end: 'init', value: 32, base: null, via: 'wikiwiki',
     why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 32' },
   { formId: 1027, name: 'Glorious', key: 'evasion', end: 'max', value: 56, base: null, via: 'ledger',

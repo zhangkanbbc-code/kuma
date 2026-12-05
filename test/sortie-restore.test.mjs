@@ -45,6 +45,7 @@ const liveSortie = () => ({
   sunkShips: [{ mstId: 100 }],
   anchorageRepairs: [{ cell: 12, ships: [], steel: 0 }],
   escaped: [{ rosterId: 102, role: 'escaped' }],
+  mapEvents: [{ kind: 'advance', when: 'battleresult', cell: 12, battleNo: 3, ts: 1_700_000_123_000 }],
   consumedItems: [{ rosterId: 102, mstId: 145, cell: 12, battleCount: 3, ts: 1_700_000_123_456 }],
   airBaseStrikes: { 1: [] },
   bossCleared: null,
@@ -101,6 +102,14 @@ test('anchorageRepairs 缺席补成数组，已有的原样不动', () => {
     kept,
     '原有的数组被换掉了',
   )
+})
+
+test('mapEvents 缺席补成数组，已有的原样不动（铃的海域机关探测直接读它，不各自兜 ?? []）', () => {
+  const { mapEvents: _drop, ...without } = liveSortie()
+  assert.deepEqual(restoreSortieAcrossRestart(without).mapEvents, [])
+  assert.deepEqual(restoreSortieAcrossRestart({ ...without, mapEvents: null }).mapEvents, [])
+  const kept = [{ kind: 'gimmick', when: 'port', cell: -1, battleNo: 0, ts: 1 }]
+  assert.equal(restoreSortieAcrossRestart({ mapEvents: kept }).mapEvents, kept, '原有的数组被换掉了')
 })
 
 test('escaped 缺席补成数组，已有的原样不动', () => {

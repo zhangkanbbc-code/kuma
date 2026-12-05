@@ -3,6 +3,7 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 
 import {
+  SMALL_DAMAGE_EAR_TESTS,
   buildSmallDamageEvidence,
   normalizeWikiwikiShipName,
   normalizeWikiwikiVoiceRows,
@@ -181,6 +182,28 @@ test('小破证据分别支持字幕与档名，沿反向链继承且不跨谱�
     mstId: 975, ships: haruShips, subtitleJa: {},
     kcwikiVoice: { 405: [{ key: '205-DockLightDmg', ja: '入渠' }, { key: '205-LightDmg1Extra', ja: '別句' }] },
   }).size, 0)
+})
+
+test('小破耳测判例压过谱系证据与页序：扶桑改二補按点播结果排 19 尖叫、20 火灾', () => {
+  // 页序（wikiwiki 表）把带「火災発生」的那句排在前面；谱系字幕是扶桑改二的「はぁぁぁ」版，字面接不住
+  const ships = [{ api_id: 411, api_aftershipid: '748' }, { api_id: 748, api_aftershipid: '411' }]
+  const subtitleJa = { 411: { 19: 'はぁぁぁ！？', 20: 'はぁぁっ！やだ…火災発生？' } }
+  const rows = [
+    { key: '扶桑#0-30', scene: '戦闘時ステータス / 小破', ja: 'きゃぁぁっ！やだ…火災発生？', voiceId: 19 },
+    { key: '扶桑#0-31', scene: '戦闘時ステータス / 小破', ja: 'きゃぁぁぁ！？', voiceId: 20 },
+  ]
+  const evidence = buildSmallDamageEvidence({ mstId: 748, ships, subtitleJa, kcwikiVoice: {} })
+  assert.equal(evidence.get(damageFold('きゃぁぁぁ！？')), 19)
+  assert.equal(evidence.get(damageFold('きゃぁぁっ！やだ…火災発生？')), 20)
+  const actual = normalizeWikiwikiVoiceRows(rows, evidence)
+  assert.deepEqual(actual.map(row => [row.voiceId, row.ja]), [[20, 'きゃぁぁっ！やだ…火災発生？'], [19, 'きゃぁぁぁ！？']])
+  // 判例只管点名的形态：前置形态照旧只认自己的谱系证据
+  assert.equal(buildSmallDamageEvidence({ mstId: 411, ships, subtitleJa, kcwikiVoice: {} }).get(damageFold('きゃぁぁぁ！？')), undefined)
+  // 判例表里的句子同槽冲突（同句既 19 又 20）不许存在
+  for (const slots of Object.values(SMALL_DAMAGE_EAR_TESTS)) {
+    assert.deepEqual(Object.keys(slots).sort(), ['19', '20'])
+    assert.notEqual(damageFold(slots[19]), damageFold(slots[20]))
+  }
 })
 
 test('同一句证据既为 19 又为 20 时丢弃，后续同槽证据不能恢复它', () => {

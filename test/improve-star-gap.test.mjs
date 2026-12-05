@@ -62,10 +62,10 @@ test('台账逐条写全了两个源各自的说法', () => {
     assert.equal(typeof entry.withinImproveCoverage, 'boolean', `${entry.equipId} 没记覆盖内外`)
     assert.ok(Object.isFrozen(entry))
   }
-  // 覆盖内外两档都得说得出来：24 件在覆盖内（那份资料的口径是「不可改修」），
-  // 577 一件在覆盖之外（它还没收录到这个号，回答不了）
+  // 覆盖内外两档都得说得出来：覆盖内的那份资料口径是「不可改修」，
+  // 覆盖外的是改修表还没收录到这个号、回答不了（2026-08-24 只有 577；12-02 对照表重抓后新登记 579～589 六件）
   const outside = PENDING_IMPROVE_STAR_GAPS.filter((entry) => !entry.withinImproveCoverage)
-  assert.deepEqual(outside.map((entry) => entry.equipId), [577])
+  assert.deepEqual(outside.map((entry) => entry.equipId), [577, 579, 580, 584, 585, 586, 589])
 })
 
 test('每条都要说得出「最后一次回上游看是什么时候」与「改修表在别处提没提过它」', () => {

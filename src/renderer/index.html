@@ -7322,9 +7322,12 @@
     }
     .air-raid .air-plane.downed::before { display: none; }
     .air-raid .air-puff { width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: radial-gradient(circle, var(--air-smoke) 0 45%, transparent 72%); }
-    /* 夜战开场：暗幕铺满整层；照明弹一颗亮点，升到头炸开一大片淡光 */
+    /* 夜战开场：暗幕铺满整层；照明弹一颗亮点（敌方的从右边缘外丢进来、在我方上空炸开一大片淡光，我方的抛出右边缘后泛光从右边漏进来） */
     .air-raid .air-night-veil { width: 100%; height: 100%; background: var(--air-night); }
     .air-raid .air-flare { width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: radial-gradient(circle, var(--air-flash) 0 40%, var(--air-flare) 62%, transparent 72%); }
+    /* 我方照明弹飞出右边缘后漏进来的泛光：圆心在列表右边缘外，只有左半边漏进来 */
+    .air-raid .air-flare-leak { width: 560px; height: 560px; margin: -280px 0 0 -280px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--air-flare) 55%, transparent) 0, color-mix(in srgb, var(--air-flare) 24%, transparent) 30%, color-mix(in srgb, var(--air-flare) 8%, transparent) 52%, transparent 70%); }
+    .air-raid.compact .air-flare-leak { width: 420px; height: 420px; margin: -210px 0 0 -210px; }
     .air-raid .air-flare-glow { width: 260px; height: 260px; margin: -130px 0 0 -130px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--air-flare) 42%, transparent) 0, color-mix(in srgb, var(--air-flare) 16%, transparent) 38%, transparent 68%); }
     /* MVP：一道金光扫过那一行，名字一带蹦出几颗星 */
     .air-raid .air-mvp-sweep { width: 160px; height: 40px; margin: -20px 0 0 -80px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--gold) 38%, transparent), transparent); }
@@ -7916,6 +7919,11 @@
     .fleet-skin .ship[data-hit][data-hit-kind="asw"] {
       animation: ru-hit-heave 480ms ease-out var(--hit-lead, 0ms) 1 backwards;
     }
+    /* 空袭（2026-12-01，renderer/hit-variants）：俯冲投弹整行往下砸再回弹，四档同后坐，等炸弹落到（--hit-lead）才砸；反跳照普通后坐 */
+    .fleet-skin .ship[data-hit][data-hit-kind="slam"][data-hit-sev="1"] { animation: ru-hit-slam-1 190ms cubic-bezier(.2, .7, .3, 1) var(--hit-lead, 0ms) 1 backwards; }
+    .fleet-skin .ship[data-hit][data-hit-kind="slam"][data-hit-sev="2"] { animation: ru-hit-slam-2 300ms cubic-bezier(.2, .7, .3, 1) var(--hit-lead, 0ms) 1 backwards; }
+    .fleet-skin .ship[data-hit][data-hit-kind="slam"][data-hit-sev="3"] { animation: ru-hit-slam-3 420ms cubic-bezier(.2, .7, .3, 1) var(--hit-lead, 0ms) 1 backwards; }
+    .fleet-skin .ship[data-hit][data-hit-kind="slam"][data-hit-sev="4"] { animation: ru-hit-slam-4 560ms cubic-bezier(.2, .7, .3, 1) var(--hit-lead, 0ms) 1 backwards; }
     .fleet-skin .ship[data-hit][data-hit-lead]:not([data-hit-kind]),
     .fleet-skin .ship[data-hit][data-hit-lead] :is(.fc, .hit-flash, .hit-sweep, .hpc .dmg-pop) {
       animation-delay: var(--hit-lead, 0ms);
@@ -7925,6 +7933,13 @@
     }
     .fleet-skin .ship[data-hit][data-hit-kind="asw"] .hit-flash {
       background: radial-gradient(ellipse 68% 120% at 46% 52%, color-mix(in srgb, var(--asw-flash) 58%, transparent), color-mix(in srgb, var(--asw-sonar) 24%, transparent) 55%, transparent 90%);
+    }
+    /* 俯冲、反跳的闪光以落点（第一个新弹孔，--fx-x）为心；舰攻投雷照鱼雷那一套从右侧水线亮起 */
+    .fleet-skin .ship[data-hit][data-hit-air="dive"] .hit-flash {
+      background: radial-gradient(ellipse 150px 150% at var(--fx-x, 65%) 42%, color-mix(in srgb, var(--air-flash) 46%, transparent), color-mix(in srgb, var(--warn) 24%, transparent) 42%, transparent 82%);
+    }
+    .fleet-skin .ship[data-hit][data-hit-air="skip"] .hit-flash {
+      background: radial-gradient(ellipse 130px 130% at var(--fx-x, 65%) 68%, color-mix(in srgb, var(--air-flash) 40%, transparent), color-mix(in srgb, var(--warn) 20%, transparent) 45%, transparent 82%);
     }
     @keyframes ru-hit-list {
       0% { transform: translate3d(0, 0, 0) rotate(var(--list-from, 0deg)); }
@@ -7984,6 +7999,20 @@
     /* 一次性特效层：行上方不裁切（深弹从行上方落下、碎片飞出行外）。里面飞出来的元素默认不可见，
        只在各自的动画时段里显形（起点延迟期间不先露在原位） */
     .fleet-skin .ship .air-fx :is(.fx-shard, .fx-bubble, .fx-sonar, .fx-asw-ripple, .fx-depth-charge, .fx-torp-run) { opacity: 0; }
+    /* 空袭（renderer/hit-variants，不画来袭的飞机）：炸弹、炸点与烟、反跳的水花、舰攻的短航迹；同样默认不可见，只在各自的动画时段显形 */
+    .fleet-skin .ship .air-fx :is(.hv-bomb, .hv-burst, .hv-smoke, .hv-splash, .hv-wake) { position: absolute; opacity: 0; pointer-events: none; will-change: transform, opacity; }
+    .fleet-skin .ship .hv-bomb { width: 9px; height: 5px; margin: -2.5px 0 0 -4.5px; border-radius: 2px 4px 4px 2px; background: var(--asw-charge); box-shadow: 0 0 0 1px var(--asw-charge-rim); }
+    .fleet-skin .ship .hv-burst {
+      width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%;
+      background: radial-gradient(circle, var(--air-flash) 0 18%, color-mix(in srgb, var(--warn) 80%, var(--air-flash)) 30%, color-mix(in srgb, var(--bad) 40%, transparent) 52%, transparent 70%);
+    }
+    .fleet-skin .ship .hv-smoke { width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: radial-gradient(circle, var(--air-smoke) 0 40%, transparent 72%); }
+    .fleet-skin .ship .hv-splash { width: 18px; height: 6px; margin: -3px 0 0 -9px; border-radius: 50%; border: 1px solid var(--accent); }
+    /* 舰攻投下的鱼雷：亮头在左端、钉在右侧水线的命中点上，从行外往左钻过来 */
+    .fleet-skin .ship .hv-wake {
+      width: 56px; height: 3px; margin-top: -1.5px; transform-origin: 0 50%; border-radius: 2px;
+      background: linear-gradient(90deg, var(--asw-flash), var(--accent) 40%, transparent); box-shadow: 0 0 8px var(--accent);
+    }
     .fleet-skin .ship .air-fx {
       position: absolute; inset: 0; z-index: 20; overflow: visible; pointer-events: none;
     }
@@ -8008,8 +8037,9 @@
       position: absolute; overflow: visible; pointer-events: none; transform-origin: 50% 50%;
     }
     /* 列表最底下那一行：特效不往下越出（编队表在六舰满编时只余几像素，越出去会闪出滚动条、整列跟着挤一下）。
+       只裁下边：往上、往两边照常画（2026-12-01 空袭：炸弹从本行右上角外一点切进来，整块裁掉就缺了那一截）。
        那一行的鱼雷冲击峰值也按常驻倾角封顶（observeFleetHits） */
-    .fleet-skin .ships[data-hit-fx] .ship:last-child > .air-fx { overflow: hidden; }
+    .fleet-skin .ships[data-hit-fx] .ship:last-child > .air-fx { clip-path: inset(-400px -400px 0 -400px); }
     .fleet-skin .ship .fx-torp-run {
       position: absolute; right: 0; width: 72px; height: 3px; border-radius: 2px; pointer-events: none;
       background: linear-gradient(90deg, var(--asw-flash), var(--accent) 40%, transparent);
@@ -8048,6 +8078,37 @@
       53% { transform: translate3d(-4.5px, calc(var(--list-y, 0px) + .6px), 0) rotate(calc(var(--list-deg, 0deg) + .35deg)); }
       68% { transform: translate3d(2.8px, calc(var(--list-y, 0px) - .3px), 0) rotate(calc(var(--list-deg, 0deg) - .18deg)); }
       83% { transform: translate3d(-1.2px, var(--list-y, 0px), 0) rotate(var(--list-deg, 0deg)); }
+    }
+    /* 俯冲投弹往下砸再回弹（四档同后坐），同样叠在常驻倾角上 */
+    @keyframes ru-hit-slam-1 {
+      0%, 100% { transform: translate3d(0, var(--list-y, 0px), 0) rotate(var(--list-deg, 0deg)); }
+      20% { transform: translate3d(.5px, calc(var(--list-y, 0px) + 2px), 0) rotate(var(--list-deg, 0deg)); }
+      52% { transform: translate3d(-.3px, calc(var(--list-y, 0px) - .8px), 0) rotate(var(--list-deg, 0deg)); }
+      78% { transform: translate3d(0, calc(var(--list-y, 0px) + .3px), 0) rotate(var(--list-deg, 0deg)); }
+    }
+    @keyframes ru-hit-slam-2 {
+      0%, 100% { transform: translate3d(0, var(--list-y, 0px), 0) rotate(var(--list-deg, 0deg)); }
+      14% { transform: translate3d(1px, calc(var(--list-y, 0px) + 3.6px), 0) rotate(var(--list-deg, 0deg)) scaleY(.99); }
+      38% { transform: translate3d(-.6px, calc(var(--list-y, 0px) - 1.6px), 0) rotate(var(--list-deg, 0deg)); }
+      62% { transform: translate3d(.3px, calc(var(--list-y, 0px) + .8px), 0) rotate(var(--list-deg, 0deg)); }
+      82% { transform: translate3d(0, calc(var(--list-y, 0px) - .3px), 0) rotate(var(--list-deg, 0deg)); }
+    }
+    @keyframes ru-hit-slam-3 {
+      0%, 100% { transform: translate3d(0, var(--list-y, 0px), 0) rotate(var(--list-deg, 0deg)); }
+      10% { transform: translate3d(1.4px, calc(var(--list-y, 0px) + 5.2px), 0) rotate(calc(var(--list-deg, 0deg) - .2deg)) scaleY(.985); }
+      28% { transform: translate3d(-.9px, calc(var(--list-y, 0px) - 2.4px), 0) rotate(calc(var(--list-deg, 0deg) + .12deg)); }
+      50% { transform: translate3d(.5px, calc(var(--list-y, 0px) + 1.4px), 0) rotate(var(--list-deg, 0deg)); }
+      70% { transform: translate3d(-.2px, calc(var(--list-y, 0px) - .6px), 0) rotate(var(--list-deg, 0deg)); }
+      86% { transform: translate3d(0, calc(var(--list-y, 0px) + .2px), 0) rotate(var(--list-deg, 0deg)); }
+    }
+    @keyframes ru-hit-slam-4 {
+      0%, 100% { transform: translate3d(0, var(--list-y, 0px), 0) rotate(var(--list-deg, 0deg)); }
+      8% { transform: translate3d(2px, calc(var(--list-y, 0px) + 7px), 0) rotate(calc(var(--list-deg, 0deg) - .35deg)) scaleY(.98); }
+      22% { transform: translate3d(-1.2px, calc(var(--list-y, 0px) - 3.4px), 0) rotate(calc(var(--list-deg, 0deg) + .2deg)); }
+      40% { transform: translate3d(.8px, calc(var(--list-y, 0px) + 2.2px), 0) rotate(var(--list-deg, 0deg)); }
+      58% { transform: translate3d(-.4px, calc(var(--list-y, 0px) - 1px), 0) rotate(var(--list-deg, 0deg)); }
+      76% { transform: translate3d(.2px, calc(var(--list-y, 0px) + .5px), 0) rotate(var(--list-deg, 0deg)); }
+      90% { transform: translate3d(0, calc(var(--list-y, 0px) - .2px), 0) rotate(var(--list-deg, 0deg)); }
     }
     @keyframes ru-hit-fc-jolt {
       0%, 100% { translate: 0 0; }
@@ -14628,6 +14689,7 @@
       .fleet-skin .ship[data-hit][data-crack="heavy"],
       .fleet-skin .ship[data-hit][data-hit-kind="torp"],
       .fleet-skin .ship[data-hit][data-hit-kind="asw"],
+      .fleet-skin .ship[data-hit][data-hit-kind="slam"][data-hit-sev],
       .fleet-skin .ship[data-crack]::after,
       .fleet-skin .ship .water-body > i,
       .mod-shi .shi-battle-drawer { animation: none; }

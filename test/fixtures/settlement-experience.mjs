@@ -5,6 +5,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
 import { buildSync } from 'esbuild'
 
 const read = (file) => fs.readFileSync(new URL(file, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
@@ -24,7 +25,11 @@ const reducer = (route, name) => {
 const battleRoutes = [...storeSource.matchAll(/'(\/kcsapi\/[^']+)': onBattleResult,/g)]
   .map((match) => `${JSON.stringify(match[1])}: onBattleResult`).join(',\n')
 
+// 海域机关判据（shared/map-gimmick）不碰模块状态，引真模块，不另写桩
+const MAP_GIMMICK = JSON.stringify(fileURLToPath(new URL('../../src/shared/map-gimmick.ts', import.meta.url)))
+
 const harness = `
+import { airRaidMapEvents, battleResultMapEvents, portMapEvents } from ${MAP_GIMMICK}
 type PlayerShip = any
 type ShipLifeEquipment = any
 type ShipLifeStateRow = any

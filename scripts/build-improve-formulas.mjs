@@ -129,13 +129,14 @@ export const formulaText = formula => formula ? formula.segments.map(s =>
 
 const escape = text => String(text).replaceAll('|', '\\|').replaceAll('\n', ' ')
 const statCounts = cells => Object.entries(cells.reduce((out, c) => { out[c.stat] = (out[c.stat] ?? 0) + 1; return out }, {})).map(([stat, n]) => `${stat} ${n}格`).join('、') || '—'
-export function reportMarkdown(formulas, report, masters, types, sampleCount) {
+export function reportMarkdown(formulas, report, masters, types, sampleCount, meta = {}) {
+  const moduleDate = meta.moduleUpdatedAt ? `舰娘百科「明石工厂数据」${String(meta.moduleUpdatedAt).slice(0, 10)} 修订${meta.moduleRevision ? `（${meta.moduleRevision}）` : ''}；` : ''
   const lines = ['# 逐星类别公式验证与补全', '',
-    '本轮起点：313e66a（2026-09-06）；样本仅取随包 CC 实收格，游戏主数据只供 type2 分类。本机 akashi-list 仅作只读比较，全程离线。',
-    `样本装备：${sampleCount}；类别×属性：${formulas.length}；已证：9 → ${formulas.filter(f => f.proven).length}。`,
+    `${moduleDate}样本仅取随包 CC 实收格，游戏主数据只供 type2 分类。维护者持有的 akashi-list 对照表仅作只读比较，全程离线。`,
+    `样本装备：${sampleCount}；类别×属性：${formulas.length}；已证：${formulas.filter(f => f.proven).length}。`,
     '索引 0 对应 ★1；原包没有 ★0 格，不插入零星值。40 格列按 ★1–10 / 11–20 / 21–30 / 31–40 尝试分段。',
     '候选族：a×★、a×√★、a×★+b；系数由样本拟合并归约到简单有理数。完整属性列至少 10 个数字格，全部按该格小数位比较；空表头不算样本，非数字或不足 10 格的列不能证明公式。',
-    '按类别×属性列统一检测小数位与惯例：先乘系数再四舍五入、先乘系数再截断、先截断★/√★再乘系数（末尾四舍五入到列精度）。系数为1时，先乘再截断即直接截断。多种惯例同值时按上述顺序选取；不声称同值样本能区分运算顺序。逐格字符串零误差，不引入容差，也不依据本机比较票选择格式。',
+    '按类别×属性列统一检测小数位与惯例：先乘系数再四舍五入、先乘系数再截断、先截断★/√★再乘系数（末尾四舍五入到列精度）。系数为1时，先乘再截断即直接截断。多种惯例同值时按上述顺序选取；不声称同值样本能区分运算顺序。逐格字符串零误差，不引入容差，也不依据对照资料比较票选择格式。',
     '样本5–9张必须全部吻合；样本≥10张最多允许1张特例，且特例必须在相同惯例和精度下另拟合公式、逐格全部吻合。特例装备补缺使用自身公式。非数字、不足10格或无法另拟合的反例仍阻断类别已证。',
     '分类按 type2；舰爆另按主数据 type[4]=12 分出零式爆战；高角炮防空列按图标类别及基础对空分组，电探命中按基础命中分组。不会因某件不吻合而将它从样本里排除。', '',
     '## 公式表', '', '| 类别（type2） | 属性 | 候选公式 | 惯例 | 吻合/样本 | 结论 | 不吻合装备（已证行均为有据特例） |', '|---|---|---|---|---:|---|---|']
@@ -153,13 +154,13 @@ export function reportMarkdown(formulas, report, masters, types, sampleCount) {
   }
   if (!report) return lines.join('\n') + '\n'
   lines.push('', '## 补全统计', '', '```json', JSON.stringify(report.summary, null, 2), '```', '',
-    '目标分类沿用原始实收表头口径：60 件没有表头，66 件已有表头但缺格；本轮两类均检查。原始有值样本表334张（#210、#531仅有空表头）。统计新增仅计本轮，上一轮10件170格原值及标记保留，不计入新增；originalGaps为本轮输入仍缺的本机有值格。', '',
+    `目标分类沿用原始实收表头口径：${report.summary.missingItems} 件没有表头，${report.summary.partialItems} 件已有表头但缺格；本轮两类均检查。原始有值样本表${sampleCount}张。统计新增仅计本轮，此前已收的推算格 ${report.summary.preservedFormulaCells} 格原值及标记保留，不计入新增；originalGaps为本轮输入仍缺的对照资料有值格。`, '',
     '| 装备 | 原状 | 新增属性 | 仍待补 | 原因 |', '|---|---|---|---|---|')
   for (const r of report.rows) lines.push(`| #${r.id} ${escape(r.name)} | ${r.kind === 'missing' ? '整表缺' : '部分缺'} | ${escape(statCounts(r.added))} | ${escape(statCounts(r.remaining))} | ${escape(r.pending.map(p => `${p.stat}：${p.reason}`).join('；') || '—')} |`)
-  lines.push('', '## 本机对照特例（整属性列拒收，已有实收格保留）', '')
+  lines.push('', '## 对照资料特例（整属性列拒收，已有实收格保留）', '')
   if (!report.exceptions.length) lines.push('无。')
   for (const ex of report.exceptions) {
-    lines.push(`### #${ex.id} ${masters[ex.id]?.api_name ?? ''} · ${ex.stat}`, '', '| 星级 | 公式值 | 本机值 |', '|---|---|---|')
+    lines.push(`### #${ex.id} ${masters[ex.id]?.api_name ?? ''} · ${ex.stat}`, '', '| 星级 | 公式值 | 对照资料值 |', '|---|---|---|')
     for (const c of ex.differences) lines.push(`| ★${c.star} | ${escape(c.formulaValue)} | ${escape(c.localValue)} |`)
     lines.push('')
   }
@@ -168,9 +169,9 @@ export function reportMarkdown(formulas, report, masters, types, sampleCount) {
   for (const id of [...new Set(report.noComparison.map(c => c.id))]) {
     lines.push(`- #${id} ${masters[id]?.api_name ?? ''}：${statCounts(report.noComparison.filter(c => c.id === id))}`)
   }
-  lines.push('', '## 界面文案（沿用上一轮）', '', '- 格后及悬浮摘要：`推算`', '- 悬停：`按装备类别公式推算，未经游戏内实测`', '- 设置页资料栏：`缺表装备按类别公式推算`', '')
-  lines.push('新版随包格已过比较闸门，运行时不再以本机逐星格绕过拒收；图鉴说明的本机补缺照旧。装备改修的玩家/开发机差异归零，对应旧白名单已退役。',
-    '本单没有裁改「无改修方案时逐星表位于早退分支之后」的既有护栏（`test/improve-star-gap.test.mjs`）；这些装备的抽屉仍保留待补占位，★10 悬浮摘要可显示已收推算值。', '')
+  lines.push('', '## 推算格的界面文案', '', '- 格后及悬浮摘要：`推算`', '- 悬停：`按装备类别公式推算，未经游戏内实测`', '- 设置页资料栏：`缺表装备按类别公式推算`', '')
+  lines.push('新版随包格已过比较闸门，运行时不再以对照资料逐星格绕过拒收；图鉴说明的对照资料补缺照旧。装备改修的玩家/开发机差异归零，对应旧白名单已退役。',
+    `本单没有裁改「无改修方案时逐星表位于早退分支之后」的既有护栏（\`test/improve-star-gap.test.mjs\`）；这些装备的抽屉仍保留待补占位${report.summary.addedCells + report.summary.preservedFormulaCells > 0 ? '，★10 悬浮摘要可显示已收推算值' : '；本包没有推算格'}。`, '')
   return lines.join('\n')
 }
 
@@ -196,7 +197,7 @@ export function main(argv = process.argv.slice(2)) {
     writePack(path.resolve(options['--out'] ?? FORMAL_OUTPUT), result.pack)
     report = result.report
   }
-  fs.writeFileSync(path.resolve(options['--report'] ?? REPORT), reportMarkdown(formulas, report, masters, types, Object.values(received).filter(item => valuesOf(item).length).length))
+  fs.writeFileSync(path.resolve(options['--report'] ?? REPORT), reportMarkdown(formulas, report, masters, types, Object.values(received).filter(item => valuesOf(item).length).length, pack.meta))
   console.log(JSON.stringify({ groups: formulas.length, proven: formulas.filter(f => f.proven).length, summary: report?.summary }))
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main()

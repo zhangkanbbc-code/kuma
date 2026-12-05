@@ -11,6 +11,12 @@ import type { BattleAttack, BattleView } from './mg-types'
 
 export type HitDominant = 'asw' | 'torp' | 'shell' | 'mixed'
 
+/**
+ * 空袭的来路（维护者 2026-12-01 定）：dive＝俯冲投弹（航空攻击的爆击、空母的昼间炮击，旧快照没记爆 / 雷的航空攻击也算）；
+ * skip＝反跳爆击（stage3 的 api_*_sp_list 1）；aerial-torp＝舰攻投雷（航空攻击的雷击）
+ */
+export type AirDelivery = 'dive' | 'skip' | 'aerial-torp'
+
 export interface ShipHitReport {
   /** 每一击的伤害（炮击、炸弹、航空爆击；炮雷并用的一半） */
   shellHits: number[]
@@ -28,6 +34,8 @@ export interface ShipHitReport {
   dominant: HitDominant
   /** 没对上战报、按这次掉血兜底成一发 */
   fallback: boolean
+  /** 上面的炮击、雷击伤害里空袭各占多少（俯冲、反跳算在 shellDmg 里，舰攻投雷算在 torpDmg 里）；潜水舰挨的一律不算 */
+  airDmg: Record<AirDelivery, number>
 }
 
 export interface HitReportOptions {
@@ -45,7 +53,9 @@ const AIR_PHASES = new Set<BattleAttack['phase']>(['lbas', 'injection', 'air', '
 
 const sum = (values: readonly number[]): number => values.reduce((total, value) => total + value, 0)
 
-const finish = (shellHits: number[], torpHits: number[], aswHits: number[], fallback: boolean): ShipHitReport => {
+const noAir = (): Record<AirDelivery, number> => ({ dive: 0, skip: 0, 'aerial-torp': 0 })
+
+const finish = (shellHits: number[], torpHits: number[], aswHits: number[], fallback: boolean, airDmg = noAir()): ShipHitReport => {
   const shellDmg = sum(shellHits)
   const torpDmg = sum(torpHits)
   const aswDmg = sum(aswHits)
@@ -66,6 +76,7 @@ const finish = (shellHits: number[], torpHits: number[], aswHits: number[], fall
     torpRatio,
     dominant,
     fallback,
+    airDmg,
   }
 }
 
@@ -86,7 +97,7 @@ const fallbackReport = (drop: HitReportOptions['drop'], sub: boolean): ShipHitRe
  * - 对不上任何有伤害的命中：按这次掉血兜底成一发炮击（潜水舰一发反潜），不演没发生的事，也不抛错。
  */
 export const analyzeShipHitReport = (
-  battle: Pick<BattleView, 'fShips' | 'eShips' | 'attacks'> | null | undefined,
+  battle: (Pick<BattleView, 'fShips' | 'eShips' | 'attacks'> & Partial<Pick<BattleView, 'stages'>>) | null | undefined,
   rosterId: number,
   options: HitReportOptions,
 ): ShipHitReport => {
@@ -119,11 +130,18 @@ export const analyzeShipHitReport = (
   const shellHits: number[] = []
   const torpHits: number[] = []
   const aswHits: number[] = []
+  const airDmg = noAir()
   const split = (damage: number) => {
     const half = damage / 2
     shellHits.push(half)
     torpHits.push(half)
   }
+  // 反跳爆击：stage3 的 sp_list 记的是挨中的舰位，与航空命中同一阶段序
+  const skipStages = new Set(
+    (battle.stages ?? [])
+      .filter((stage) => stage.air?.spAttackF?.some((sp) => sp.pos === index && sp.kinds.includes(1)))
+      .map((stage) => stage.order),
+  )
   for (const attack of incoming.filter((entry) => entry.stage >= from).sort((a, b) => a.stage - b.stage || a.action - b.action)) {
     for (const hit of attack.hits) {
       if (hit.target !== index || !(hit.damage > 0)) continue
@@ -133,9 +151,17 @@ export const analyzeShipHitReport = (
         continue
       }
       if (AIR_PHASES.has(attack.phase)) {
-        if (hit.airKind === 'torpedo') torpHits.push(damage)
-        else if (hit.airKind === 'both') split(damage)
-        else shellHits.push(damage)
+        if (hit.airKind === 'torpedo') {
+          torpHits.push(damage)
+          airDmg['aerial-torp'] += damage
+        } else if (hit.airKind === 'both') {
+          split(damage)
+          airDmg.dive += damage / 2
+          airDmg['aerial-torp'] += damage / 2
+        } else {
+          shellHits.push(damage)
+          airDmg[skipStages.has(attack.stage) ? 'skip' : 'dive'] += damage
+        }
         continue
       }
       const weapon = attackWeaponOf(attack, {
@@ -148,9 +174,13 @@ export const analyzeShipHitReport = (
       })
       if (weapon === 'torpedo') torpHits.push(damage)
       else if (weapon === 'gun-torpedo') split(damage)
-      else shellHits.push(damage)
+      else {
+        shellHits.push(damage)
+        // 空母的昼间炮击是舰载机打的（夜袭、水爆也是）：按俯冲投弹演
+        if (weapon === 'carrier' || weapon === 'night-carrier' || weapon === 'seaplane' || weapon === 'gun-seaplane') airDmg.dive += damage
+      }
     }
   }
   if (!shellHits.length && !torpHits.length && !aswHits.length) return fallbackReport(options.drop, sub)
-  return finish(shellHits, torpHits, aswHits, false)
+  return finish(shellHits, torpHits, aswHits, false, airDmg)
 }

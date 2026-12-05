@@ -19,6 +19,7 @@ import { restoreSortieAcrossRestart } from '../../shared/sortie-restore'
 import { diffConsumedInstances } from '../../shared/sortie-consumables'
 import { parseAirBaseStrikes } from '../../shared/air-base-strike'
 import { mapIdOf } from '../../shared/map-id'
+import { airRaidMapEvents, battleResultMapEvents, portMapEvents } from '../../shared/map-gimmick'
 import { berthBankedDecks } from '../../shared/berth-repair'
 import { provisionBanked, provisionShipAt } from '../../shared/provision-ship'
 import { detectEventAreas } from '../../shared/event-area'
@@ -865,6 +866,7 @@ const newSortie = (partial: Partial<SortieView>): SortieView => ({
   sunkShips: [],
   anchorageRepairs: [],
   escaped: [],
+  mapEvents: [],
   consumedItems: [],
   airBaseStrikes: {},
   bossCleared: null,
@@ -1127,6 +1129,11 @@ const onBattleResult = (body: any, _post: Record<string, string>, ts: number): S
       : undefined
   sortie.battle.enemyFlagshipSunk =
     typeof body.api_destsf === 'number' ? body.api_destsf === 1 : undefined
+  if (!sortie.practice && sortie.mapArea > 0) {
+    // 机关推进 / 海域推进（判据见 shared/map-gimmick）；铃据此弹提示。
+    // 中途启动只赶上战斗报文时那一场是临时补的空壳（没有海图号），不记——记了只会报「0-0」
+    sortie.mapEvents.push(...battleResultMapEvents(body, { cell: sortie.currentCell, battleNo: sortie.battleCount, ts }))
+  }
   const applyShipExp = (
     fleet: 'main' | 'escort',
     gains: unknown,
@@ -1843,6 +1850,12 @@ const reducers: Record<string, Reducer> = {
       state.sortie.active = false
       state.sortie.updatedTs = ts
       sections.push('sortie')
+    }
+    // 回港那声开路音（api_m_flag2）记在刚结束的这一场上：回港后它留作复盘，直到下次出击才换
+    const portEvents = state.sortie && !state.sortie.practice && state.sortie.mapArea > 0 ? portMapEvents(body, ts) : []
+    if (state.sortie && portEvents.length) {
+      state.sortie.mapEvents.push(...portEvents)
+      if (!sections.includes('sortie')) sections.push('sortie')
     }
     return sections
   },
@@ -2808,6 +2821,8 @@ const reducers: Record<string, Reducer> = {
         ? parseBaseDefenseBattle(body.api_destruction_battle, fleetContext, ts)
         : null,
     })
+    // 出击第一格就有基地空袭时，空袭结算内嵌在 start 报文里（机关判据见 shared/map-gimmick）
+    state.sortie.mapEvents.push(...airRaidMapEvents(body, { cell: state.sortie.currentCell, battleNo: 0, ts }))
     const mapId = state.sortie.mapArea * 10 + state.sortie.mapNo
     const gaugeChanged = setMapGauge(
       mapId,
@@ -2852,6 +2867,7 @@ const reducers: Record<string, Reducer> = {
     sortie.battle = body.api_destruction_battle
       ? parseBaseDefenseBattle(body.api_destruction_battle, fleetContext, ts)
       : null
+    sortie.mapEvents.push(...airRaidMapEvents(body, { cell: sortie.currentCell, battleNo: sortie.battleCount, ts }))
     if (typeof body.api_bosscell_no === 'number') sortie.bossCell = body.api_bosscell_no
     sortie.bossCleared = bossClearedOf(body, sortie.bossCleared)
     sortie.updatedTs = ts

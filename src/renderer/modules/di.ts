@@ -139,6 +139,7 @@ import { specialAttackLabel, specialAttackSpans } from '../../shared/fleet-speci
 import { fleetWipeStage } from '../../shared/fleet-wipe'
 import { battleUsesEngagement, isDamageOnlyBattle, isDayFlowBattle } from '../../shared/battle-flow'
 import { atBossNode, dameconOfShip, isTaihaShip, noAdvanceAfterNode, taihaVerdictOf } from '../../shared/taiha-verdict'
+import { escapedInSortieOf, retreatedAtCurrentCell } from '../../shared/sortie-escape'
 import { enemyNightTargetOf, isPtShipName } from '../../shared/enemy-night-target'
 import { aaciEntryOf } from '../../shared/ship-special-attack'
 import type { CatalogEncounterTally, EventDifficulty } from '../../shared/map-intel'
@@ -1392,7 +1393,8 @@ const alertBannerHtml = (s: SortieView): string => {
   if (!b) return ''
   // 大破警告压倒一切（演习无轰沉风险，不警）
   if (b.kind !== 'baseDefense' && !s.practice && s.active) {
-    const taiha = b.fShips.filter(isTaiha)
+    // 这一战打完刚点了司令部退避的也不进名单：报文里要到下一战才标她退避了（维护者 2026-12-02）
+    const taiha = b.fShips.filter((ship) => isTaiha(ship) && !escapedInSortieOf(s, ship.rosterId))
     if (taiha.length) {
       const names = taiha.map((x) => esc(battleShipName(x))).join('、')
       // Boss 点与死路战斗点（游戏报这一点之后没有下一点）打完都只能回港：没有进击选项可劝
@@ -1436,7 +1438,7 @@ const alertBannerHtml = (s: SortieView): string => {
           : ''
         return `<div class="verdict v-red"><span class="ic">!</span><span class="tx">
           <b>${verdict.names.map(esc).join('、')} 大破 · 击沉风险</b>
-          <span>继续前进可能被击沉${escapeOfferNoteOf(b)}${insuredNote}</span>
+          <span>继续前进可能被击沉${retreatedAtCurrentCell(s) ? '' : escapeOfferNoteOf(b)}${insuredNote}</span>
         </span><span class="act">撤退</span></div>`
       }
     }

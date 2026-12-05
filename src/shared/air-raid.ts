@@ -20,7 +20,7 @@
 // 对空 CI（打出对空连击的那一行里连打几发短曳光、炸开小团炮烟，像游戏里那样只在自己那一行）、支援舰队（航空支援一队飞机掠过上方；
 // 炮击支援按他改定「跟游戏里面很像的从我方上方打向敌人的弹道」，炮弹从列表左上方外面进来、划一道往右下落的弧线打向右边的敌人），
 // 友军舰队的航空攻击并进航空战那一趟。
-// 夜战开场（同一批勾的）：进夜战时列表暗下来，我方打照明弹的那一行升起照明弹、炸开一片光；敌方打照明弹在右边升起；
+// 夜战开场（同一批勾的）：进夜战时列表暗下来，我方打照明弹的那一行把照明弹往右上抛出列表右边缘、一片泛光从右边漏进来；敌方照明弹从右边缘外丢进来、在我方上空炸开（12-02 他改）；
 // 我方夜侦触接时一架夜侦慢慢掠过上方；友军舰队到场（友军航空一队飞机、友军炮击同支援的弹道）、夜战支援同样。
 // MVP（同一批勾的）：结算到了，MVP 那一行一道金光从左扫到右，名字一带蹦出几颗星；
 // 星按 MVP 那艘的国籍换成各国的「奖励星」（他定「MVP根据每个国家的设计不一样的“奖励星”，比如美国的是战斗之星」，mvpEmblemOf）。
@@ -41,7 +41,7 @@ export type AirTier = 'supremacy' | 'superiority' | 'parity' | 'denial' | 'incap
 export const airTierOf = (seiku: number | null | undefined): AirTier | null =>
   seiku === 1 ? 'supremacy' : seiku === 2 ? 'superiority' : seiku === 0 ? 'parity' : seiku === 3 ? 'denial' : seiku === 4 ? 'incapability' : null
 
-export type AirActorKind = 'ally' | 'ally-downed' | 'foe' | 'foe-downed' | 'shadow' | 'puff' | 'tracer' | 'spark' | 'shell' | 'night-veil' | 'flare' | 'flare-glow' | 'mvp-sweep' | 'star' | 'swirl' | 'chip' | 'supply-dot' | 'pop' | 'crate' | 'onigiri'
+export type AirActorKind = 'ally' | 'ally-downed' | 'foe' | 'foe-downed' | 'shadow' | 'puff' | 'tracer' | 'spark' | 'shell' | 'night-veil' | 'flare' | 'flare-glow' | 'flare-leak' | 'mvp-sweep' | 'star' | 'swirl' | 'chip' | 'supply-dot' | 'pop' | 'crate' | 'onigiri'
 
 /** 一边飞的是舰载机还是水侦：定架数（我方水侦时空确空优少飞），也是没有逐架剪影时的默认贴图 */
 export type AirCraft = 'carrier' | 'seaplane'
@@ -621,9 +621,9 @@ export const airRaidPlan = (tier: AirTier | null, stage: AirStage, options: AirR
 }
 
 export interface NightOpeningOptions {
-  /** 我方打照明弹的那一行的中线（px，列表里）；没打就不升 */
+  /** 我方打照明弹的那一行的中线（px，列表里）：从这里抛出去；没打就不抛 */
   readonly flareY?: number
-  /** 敌方打了照明弹：从列表右边升起 */
+  /** 敌方打了照明弹：从列表右边缘外丢进来 */
   readonly enemyFlare?: boolean
   /** 我方夜侦触接 */
   readonly contact?: boolean
@@ -639,25 +639,78 @@ const NIGHT_MIN_MS = 1000
 const VEIL_IN_MS = 250
 const VEIL_OUT_MS = 300
 
-/** 一颗照明弹：从 (x, y) 升到 ty、慢慢往下坠着淡出；升到头炸开一片光 */
-const flareRise = (x: number, y: number, ty: number, delay: number): AirActor[] => {
-  const RISE = 0.35
-  const DUR = 1100
+/**
+ * 敌方照明弹（维护者 2026-12-02：「敌方照明弹同理也是从框外丢过来的」）：从列表右边缘外丢进来，
+ * 划一道往左的弧到我方上空（行宽 66%、列表高 20% 处，不过顶边）炸开一片光，再慢慢往下坠着淡出
+ */
+const flareIncoming = (width: number, height: number, delay: number): AirActor[] => {
+  const ARRIVE = 0.4
+  const DUR = 1300
+  const bx = width * 0.66
+  const by = Math.max(14, height * 0.2)
+  const sx = width + 24
+  const sy = Math.max(by + 20, height * 0.42)
   return [
-    { kind: 'flare-glow', delay: delay + DUR * RISE, duration: 900, frames: [frame(0, x + 4, ty, 0, 0.3, 0), frame(0.25, x + 4, ty + 2, 0, 1.2, 0.9), frame(0.7, x + 4, ty + 6, 0, 1.6, 0.7), frame(1, x + 4, ty + 10, 0, 1.7, 0)] },
-    { kind: 'flare', delay, duration: DUR, frames: [frame(0, x, y, 0, 0.6, 1), frame(RISE, x + 4, ty, 0, 1, 1), frame(0.8, x + 4, ty + 7, 0, 1, 1), frame(1, x + 4, ty + 12, 0, 0.8, 0)] },
+    { kind: 'flare-glow', delay: delay + DUR * ARRIVE, duration: 900, frames: [frame(0, bx, by, 0, 0.3, 0), frame(0.25, bx, by + 2, 0, 1.2, 0.9), frame(0.7, bx, by + 6, 0, 1.6, 0.7), frame(1, bx, by + 10, 0, 1.7, 0)] },
+    {
+      kind: 'flare',
+      delay,
+      duration: DUR,
+      frames: [
+        frame(0, sx, sy, 0, 0.9, 1),
+        frame(ARRIVE * 0.5, bx + (sx - bx) * 0.4, by - 8, 0, 1, 1),
+        frame(ARRIVE, bx, by, 0, 1, 1),
+        frame(0.8, bx - 2, by + 7, 0, 1, 1),
+        frame(1, bx - 3, by + 12, 0, 0.8, 0),
+      ],
+    },
+  ]
+}
+
+/** 我方照明弹往右上抛出去要多久、漏进来的泛光演多久（ms） */
+const FLARE_THROW_MS = 620
+const FLARE_LEAK_MS = 1100
+
+/**
+ * 我方照明弹（维护者 2026-12-02：「照明弹的动画改成目标舰投到画面右侧的外面，然后有一个漏进来的泛光特效」）：
+ * 从打照明弹的那一行往右上抛出去，飞出列表右边缘（整层裁在列表里，飞出去就看不见了），最多比那一行高出 56px、不过顶边；
+ * 在右边缘外炸开，一片泛光从右边缘漏进来，闪两下再淡掉
+ */
+const flareThrow = (x: number, y: number, width: number, delay: number): AirActor[] => {
+  const peakY = Math.max(10, y - 56)
+  const exitX = width + 24
+  const exitY = peakY + 6
+  return [
+    {
+      kind: 'flare',
+      delay,
+      duration: FLARE_THROW_MS,
+      frames: [frame(0, x, y, 0, 0.6, 1), frame(0.55, x + (exitX - x) * 0.55, peakY, 0, 1, 1), frame(1, exitX, exitY, 0, 0.9, 1)],
+    },
+    {
+      kind: 'flare-leak',
+      delay: delay + FLARE_THROW_MS * 0.9,
+      duration: FLARE_LEAK_MS,
+      frames: [
+        frame(0, exitX + 6, exitY, 0, 0.6, 0),
+        frame(0.18, exitX + 6, exitY, 0, 1, 0.95),
+        frame(0.38, exitX + 6, exitY + 2, 0, 1.04, 0.7),
+        frame(0.55, exitX + 6, exitY + 3, 0, 1.08, 0.88),
+        frame(1, exitX + 6, exitY + 6, 0, 1.15, 0),
+      ],
+    },
   ]
 }
 
 /**
  * 夜战开场：整块列表先暗下来（VEIL_IN_MS），各样东西演完再亮回去（VEIL_OUT_MS）；
- * 我方照明弹从那一行左段升起，敌方照明弹从右下升起，夜侦慢慢掠过上方，友军、夜战支援跟在后面
+ * 我方照明弹从那一行抛出列表右边缘、泛光从右边漏进来，敌方照明弹从右边缘外丢进来、在我方上空炸开，夜侦慢慢掠过上方，友军、夜战支援跟在后面
  */
 export const nightOpeningPlan = (stage: AirStage, o: NightOpeningOptions = {}): AirRaidPlan => {
   const { width: W, height: H } = stage
   const parts: AirActor[] = []
-  if (o.flareY != null) parts.push(...flareRise(W * 0.3, o.flareY, Math.max(14, o.flareY - 70), 200))
-  if (o.enemyFlare) parts.push(...flareRise(W * 0.85, H * 0.9, H * 0.25, 350))
+  if (o.flareY != null) parts.push(...flareThrow(W * 0.3, o.flareY, W, 200))
+  if (o.enemyFlare) parts.push(...flareIncoming(W, H, 350))
   if (o.contact) parts.push(...planePass('ally', 300, 1800, -MARGIN, H * 0.12, W + MARGIN, H * 0.12, 1.5, 'seaplane'))
   if (o.friendly) parts.push(...supportPass(stage, o.friendly, 700))
   if (o.support) parts.push(...supportPass(stage, o.support, o.friendly ? 1000 : 700))

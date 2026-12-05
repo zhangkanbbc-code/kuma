@@ -5,6 +5,7 @@ import path from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { buildSync } from 'esbuild'
+import { userDataPathIfAny } from './lib/data-dir.mjs'
 import { auditQuestEntities } from './lib/quest-entity-audit.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -12,14 +13,14 @@ const read = (file) => JSON.parse(fs.readFileSync(file, 'utf8'))
 const args = process.argv.slice(2)
 let temp
 try {
-  let masterPath = process.env.APPDATA ? path.join(process.env.APPDATA, 'kuma', 'snapshots', 'kcsapi_api_start2_getData.json') : null
+  let masterPath = userDataPathIfAny('snapshots', 'kcsapi_api_start2_getData.json')
   let json = false
   for (let i = 0; i < args.length; i += 1) {
     if (args[i] === '--json') json = true
     else if (args[i] === '--master' && args[i + 1] && !args[i + 1].startsWith('--')) masterPath = path.resolve(args[++i])
     else throw new Error('用法：quest-entity-audit.mjs [--master <api_start2 快照 JSON>] [--json]')
   }
-  if (!masterPath || !fs.existsSync(masterPath)) throw new Error('缺少主数据快照，请用 --master 指定 api_start2 JSON；默认读取 APPDATA 下 kuma/snapshots/kcsapi_api_start2_getData.json')
+  if (!masterPath || !fs.existsSync(masterPath)) throw new Error('缺少主数据快照，请用 --master 指定 api_start2 JSON；默认读取数据目录下 snapshots/kcsapi_api_start2_getData.json')
   const snapshot = read(masterPath)
   const master = snapshot.body?.api_data ?? snapshot.api_data ?? snapshot
   if (!Array.isArray(master.api_mst_slotitem)) throw new Error('主数据 JSON 缺少 api_mst_slotitem')

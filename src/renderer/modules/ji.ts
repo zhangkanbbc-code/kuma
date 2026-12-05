@@ -14203,6 +14203,17 @@ const showMissNotice = (book: Book, text: string) => {
   render()
 }
 
+/**
+ * 实体路由跳进深海图鉴时切栏：与点页签同一套重置——搜索框两栏共用，分类面板不是同一个东西；
+ * 不收抽屉，抽屉随后由路由打开。不重置的话，停在装备栏搜过「下駄」再点港湾棲姫，舰列表被它筛空
+ */
+const enterAbyssTab = (next: 'ship' | 'equip') => {
+  if (abyssState.tab === next) return
+  abyssState.tab = next
+  abyssState.search = ''
+  moreCategoriesOpen = false
+}
+
 // 深海舰 / 海域 / 道具 也挂进链（其他模块的字段将来可直接互链过来）
 registerEntityRoute('abyssShip', {
   mod: 'ji',
@@ -14222,6 +14233,9 @@ registerEntityRoute('abyssShip', {
     missNotice = null
     activateModule('ji')
     activeBook = 'abyss'
+    // 深海舰与深海装备 id 同在 1500+ 段会撞号（港湾棲姫 1573 ＝ 深海潜水下駄履き 1573），
+    // 停在装备页签时不切回来，详情会拿舰 id 去装备表取（2026-12-02 报）
+    enterAbyssTab('ship')
     abyssState.selected = id
     abyssState.open = true
     render()
@@ -14235,7 +14249,7 @@ registerEntityRoute('abyssShip', {
         run: () => {
           activateModule('ji')
           activeBook = 'abyss'
-          abyssState.tab = 'ship'
+          enterAbyssTab('ship')
           abyssState.selected = id
           abyssState.open = true
           render()
@@ -14412,7 +14426,7 @@ registerEntityRoute('abyssEquip', {
     if (!abyssalEquips.has(id)) return
     activateModule('ji')
     activeBook = 'abyss'
-    abyssState.tab = 'equip'
+    enterAbyssTab('equip')
     abyssState.selected = id
     abyssState.open = true
     render()
@@ -14462,7 +14476,7 @@ registerEntityRoute('abyssEquip', {
         run: () => {
           activateModule('ji')
           activeBook = 'abyss'
-          abyssState.tab = 'equip'
+          enterAbyssTab('equip')
           abyssState.selected = id
           abyssState.open = true
           render()

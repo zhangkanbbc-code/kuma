@@ -183,7 +183,7 @@ export const playAirRaid = (list: HTMLElement, tier: AirTier | null, options: Ai
 }
 
 export interface NightOpeningPlayOptions {
-  /** 我方打照明弹的那艘舰（在籍 id）：从它那一行升起 */
+  /** 我方打照明弹的那艘舰（在籍 id）：从它那一行抛出去 */
   readonly flareShip?: number
   readonly enemyFlare?: boolean
   readonly contact?: boolean

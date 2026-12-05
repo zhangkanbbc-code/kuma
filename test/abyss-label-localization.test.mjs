@@ -272,7 +272,7 @@ const localization = (() => {
 globalThis.document ??= { addEventListener: () => {} }
 globalThis.__lode = (id) => {
   const file = { 'kcwiki-localization': 'kcwiki-localization.json', 'quests-scn': 'quests-scn.json',
-    'kcwiki-expedition': 'kcwiki-expedition.json', 'opencc-t2s': 'opencc-t2s.json' }[id]
+    'kcwiki-expedition': 'kcwiki-expedition.json', 'opencc-t2s': 'opencc-t2s.json', 'kcwiki-ships': 'kcwiki-ships.json' }[id]
   return file ? lode(file) : null
 }
 
@@ -428,4 +428,33 @@ test('等级不许说两遍:等级对不上时不硬凑,矛盾照原样露出来
     }
   }
   assert.equal(crossed.size, 0, `标注等级与词条等级对不上：${[...crossed].slice(0, 5).join(' / ')}`)
+})
+
+// ---------------------------------------------------------------- 新形态的舰名
+//
+// 译名包停在装配那天，之后实装的形态（2026-11 的改二偵、改二補、狭霧改二、北上改三）在里面查不到，
+// 界面只能露「由良改二偵」这种日文原名。kcwiki-ships 与译名包同取「模块:舰娘数据」，补缺不覆盖。
+
+test('译名包没收的形态退到 kcwiki-ships 的中文名；译名包已有的形态一个不换', {
+  skip: skipMissing('kcwiki-localization.json', 'kcwiki-ships.json'),
+}, async () => {
+  await localization.initLocalization()
+  const pack = lode('kcwiki-localization.json').data.entities.ship
+  const ships = Object.values(lode('kcwiki-ships.json').data)
+  const added = ships.filter((row) => row.ID > 0 && row['中文名'] && !pack[row.ID])
+  assert.ok(added.length >= 8, `kcwiki-ships 里译名包没收的形态只有 ${added.length} 个`)
+  for (const row of added) {
+    const entry = localization.localizedEntry('ship', row.ID, row['日文名'])
+    assert.equal(entry.source, 'kcwiki-ships', `${row.ID} 没走到 kcwiki-ships 补缺，仍是主数据日文原名`)
+    assert.equal(entry.ja, row['日文名'])
+  }
+  assert.equal(localization.entityNamePlain('ship', 750, '由良改二偵'), '由良改二侦')
+  assert.equal(localization.entityNamePlain('ship', 1071, '北上改三'), '北上改三')
+  // 两边都有、写法不同的形态（86：译名包「比睿」，kcwiki-ships 12-02 版「比叡」）照旧取译名包
+  const both = ships.filter((row) => pack[row.ID]?.zh && row['中文名'] && pack[row.ID].zh !== row['中文名'])
+  assert.ok(both.some((row) => row.ID === 86), '找不到写法分歧的对照样本')
+  for (const row of both) {
+    assert.equal(localization.entityNamePlain('ship', row.ID, row['日文名']), localization.localizedEntry('ship', row.ID).zh)
+    assert.notEqual(localization.localizedEntry('ship', row.ID).source, 'kcwiki-ships', `${row.ID} 被补缺层覆盖了`)
+  }
 })

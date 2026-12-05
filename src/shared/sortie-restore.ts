@@ -31,6 +31,7 @@ export interface RestorableSortie {
   sunkShips?: unknown
   anchorageRepairs?: unknown
   escaped?: unknown
+  mapEvents?: unknown
   itemDrops?: unknown
   consumedItems?: unknown
   [key: string]: unknown
@@ -40,18 +41,19 @@ export interface RestorableSortie {
  * 把落盘的出击切片按「上一场，已结束」归位。
  *
  * @returns 新对象（不就地改入参）。`active` 强制 false；`sunkShips`、
- *          `anchorageRepairs`、`escaped` 补成数组（都是后加的字段，更老的快照
+ *          `anchorageRepairs`、`escaped`、`mapEvents` 补成数组（都是后加的字段，更老的快照
  *          没有它们——读取面在渲染层，留 undefined 会逼每个消费点各自 `?? []`
  *          兜一遍）；**其余字段原样**。
  */
 export const restoreSortieAcrossRestart = <T extends RestorableSortie>(
   sortie: T,
-): T & { active: false; sunkShips: unknown[]; anchorageRepairs: unknown[]; escaped: unknown[]; consumedItems: unknown[]; itemDrops: unknown[] } => ({
+): T & { active: false; sunkShips: unknown[]; anchorageRepairs: unknown[]; escaped: unknown[]; mapEvents: unknown[]; consumedItems: unknown[]; itemDrops: unknown[] } => ({
   ...sortie,
   active: false,
   sunkShips: Array.isArray(sortie.sunkShips) ? sortie.sunkShips : [],
   anchorageRepairs: Array.isArray(sortie.anchorageRepairs) ? sortie.anchorageRepairs : [],
   escaped: Array.isArray(sortie.escaped) ? sortie.escaped : [],
+  mapEvents: Array.isArray(sortie.mapEvents) ? sortie.mapEvents : [],
   // 消耗记录同属后加字段；旧快照缺席时按空数组回灌。
   itemDrops: Array.isArray(sortie.itemDrops) ? sortie.itemDrops : [],
   consumedItems: Array.isArray(sortie.consumedItems) ? sortie.consumedItems : [],

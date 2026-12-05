@@ -45,6 +45,8 @@ const DETECT_TAIHA = cut(
 
 const TAIHA_VERDICT = path.join(ROOT, 'src', 'shared', 'taiha-verdict.ts').replace(/\\/g, '/')
 const MAP_ID = path.join(ROOT, 'src', 'shared', 'map-id.ts').replace(/\\/g, '/')
+// 司令部退避的判据也引真的那一份（刚退走的不进大破名单，维护者 2026-12-02）
+const SORTIE_ESCAPE = path.join(ROOT, 'src', 'shared', 'sortie-escape.ts').replace(/\\/g, '/')
 
 const HARNESS = `
 import {
@@ -56,6 +58,7 @@ import {
   taihaVerdictOf,
 } from '${TAIHA_VERDICT}'
 import { mapCodeOf, mapIdOf } from '${MAP_ID}'
+import { escapedInSortieOf } from '${SORTIE_ESCAPE}'
 
 type BattleShipView = any
 type EntityRef = any
@@ -70,7 +73,12 @@ const notify = (
   detail: string,
   ref?: EntityRef,
   presentation?: any,
-) => { sent.push({ event, title, detail, ref, presentation }) }
+) => {
+  sent.push({ event, title, detail, ref, presentation })
+  return 'n' + sent.length
+}
+// 收回通知（司令部退避后大破提醒收回）：这份护栏只数发了几条，收回不在它的范围里
+const retractNotice = (_key: string) => {}
 
 // 本地化在这条路上只是透传（lg.ts 那一步是为了与应急修理横幅统一字形），
 // 与去重无关，给最平淡的桩。

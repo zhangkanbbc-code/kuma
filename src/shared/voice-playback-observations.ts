@@ -190,6 +190,16 @@ export const VOICE_PLAYBACK_MATCHES: readonly VoicePlaybackMatch[] = [
       '2026-08-23 恢复自译族播放键的直接实证依据。' +
       '未逐格点名，所以这里不写 slots：`scope` 写他说的范围，不替他补全。',
   },
+  {
+    mstId: 748,
+    observedAt: '2026-12-02',
+    scope: '扶桑改二補 小破1、小破2 两格（图鉴逐格点播）',
+    slots: [19, 20],
+    evidence:
+      '维护者 2026-12-02 点播：小破1 播出的是尖叫「きゃぁぁぁ！？」，小破2 是「きゃぁぁっ！やだ…火災発生？」。' +
+      'wikiwiki 表把这两句按页序排反了（谱系证据是扶桑改二字幕的「はぁぁぁ」版，字面接不住）；' +
+      '底本按 SMALL_DAMAGE_EAR_TESTS 调换后自译包两格照此落槽，音词相符。',
+  },
 ]
 
 /**

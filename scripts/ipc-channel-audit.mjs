@@ -29,10 +29,10 @@ const constantsOf = (source) => {
   return constants
 }
 
-const channelOf = (expression, constants) => {
+const channelOf = (expression, constants, sharedConstants) => {
   const value = expression.trim()
   const literal = value.match(/^(['"`])([^'"`\r\n]+)\1$/)?.[2]
-  const channel = literal ?? constants.get(value)
+  const channel = literal ?? constants.get(value) ?? sharedConstants.get(value)
   return channelPattern.test(channel ?? '') ? channel : null
 }
 
@@ -43,13 +43,23 @@ const add = (found, channel, file, source, index) => {
   found.set(channel, locations)
 }
 
-const collectCalls = (files, pattern) => {
+const collectSharedChannelConstants = (files) => {
+  const shared = new Map()
+  for (const file of files) {
+    for (const [name, value] of constantsOf(fs.readFileSync(file, 'utf8'))) {
+      if (channelPattern.test(value)) shared.set(name, value)
+    }
+  }
+  return shared
+}
+
+const collectCalls = (files, pattern, sharedConstants) => {
   const found = new Map()
   for (const file of files) {
     const source = fs.readFileSync(file, 'utf8')
     const constants = constantsOf(source)
     for (const match of source.matchAll(pattern)) {
-      const channel = channelOf(match.at(-1), constants)
+      const channel = channelOf(match.at(-1), constants, sharedConstants)
       if (channel) add(found, channel, file, source, match.index)
     }
   }
@@ -60,29 +70,34 @@ const mainFiles = walk(mainRoot)
 const rendererFiles = walk(rendererRoot)
 const preloadFiles = walk(preloadRoot)
 const controlledFiles = [...mainFiles, ...rendererFiles, ...preloadFiles, ...walk(testRoot)]
+const sharedConstants = collectSharedChannelConstants([...mainFiles, ...preloadFiles, ...rendererFiles])
 
 const mainListeners = collectCalls(
   [...mainFiles, ...preloadFiles],
   /\bipcMain\.(on|handle)\s*\(\s*([^,\r\n)]+)/g,
+  sharedConstants,
 )
 const rendererSenders = collectCalls(
   [...rendererFiles, ...preloadFiles],
   /\bipcRenderer\.(send|invoke)\s*\(\s*([^,\r\n)]+)/g,
+  sharedConstants,
 )
 const rendererListeners = collectCalls(
   rendererFiles,
   /\bipcRenderer\.(on|once)\s*\(\s*([^,\r\n)]+)/g,
+  sharedConstants,
 )
-// preview-duck preload 以注入的 ipc 参数接收 ipcRenderer，保留这个可测试接缝。
+// preview-duck / mod-night / game-audio 等 preload 以注入的 ipc 参数或 { channel } 桥接监听，保留这个可测试接缝。
 const preloadListeners = collectCalls(
   preloadFiles,
-  /\b(?:ipcRenderer|ipc)\.(on|once)\s*\(\s*([^,\r\n)]+)/g,
+  /(?:\b(?:ipcRenderer|ipc)\.(?:on|once)\s*\(\s*|\bchannel\s*:\s*)([^,\r\n)}]+)/g,
+  sharedConstants,
 )
 for (const [channel, locations] of preloadListeners) {
   rendererListeners.set(channel, [...(rendererListeners.get(channel) ?? []), ...locations])
 }
-// src/main 中的 frame/game 变量也是 WebContents；一并审计它们的 send 调用。
-const mainBroadcasters = collectCalls(mainFiles, /\.send\s*\(\s*([^,\r\n)]+)/g)
+// src/main 中的 frame/game 变量也是 WebContents，event.reply 也是主进程向渲染层回推通道；一并审计。
+const mainBroadcasters = collectCalls(mainFiles, /\.(?:send|reply)\s*\(\s*([^,\r\n)]+)/g, sharedConstants)
 
 const difference = (left, right) =>
   [...left.keys()].filter((channel) => !right.has(channel)).sort()

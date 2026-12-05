@@ -93,7 +93,7 @@ test('类别边界来自主数据；普通舰爆不为零式爆战的空列作�
   assert.equal(result.pack.data.items[6], undefined)
 })
 
-test('真包推算格与已证公式逐格一致；实收仍为24079格且不参与来源升级', () => {
+test('真包推算格与已证公式逐格一致；实收仍为28339格且不参与来源升级', () => {
   const bundled = JSON.parse(fs.readFileSync(new URL('../assets/lodes/kcwiki-akashi-improve.json', import.meta.url), 'utf8'))
   let received = 0, calculated = 0
   for (const [id, item] of Object.entries(bundled.data.items)) for (const [stat, cells] of Object.entries(item.item_remodel ?? {})) {
@@ -106,8 +106,10 @@ test('真包推算格与已证公式逐格一致；实收仍为24079格且不参
       assert.equal(renderFormulaCell(formulaFor(formula, id), +i), value)
     }
   }
-  assert.equal(received, 24079)
-  assert.ok(calculated > 0)
+  // 2026-12-02 舰娘百科「明石工厂数据」2026-11-20 修订重抓、对照表同日重抓：实收 24079→28339，
+  // 已证类别能推的缺格全被实收格补上，推算格归零；仍缺的 #366、#469 两件落在未证类别，挂缺不推
+  assert.equal(received, 28339)
+  assert.equal(calculated, 0)
   for (const entry of IMPROVE_FORMULAS.filter(f => f.proven)) {
     assert.ok(entry.sampleIds.length >= 5)
     assert.ok(entry.mismatches.length === 0 || (entry.sampleIds.length >= 10 && entry.mismatches.length === 1))

@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
 import test from 'node:test'
+import { userDataPathIfAny } from '../scripts/lib/data-dir.mjs'
 import { auditQuestFleetGates, fleetGateBody } from '../scripts/lib/quest-fleet-gate-audit.mjs'
 import { runFleetGateAudit } from '../scripts/quest-fleet-gate-audit.mjs'
+
+const snapshotFile = userDataPathIfAny('snapshots', 'kcsapi_api_start2_getData.json')
+const hasSnapshot = Boolean(snapshotFile) && fs.existsSync(snapshotFile)
 
 const tracker = (groups) => ({ source: 'kuma', approx: false, fleetGoal: { groups } })
 
@@ -63,7 +68,10 @@ const REVIEWED = {
   By14: '3 是僚舰 1～3 艘范围的上限；鹈来型旗舰加至少 1 艘海防僚舰，全队最多 4 艘。',
 }
 
-test('真实全库编成门可疑清单必须精确等于已核清单，新增或消失均要求复核', async () => {
+test(
+  '真实全库编成门可疑清单必须精确等于已核清单，新增或消失均要求复核',
+  { skip: hasSnapshot ? false : '缺主数据快照（snapshots/kcsapi_api_start2_getData.json），跳过全库对账' },
+  async () => {
   const result = await runFleetGateAudit()
   // 2026-09-11 定号表补入 2609Cw1、By17、By18 的编成门，三条均由 kuma 提供。
   // 2026-09-15 B217/F143 新增两道编成门，均由逐项复核后的 kuma 规则提供。
@@ -78,12 +86,13 @@ test('真实全库编成门可疑清单必须精确等于已核清单，新增�
   assert.deepEqual(result.summary.sources, { kcwiki: 261, kuma: 140 })
   // 舰娘百科任务页 2026-11-17 修订：2611Cw2 定号 386，移出假设认领。
   // 2026-11-25 游戏任务列表核出 2611Cw3＝369，经定号表移出假设认领。
-  assert.equal(result.unnumbered.length, 3)
+  // 2026-12-02 游戏任务列表核出 2611F1＝1110，经定号表移出假设认领。
+  assert.equal(result.unnumbered.length, 2)
   // F144 的旗舰装备槽要求由准备项表达；机械体检按‘旗舰’将其列为缺编成门。
   // 维护者裁决 2026-11-15：F144 已定号，不再计入未定号缺门清单。
-  // 2611F1 的旗舰（野埼或已结婚的长波）与第 1 格战斗粮食要求属准备项，机械体检列为缺编成门，
-  // 与 F144 定号前同一处理；定号后再核。
-  assert.deepEqual(result.missing.map((row) => row.code), ['2611F1'])
+  // 2611F1 的旗舰（野埼或已结婚的长波）与第 1 格战斗粮食要求同属准备项；2026-12-02 定号 1110 后
+  // 与 F144 同样不再计入未定号缺门清单。
+  assert.deepEqual(result.missing.map((row) => row.code), [])
   assert.deepEqual(result.suspicious.map((row) => row.code).sort(), Object.keys(REVIEWED).sort())
   for (const code of ['C57', 'B194', 'B204', 'F138']) {
     assert.equal(result.rows.find((row) => row.code === code)?.status, 'clear', code)

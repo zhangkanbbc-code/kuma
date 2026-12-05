@@ -173,7 +173,7 @@ import { DAMAGE_TIER_WORDS, damageTierOf } from '${BATTLE_DAMAGE}'
 import { shipArtDamaged } from '${SHIP_ART_PATH}'
 import { DISTRACT_DEFAULTS, DISTRACT_PATHS } from '${DISTRACT_MODE}'
 import { fatigueBand } from '${FATIGUE}'
-import { escapedShipsOf } from '${SORTIE_ESCAPE}'
+import { escapedShipsOf, escapedInSortieOf, retreatedAtCurrentCell } from '${SORTIE_ESCAPE}'
 import { mourningShipsOf } from '${SORTIE_MOURNING}'
 
 type BattleView = any

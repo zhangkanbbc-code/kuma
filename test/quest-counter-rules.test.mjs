@@ -403,7 +403,8 @@ test('quest counter reports the audited synthetic-master coverage split', () => 
     // 舰娘百科「任务/最新任务」2026-11-25 修订：秋刀鱼主线 866～868 入目录（+3），
     // 三条都是持有秋刀鱼的条件，此合成主数据下不增可计数覆盖。
     // 2026-11-25 2611Cw3 定号 369：目录 +1，此合成主数据可解析演习 +1。
-    assert.match(state.packCredit, /精确计数覆盖 248 \/ 648 条/)
+    // 2026-12-02 2611F1 定号 1110（游戏任务列表核出）：目录 +1，持有秋刀鱼的条件，此合成主数据下不增可计数覆盖。
+    assert.match(state.packCredit, /精确计数覆盖 248 \/ 649 条/)
     assert.match(state.packCredit, / · 规则更新 \d{4}-\d{2}-\d{2}$/)
     assert.doesNotMatch(state.packCredit, /EO|KCWiki|poi/, '发布侧署名不该回潮')
     return

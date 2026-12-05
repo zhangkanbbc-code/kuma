@@ -41,7 +41,16 @@ const explicitSmallDamageSlot = (scene) => {
   return number ? 18 + Number(number) : null
 }
 
-/** 本形态及 api_aftershipid 反向可达的前置形态；同句跨槽的证据丢弃，不跨谱系。 */
+/**
+ * 小破两格的耳测判例：维护者在图鉴逐格点播听出来的归属，压过谱系证据与页序。只收真听过的格。
+ */
+export const SMALL_DAMAGE_EAR_TESTS = Object.freeze({
+  // 维护者 2026-12-02 点播：扶桑改二補 小破1 是尖叫、小破2 才带「火災発生」。wikiwiki 表按页序排反了，
+  // 谱系证据（扶桑改二字幕写「はぁぁぁ」）与补型的「きゃぁぁぁ」字面对不上，接不住
+  748: Object.freeze({ 19: 'きゃぁぁぁ！？', 20: 'きゃぁぁっ！やだ…火災発生？' }),
+})
+
+/** 本形态及 api_aftershipid 反向可达的前置形态；同句跨槽的证据丢弃，不跨谱系。耳测判例最后压上。 */
 export const buildSmallDamageEvidence = ({ mstId, ships, subtitleJa, kcwikiVoice }) => {
   const predecessors = new Map()
   for (const ship of ships) {
@@ -70,6 +79,11 @@ export const buildSmallDamageEvidence = ({ mstId, ships, subtitleJa, kcwikiVoice
       if (number) add(row.ja, 18 + Number(number))
     }
     pending.push(...(predecessors.get(id) ?? []))
+  }
+  for (const [slot, ja] of Object.entries(SMALL_DAMAGE_EAR_TESTS[Number(mstId)] ?? {})) {
+    const folded = foldVoiceLineForCompare(normalizeVoiceLine(ja))
+    ambiguous.delete(folded)
+    evidence.set(folded, Number(slot))
   }
   return evidence
 }

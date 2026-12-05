@@ -40,8 +40,12 @@ export interface HitShakeParams {
   popMs: number
   /** 整段演出播完的时长：重画期间续挂被弹属性到这一刻 */
   totalMs: number
+  /** 以空袭为主时按哪种空袭演（shared/hit-damage 的 airDeliveryOf）；行上挂 data-hit-air，闪光以落点为心 */
+  air: HitMotion['air']
+  /** 第一个新弹孔的横坐标（行内像素）：空袭的闪光以它为心；没有新弹孔为 null */
+  focusX: number | null
   /**
-   * 战报驱动的动作（交接包 v2）：shell 水平后坐、torp 破口侧下沉倾侧、asw 垂直水压浮沉。
+   * 战报驱动的动作（交接包 v2）：shell 水平后坐、torp 破口侧下沉倾侧、asw 垂直水压浮沉；slam 俯冲投弹往下砸（2026-12-01）。
    * leadMs 是扣血整体往后挪的那一拍（反潜等深弹起爆、鱼雷等航迹切入），上面几个时刻都已含它。
    */
   kind: HitMotion['kind']
@@ -81,8 +85,9 @@ export const hitCrackTier = ({ nowhp, maxhp }: HitCrackInput): DamageTier | null
   return damageTierOf(nowhp, maxhp)
 }
 
-const IMPACT_ONLY: Pick<HitMotion, 'kind' | 'leadMs' | 'listFrom' | 'listRest' | 'listPeak' | 'heaveAmp'> = {
+const IMPACT_ONLY: Pick<HitMotion, 'kind' | 'air' | 'leadMs' | 'listFrom' | 'listRest' | 'listPeak' | 'heaveAmp'> = {
   kind: 'shell',
+  air: null,
   leadMs: 0,
   listFrom: 0,
   listRest: 0,
@@ -92,12 +97,13 @@ const IMPACT_ONLY: Pick<HitMotion, 'kind' | 'leadMs' | 'listFrom' | 'listRest' |
 
 /**
  * motion 来自战报归因（shared/hit-damage 的 applyHitReport）；不给就按一发普通炮击。
- * newHoles 是这一下新添的弹孔数：整段时长要盖过它们延展完、碎片飞完。
+ * newHoles 是这一下新添的弹孔数：整段时长要盖过它们延展完、碎片飞完；focusX 是第一个新弹孔的横坐标（空袭闪光的中心）。
  */
 export const hitShakeParams = (
   { before, after, max }: HitShakeInput,
-  motion: Pick<HitMotion, 'kind' | 'leadMs' | 'listFrom' | 'listRest' | 'listPeak' | 'heaveAmp'> = IMPACT_ONLY,
+  motion: Pick<HitMotion, 'kind' | 'air' | 'leadMs' | 'listFrom' | 'listRest' | 'listPeak' | 'heaveAmp'> = IMPACT_ONLY,
   newHoles = 0,
+  focusX: number | null = null,
 ): HitShakeParams | null => {
   if (max <= 0 || after >= before) return null
   const dmg = Math.max(1, Math.round(before - after))
@@ -139,6 +145,8 @@ export const hitShakeParams = (
         holeSpreadTotal(newHoles),
         newHoles > 0 ? (newHoles - 1) * HIT_REPORT_FX.shard.holeStep + HIT_REPORT_FX.shard.large + 7 * HIT_REPORT_FX.shard.step : 0,
       ),
+    air: motion.air,
+    focusX: focusX != null && Number.isFinite(focusX) ? Math.round(focusX) : null,
     kind: motion.kind,
     leadMs: motion.leadMs,
     listFrom: motion.listFrom,

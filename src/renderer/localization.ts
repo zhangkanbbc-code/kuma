@@ -383,11 +383,12 @@ const installFoldToggle = () => {
 
 export const initLocalization = async () => {
   installFoldToggle()
-  const [pack, questPack, expeditionPack, opencc] = await Promise.all([
+  const [pack, questPack, expeditionPack, opencc, shipsPack] = await Promise.all([
     queryLode('kcwiki-localization'),
     queryLode('quests-scn'),
     queryLode('kcwiki-expedition'),
     queryLode('opencc-t2s'),
+    queryLode('kcwiki-ships'),
   ])
   installZhSimplifier(opencc)
   // index.ts 会等 initLocalization 与快照一起完成后才装配模块：这里先装字符表，
@@ -398,6 +399,16 @@ export const initLocalization = async () => {
   const raw = simplifyLocalizationEntities(pack?.data?.entities)
   if (raw && typeof raw === 'object') {
     tables = { ...emptyTables(), ...raw }
+  }
+  // 译名包停在它装配的那一天，之后实装的形态在里面查不到、只能露日文原名；kcwiki-ships
+  // 与它同取「模块:舰娘数据」那张表，刷得更勤。只补译名包没有的形态、不覆盖已有的——
+  // 同一形态不混两期译名（上游 2026-12 把「比睿」改写「比叡」，旧形态照旧沿用译名包）。
+  for (const row of Object.values<any>(shipsPack?.data ?? {})) {
+    const id = Number(row?.ID)
+    const ja = clean(row?.['日文名'])
+    const zh = clean(row?.['中文名'])
+    if (!(id > 0) || !ja || !zh || tables.ship[`${id}`]) continue
+    tables.ship[`${id}`] = { ja, zh: simplifyZh(zh), source: 'kcwiki-ships' }
   }
   // 中文任务库比日文原文包覆盖更新；按同一 game id 合并，旧原文缺失时不伪造。
   if (questPack?.data) {

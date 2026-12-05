@@ -44,6 +44,8 @@ export interface GlassHole {
   readonly facets: readonly GlassPolygon[]
   /** 崩掉的破口：一律直连弹着核心或卡片上下缘，绝不浮空 */
   readonly spallPolys: readonly GlassPolygon[]
+  /** 弹着点周围被压碎的一圈细碎短裂（几道一两像素的发丝裂，边缘崩缺没有）；手搭的弹孔可以不给 */
+  readonly crush?: readonly GlassPolyline[]
   readonly shards: readonly GlassShard[]
 }
 
@@ -156,9 +158,16 @@ export const rowZonesOf = (layout: RowLayout): RowZones => {
 // ---- 2D 几何：T 型止裂与包含判定 ----
 
 /** 线段 AB 与 CD 相交时返回交点在 AB 上的参数 t（不含两端极近处），否则 null */
+/**
+ * 线段 AB 与 CD 相交时返回 AB 上的位置 t（0..1）。默认两头各让一点（t 在 0.03–0.99 之间才算）：
+ * 弹着点本身压在旧裂纹上、终点刚好碰到旧裂纹都不算穿过。折线中间的接点不该让——
+ * 裂纹折成多段后（2026-12-02 自然一些），正好穿在接点上的交叉会被前后两段各让掉，止裂时传 tMin / tMax 收紧
+ */
 export const segIntersectT = (
   ax: number, ay: number, bx: number, by: number,
   cx: number, cy: number, dx: number, dy: number,
+  tMin = 0.03,
+  tMax = 0.99,
 ): number | null => {
   const rX = bx - ax
   const rY = by - ay
@@ -170,7 +179,7 @@ export const segIntersectT = (
   const qpy = cy - ay
   const t = (qpx * sY - qpy * sX) / denom
   const u = (qpx * rY - qpy * rX) / denom
-  if (t > 0.03 && t < 0.99 && u >= -0.02 && u <= 1.02) return t
+  if (t > tMin && t < tMax && u >= -0.02 && u <= 1.02) return t
   return null
 }
 
@@ -191,7 +200,7 @@ export const holeSegments = (holes: readonly GlassHole[]): Segment[] => {
   const segs: Segment[] = []
   for (const hole of holes) {
     for (const ray of hole.rays) for (let i = 0; i < ray.pts.length - 1; i++) segs.push([ray.pts[i], ray.pts[i + 1]])
-    for (const ring of hole.rings) segs.push([ring[0], ring[1]])
+    for (const ring of hole.rings) for (let i = 0; i < ring.length - 1; i++) segs.push([ring[i], ring[i + 1]])
     for (const poly of hole.spallPolys) for (let i = 0; i < poly.length; i++) segs.push([poly[i], poly[(i + 1) % poly.length]])
   }
   return segs
@@ -208,13 +217,26 @@ export const clipPolylineToExisting = (
   for (let i = 0; i < pts.length - 1; i++) {
     const [ax, ay] = pts[i]
     const [bx, by] = pts[i + 1]
-    let bestT = 1
+    // 只有整道裂纹的起点放宽（弹着点压在旧裂纹上不算）；中间各段的两头照算，交叉落在接点上也截得住
+    const first = i === 0
+    let bestT = Infinity
     for (const [p1, p2] of existingSegs) {
-      const t = segIntersectT(ax, ay, bx, by, p1[0], p1[1], p2[0], p2[1])
+      const t = segIntersectT(ax, ay, bx, by, p1[0], p1[1], p2[0], p2[1], first ? 0.03 : -1e-6, 1 + 1e-6)
       if (t !== null && t < bestT) bestT = t
     }
-    if (bestT < 1) {
-      out.push([r1(ax + (bx - ax) * bestT), r1(ay + (by - ay) * bestT)])
+    if (bestT <= 1 + 1e-6) {
+      // 截停点要取整到 0.1px：新旧两道裂纹几乎平行时，这一点舍入就能把终点推过旧裂纹。
+      // 取整后再核一遍，还越线就往回退半像素（最多退几次，T 型交汇处留出的缝看不出来）
+      const len = Math.hypot(bx - ax, by - ay) || 1
+      let t = Math.min(1, Math.max(0, bestT))
+      let end: GlassPoint = [r1(ax + (bx - ax) * t), r1(ay + (by - ay) * t)]
+      for (let k = 0; k < 6 && t > 0; k++) {
+        const crosses = existingSegs.some(([p1, p2]) => segIntersectT(ax, ay, end[0], end[1], p1[0], p1[1], p2[0], p2[1], first ? 0.03 : 1e-6, 1 - 1e-6) !== null)
+        if (!crosses) break
+        t = Math.max(0, t - 0.5 / len)
+        end = [r1(ax + (bx - ax) * t), r1(ay + (by - ay) * t)]
+      }
+      out.push(end)
       return out
     }
     if (existingHoles.some((h) => Math.hypot(bx - h.x, by - h.y) < 8 || h.spallPolys.some((poly) => pointInPoly(bx, by, poly)))) {
@@ -245,6 +267,7 @@ const pickSafeBulletPoint = (
   existing: readonly GlassHole[],
   massive: boolean,
   forEdge: boolean,
+  band?: { readonly x0: number; readonly x1: number },
 ): BulletPoint | null => {
   const { width: W, height: H, safe } = zones
   const minDist = massive ? HOLE_MIN_DIST_MASSIVE : HOLE_MIN_DIST
@@ -259,6 +282,17 @@ const pickSafeBulletPoint = (
   } else {
     const big = massive ? safe.filter((zone) => zone.bigOk) : safe
     pool = big.length ? big : safe
+  }
+  if (band) {
+    // 只取落在这一段里的那部分留白，抽样权重按剩下的宽度折算；一点都不剩就照常挑
+    const clipped = pool
+      .map((zone) => {
+        const x0 = Math.max(zone.x0, band.x0)
+        const x1 = Math.min(zone.x1, band.x1)
+        return { ...zone, x0, x1, w: zone.w * ((x1 - x0) / Math.max(1, zone.x1 - zone.x0)) }
+      })
+      .filter((zone) => zone.x1 - zone.x0 >= 6)
+    if (clipped.length) pool = clipped
   }
   if (!pool.length) return null
   const totalW = pool.reduce((s, zone) => s + zone.w, 0)
@@ -286,10 +320,93 @@ const pickSafeBulletPoint = (
   }
   if (best && bestDist >= HOLE_MIN_DIST_RELAXED) return best
   if (!forEdge) {
-    const edge = pickSafeBulletPoint(rng, zones, existing, false, true)
+    const edge = pickSafeBulletPoint(rng, zones, existing, false, true, band)
     if (edge) return { ...edge, forceEdge: true }
   }
   return null
+}
+
+// ---- 画得自然一些 ----
+//
+// 维护者 2026-12-02：「然后弹孔画自然一些」——原来破口是规整的多边形、白描边，放射裂纹是笔直的细线，
+// 环裂是一段段直线拼成的多边形，像尺规画的。这里在各样式摆好的骨架上再加一层：
+// 裂纹每段再折几下（两点之间垂直方向小幅抖动，靠两端收住）、环裂顺着弧往外鼓一点、破口边缘加锯齿、
+// 弹着点周围一圈细碎的短裂（压碎的那一圈；画成一片碎白在深色底上会成一块灰多边形，反而假）。原来的折点都留着——环裂、碎片、入渠收口、止裂判据都靠它们，只在两点之间插点
+
+/** 一道裂纹的两点之间再折几下：每 9px 左右一折，垂直方向抖 ±amp（靠两端收住，折点原样留着；折得太密放大看像蚯蚓） */
+const crackWobble = (rng: () => number, pts: GlassPolyline, amp: number): GlassPolyline => {
+  const out: GlassPoint[] = [pts[0]]
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [ax, ay] = pts[i]
+    const [bx, by] = pts[i + 1]
+    const dx = bx - ax
+    const dy = by - ay
+    const len = Math.hypot(dx, dy)
+    const n = Math.max(1, Math.min(4, Math.round(len / 9)))
+    const nx = -dy / (len || 1)
+    const ny = dx / (len || 1)
+    for (let k = 1; k < n; k++) {
+      const t = k / n
+      const off = (rng() - 0.5) * 2 * amp * Math.min(1, len / 14) * Math.sin(Math.PI * t)
+      out.push([r1(ax + dx * t + nx * off), r1(ay + dy * t + ny * off)])
+    }
+    out.push(pts[i + 1])
+  }
+  return out
+}
+
+/** 环裂顺着弧往外鼓（背向弹着点），再带一点起伏：两端不动，中间插两点 */
+const ringArc = (rng: () => number, [p, q]: readonly [GlassPoint, GlassPoint], cx: number, cy: number): GlassPolyline => {
+  const mx = (p[0] + q[0]) / 2
+  const my = (p[1] + q[1]) / 2
+  const out = Math.hypot(mx - cx, my - cy) || 1
+  const ox = (mx - cx) / out
+  const oy = (my - cy) / out
+  const bulge = Math.hypot(q[0] - p[0], q[1] - p[1]) * (0.1 + rng() * 0.08)
+  const point = (t: number): GlassPoint => {
+    const b = bulge * Math.sin(Math.PI * t) + (rng() - 0.5) * 0.9
+    return [r1(p[0] + (q[0] - p[0]) * t + ox * b), r1(p[1] + (q[1] - p[1]) * t + oy * b)]
+  }
+  return [p, point(0.34), point(0.67), q]
+}
+
+/** 破口边缘加锯齿：每条边插一两个点、垂直方向抖开；贴在卡片上下缘的那条边不动（崩缺要贴边） */
+const jaggedEdge = (rng: () => number, poly: GlassPolygon, height: number): GlassPolygon => {
+  const out: GlassPoint[] = []
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i]
+    const b = poly[(i + 1) % poly.length]
+    out.push(a)
+    const onBorder = (a[1] === 0 && b[1] === 0) || (a[1] === height && b[1] === height)
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1])
+    if (onBorder || len < 2.5) continue
+    // 插一两个点、位置随意（不等分）：锯齿有长有短，不是一圈整齐的齿
+    const n = len > 7 && rng() < 0.65 ? 2 : 1
+    const ts = n === 1 ? [0.25 + rng() * 0.5] : [0.12 + rng() * 0.3, 0.55 + rng() * 0.33]
+    const nx = -(b[1] - a[1]) / len
+    const ny = (b[0] - a[0]) / len
+    for (const t of ts) {
+      const off = (rng() - 0.5) * Math.min(2.4, len * 0.32)
+      out.push([r1(a[0] + (b[0] - a[0]) * t + nx * off), r1(a[1] + (b[1] - a[1]) * t + ny * off)])
+    }
+  }
+  return out
+}
+
+/** 弹着点周围被压碎的一圈：几道一两像素的发丝短裂，大致顺着放射方向、散在核心外一圈，越重越多越开 */
+const crushHalo = (rng: () => number, x: number, y: number, coreR: number, power: HolePower): GlassPolyline[] => {
+  const n = 3 + power * 2
+  const inner = coreR * 1.25
+  const outer = coreR * (1.8 + power * 0.45)
+  return Array.from({ length: n }, () => {
+    const a = rng() * Math.PI * 2
+    const r = inner + rng() * (outer - inner)
+    const len = 1.2 + rng() * (1 + power * 0.5)
+    const tilt = a + (rng() - 0.5) * 1.1
+    const sx = x + Math.cos(a) * r
+    const sy = y + Math.sin(a) * r
+    return [[r1(sx), r1(sy)], [r1(sx + Math.cos(tilt) * len), r1(sy + Math.sin(tilt) * len)]] as GlassPolyline
+  })
 }
 
 // ---- 单发碎裂几何 ----
@@ -307,7 +424,13 @@ export interface BulletHoleInput {
   zones: RowZones
   existing: readonly GlassHole[]
   forcedStyle?: CrackStyle
+  /** center-right：落点挑在行宽 50%–80% 那一段的留白里（空袭不画飞机，靠落点偏右表示从对面来）；那一段放不下再照常挑 */
+  placement?: GlassPlacement
 }
+
+export type GlassPlacement = 'center-right'
+/** 落点偏中间靠右那一段（行宽的比例） */
+export const CENTER_RIGHT_BAND = { from: 0.5, to: 0.8 } as const
 
 /** 单发威力档：1 擦伤针孔 … 4 大片崩碎 */
 export const holePowerOf = (singleLoss: number, massive: boolean): HolePower =>
@@ -318,7 +441,7 @@ export const holePowerOf = (singleLoss: number, massive: boolean): HolePower =>
  * 不画对称五角星；裂纹线宽保持纤细。返回 null＝安全区都满了，这一发不再叠第二个核。
  */
 export const buildBulletHole = (input: BulletHoleInput): GlassHole | null => {
-  const { shipId, seedKey, idx, singleLoss, massive, kind, zones, existing, forcedStyle } = input
+  const { shipId, seedKey, idx, singleLoss, massive, kind, zones, existing, forcedStyle, placement } = input
   const W = zones.width
   const H = zones.height
   const rng = mulberry32(hashSeed(shipId * 97 + idx * 31, seedKey * 17 + Math.round(singleLoss * 100)))
@@ -331,7 +454,8 @@ export const buildBulletHole = (input: BulletHoleInput): GlassHole | null => {
     const pool = CRACK_STYLES.filter((s) => s !== prevStyle)
     style = pool[Math.floor(rng() * pool.length)]
   }
-  const pt = pickSafeBulletPoint(rng, zones, existing, massive, style === 'edge-cleave')
+  const band = placement === 'center-right' ? { x0: W * CENTER_RIGHT_BAND.from, x1: W * CENTER_RIGHT_BAND.to } : undefined
+  const pt = pickSafeBulletPoint(rng, zones, existing, massive, style === 'edge-cleave', band)
   if (!pt) return null
   if (pt.forceEdge) style = 'edge-cleave'
 
@@ -552,16 +676,21 @@ export const buildBulletHole = (input: BulletHoleInput): GlassHole | null => {
     }
   }
 
-  // T 型止裂：新裂纹遇到既有裂纹或破口边界即停，不互相乱穿；环裂落进既有弹核或破口就剔掉
+  // T 型止裂：新裂纹遇到既有裂纹或破口边界即停，不互相乱穿；环裂落进既有弹核或破口就剔掉。
+  // 自然一些（2026-12-02）：裂纹先折几下再止裂，环裂按原端点筛完再顺弧鼓出，破口加锯齿，弹着点周围一圈碎白
   const existingSegs = holeSegments(existing)
   const rays = rawRays
-    .map((ray) => ({ pts: clipPolylineToExisting(ray.pts, existingSegs, existing), strong: ray.strong }))
+    .map((ray) => ({ pts: clipPolylineToExisting(crackWobble(rng, ray.pts, ray.strong ? 1.3 : 0.9), existingSegs, existing), strong: ray.strong }))
     .filter((ray) => ray.pts.length >= 2)
-  const rings = rawRings.filter(([p1, p2]) => {
-    if (existing.some((h) => Math.hypot(p1[0] - h.x, p1[1] - h.y) < 12 || Math.hypot(p2[0] - h.x, p2[1] - h.y) < 12)) return false
-    return !existing.some((h) => h.spallPolys.some((poly) => pointInPoly(p1[0], p1[1], poly) || pointInPoly(p2[0], p2[1], poly)))
-  })
-  return { idx, style, edge, x, y, power, singleLoss, massive, kind, corePts, rays, rings, facets, spallPolys, shards }
+  const rings = rawRings
+    .filter(([p1, p2]) => {
+      if (existing.some((h) => Math.hypot(p1[0] - h.x, p1[1] - h.y) < 12 || Math.hypot(p2[0] - h.x, p2[1] - h.y) < 12)) return false
+      return !existing.some((h) => h.spallPolys.some((poly) => pointInPoly(p1[0], p1[1], poly) || pointInPoly(p2[0], p2[1], poly)))
+    })
+    .map(([p1, p2]) => ringArc(rng, [p1, p2], x, y))
+  const breaches = spallPolys.map((poly) => jaggedEdge(rng, poly, H))
+  const crush = edge ? undefined : crushHalo(rng, x, y, coreR, power)
+  return { idx, style, edge, x, y, power, singleLoss, massive, kind, corePts, rays, rings, facets, spallPolys: breaches, ...(crush ? { crush } : {}), shards }
 }
 
 // ---- 入渠逐孔逆向焊修 ----
@@ -690,10 +819,19 @@ export const hitGlassSvg = ({ id, holes, tier, zones, progress, welded = false }
           (healing && ray.strong && rep.weldGlow > 0.05) || (welded && ray.strong)
             ? `<path class="hole-ray"${hid} pathLength="100" d="${d}" fill="none" style="stroke:${welded && !healing ? 'var(--hit-damecon)' : 'var(--hit-aqua)'}" stroke-width="2.4" stroke-dasharray="100 100" stroke-dashoffset="${rayOff}" opacity="${(0.28 * (healing ? rep.weldGlow : 1)).toFixed(2)}"/>`
             : ''
-        crackLayer += `${glow}<path class="hole-ray"${hid} pathLength="100" d="${d}" fill="none" style="stroke:var(--hit-glass-dark)" stroke-width="${swDark}" stroke-dasharray="100 100" stroke-dashoffset="${rayOff}" opacity="${ray.strong ? '.36' : '.24'}" transform="translate(${shift})"/><path class="hole-ray hole-ray-main"${hid} pathLength="100" d="${d}" fill="none" style="stroke:${col}" stroke-width="${sw}" stroke-dasharray="100 100" stroke-dashoffset="${rayOff}" opacity="${op.toFixed(2)}"/>`
+        // 粗裂纹根部加粗一截：从破口往外渐细，不是一根粗细均匀的线（自然一些，2026-12-02）
+        const root = ray.strong && ray.pts.length >= 4 ? pathOf(ray.pts.slice(0, Math.ceil(ray.pts.length / 2))) : ''
+        const rootPath = root
+          ? `<path class="hole-ray"${hid} pathLength="100" d="${root}" fill="none" style="stroke:${col}" stroke-width="${(sw + 0.5).toFixed(2)}" stroke-dasharray="100 100" stroke-dashoffset="${rayOff}" opacity="${(op * 0.5).toFixed(2)}"/>`
+          : ''
+        crackLayer += `${glow}<path class="hole-ray"${hid} pathLength="100" d="${d}" fill="none" style="stroke:var(--hit-glass-dark)" stroke-width="${swDark}" stroke-dasharray="100 100" stroke-dashoffset="${rayOff}" opacity="${ray.strong ? '.36' : '.24'}" transform="translate(${shift})"/>${rootPath}<path class="hole-ray hole-ray-main"${hid} pathLength="100" d="${d}" fill="none" style="stroke:${col}" stroke-width="${sw}" stroke-dasharray="100 100" stroke-dashoffset="${rayOff}" opacity="${op.toFixed(2)}"/>`
       }
     }
     if (rep.ringRetract < 0.995) {
+      // 弹着点周围那一圈细碎短裂：比环裂更细更淡，跟环裂一起最先收（自然一些，2026-12-02）
+      for (const bit of h.crush ?? []) {
+        crackLayer += `<path class="hole-ring"${hid} pathLength="100" d="${pathOf(bit)}" fill="none" style="stroke:${col}" stroke-width=".45" stroke-dasharray="100 100" stroke-dashoffset="${ringOff}" opacity="${(0.42 * baseAlpha).toFixed(2)}"/>`
+      }
       for (const seg of h.rings) {
         const d = pathOf(seg)
         crackLayer += `<path class="hole-ring"${hid} pathLength="100" d="${d}" fill="none" style="stroke:var(--hit-glass-dark)" stroke-width=".75" stroke-dasharray="100 100" stroke-dashoffset="${ringOff}" opacity=".24" transform="translate(.4,.4)"/><path class="hole-ring"${hid} pathLength="100" d="${d}" fill="none" style="stroke:${col}" stroke-width=".6" stroke-dasharray="100 100" stroke-dashoffset="${ringOff}" opacity="${(0.54 * baseAlpha).toFixed(2)}"/>`
@@ -707,7 +845,7 @@ export const hitGlassSvg = ({ id, holes, tier, zones, progress, welded = false }
             healing && rep.weldGlow > 0.05
               ? `<polygon points="${pts}" fill="none" style="stroke:var(--hit-weld-spark)" stroke-width="2.6" opacity="${(0.3 * rep.weldGlow).toFixed(2)}"/>`
               : ''
-          return `<polygon points="${pts}" style="fill:var(--hit-glass-void)" opacity="${h.power >= 4 ? 0.92 : 0.84}"/>${rimGlow}<polygon points="${pts}" fill="none" style="stroke:${hRim}" stroke-width="${h.power >= 4 ? 1.05 : 0.85}" opacity=".86"/>`
+          return `<polygon points="${pts}" style="fill:var(--hit-glass-void)" opacity="${h.power >= 4 ? 0.92 : 0.84}"/>${rimGlow}<polygon points="${pts}" fill="none" style="stroke:${hRim}" stroke-width="${h.power >= 4 ? 0.75 : 0.6}" opacity=".62"/>`
         })
         .join('')}</g>`
     }
