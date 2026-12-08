@@ -95,6 +95,7 @@ interface JsonLimits {
   maxString: number
   maxArray: number
   maxObject: number
+  maxKeyLength?: number
 }
 
 const validateBoundedJson = (
@@ -133,10 +134,11 @@ const validateBoundedJson = (
     if (!isRecord(current)) return `${at} 含非 JSON 值`
     const entries = Object.entries(current)
     if (entries.length > limits.maxObject) return `${at} 对象字段过多`
+    const maxKeyLength = limits.maxKeyLength ?? 300
     for (const [key, child] of entries) {
       if (
         !key.length ||
-        key.length > 300 ||
+        key.length > maxKeyLength ||
         DANGEROUS_JSON_KEYS.has(key) ||
         /[\u0000-\u001f]/.test(key)
       ) {
@@ -1877,46 +1879,127 @@ const validateKumaAbyssVoice = (data: unknown): string | null => {
   return null
 }
 
-const VOICE_OVERLAY_KEY = /^[0-9]{3}[a-z]?-[A-Za-z0-9]+$/
+const VOICE_OVERLAY_MAX_ITEMS = 50_000
 const VOICE_OVERLAY_PACKS = new Set(['kcwiki-voice', 'kcwiki-seasonal-voice'])
+const VOICE_OVERLAY_SCOPED_PACKS = new Set(['kcwiki-voice', 'kcwiki-seasonal-voice', 'subtitle'])
+const VOICE_OVERLAY_TOP_KEYS = new Set([
+  'schemaVersion',
+  'compiledAt',
+  'entries',
+  'byJa',
+  'scoped',
+  'abyssByJa',
+])
 const VOICE_OVERLAY_ENTRY_KEYS = new Set(['pack', 'ja', 'zh', 'draft'])
+const VOICE_OVERLAY_SCOPED_ENTRY_KEYS = new Set(['ja', 'zh', 'draft'])
 const VOICE_OVERLAY_BY_JA_KEYS = new Set(['ja', 'zh'])
 
+const isSafeVoiceOverlayKey = (key: string, maxLength = 300): boolean =>
+  key.length > 0 &&
+  key.length <= maxLength &&
+  !DANGEROUS_JSON_KEYS.has(key) &&
+  !/[\u0000-\u001f]/.test(key)
+
+const validateVoiceOverlayJaMap = (raw: unknown, prefix: string): string | null => {
+  if (!isRecord(raw)) return `${prefix} 必须是对象`
+  const items = Object.entries(raw)
+  if (items.length > VOICE_OVERLAY_MAX_ITEMS) return `${prefix} 条目过多`
+  for (const [jaKey, zh] of items) {
+    if (!isSafeVoiceOverlayKey(jaKey, 10_000) || !isText(zh, 10_000)) {
+      return `${prefix}.${jaKey.slice(0, 40)} 非法`
+    }
+  }
+  return null
+}
+
 const validateKumaVoiceZh = (data: unknown): string | null => {
-  if (!isRecord(data) || data.schemaVersion !== 1) {
-    return 'kuma-voice-zh 必须是 schemaVersion=1 的对象'
+  if (!isRecord(data) || (data.schemaVersion !== 1 && data.schemaVersion !== 2)) {
+    return 'kuma-voice-zh 必须是 schemaVersion=1 或 2 的对象'
+  }
+  for (const field of Object.keys(data)) {
+    if (!VOICE_OVERLAY_TOP_KEYS.has(field)) {
+      return `kuma-voice-zh 出现了不该有的字段 ${field}`
+    }
   }
   if (!isCalendarDate(data.compiledAt)) return 'kuma-voice-zh.compiledAt 非法'
-  if (!isRecord(data.entries)) return 'kuma-voice-zh.entries 必须是对象'
-  const entries = Object.entries(data.entries)
-  if (entries.length > 20_000) return 'kuma-voice-zh.entries 条目过多'
-  for (const [key, raw] of entries) {
-    const at = `kuma-voice-zh.entries.${key}`
-    if (!VOICE_OVERLAY_KEY.test(key) || !isRecord(raw)) return `${at} 非法`
-    for (const field of Object.keys(raw)) {
-      if (!VOICE_OVERLAY_ENTRY_KEYS.has(field)) return `${at} 出现了不该有的字段 ${field}`
-    }
-    if (
-      typeof raw.pack !== 'string' ||
-      !VOICE_OVERLAY_PACKS.has(raw.pack) ||
-      !isText(raw.ja, 10_000) ||
-      !isText(raw.zh, 10_000) ||
-      (raw.draft !== undefined && raw.draft !== true)
-    ) {
-      return `${at} 非法`
+
+  const isV1 = data.schemaVersion === 1
+  if (isV1 && !isRecord(data.entries)) {
+    return 'kuma-voice-zh.entries 必须是对象'
+  }
+  if (data.entries !== undefined) {
+    if (!isRecord(data.entries)) return 'kuma-voice-zh.entries 必须是对象'
+    const entries = Object.entries(data.entries)
+    if (entries.length > VOICE_OVERLAY_MAX_ITEMS) return 'kuma-voice-zh.entries 条目过多'
+    for (const [key, raw] of entries) {
+      const at = `kuma-voice-zh.entries.${key}`
+      if (!isSafeVoiceOverlayKey(key) || !isRecord(raw)) return `${at} 非法`
+      for (const field of Object.keys(raw)) {
+        if (!VOICE_OVERLAY_ENTRY_KEYS.has(field)) return `${at} 出现了不该有的字段 ${field}`
+      }
+      if (
+        typeof raw.pack !== 'string' ||
+        !VOICE_OVERLAY_PACKS.has(raw.pack) ||
+        !isText(raw.ja, 10_000) ||
+        !isText(raw.zh, 10_000) ||
+        (raw.draft !== undefined && raw.draft !== true)
+      ) {
+        return `${at} 非法`
+      }
     }
   }
-  if (!Array.isArray(data.byJa) || data.byJa.length > 20_000) {
+
+  if (Array.isArray(data.byJa)) {
+    if (data.byJa.length > VOICE_OVERLAY_MAX_ITEMS) return 'kuma-voice-zh.byJa 非法'
+    for (const [index, raw] of data.byJa.entries()) {
+      const at = `kuma-voice-zh.byJa[${index}]`
+      if (!isRecord(raw)) return `${at} 非法`
+      for (const field of Object.keys(raw)) {
+        if (!VOICE_OVERLAY_BY_JA_KEYS.has(field)) return `${at} 出现了不该有的字段 ${field}`
+      }
+      if (!isText(raw.ja, 10_000) || !isText(raw.zh, 10_000)) return `${at} 非法`
+    }
+  } else if (isRecord(data.byJa)) {
+    const error = validateVoiceOverlayJaMap(data.byJa, 'kuma-voice-zh.byJa')
+    if (error) return error
+  } else {
     return 'kuma-voice-zh.byJa 非法'
   }
-  for (const [index, raw] of data.byJa.entries()) {
-    const at = `kuma-voice-zh.byJa[${index}]`
-    if (!isRecord(raw)) return `${at} 非法`
-    for (const field of Object.keys(raw)) {
-      if (!VOICE_OVERLAY_BY_JA_KEYS.has(field)) return `${at} 出现了不该有的字段 ${field}`
+
+  if (data.scoped !== undefined) {
+    if (!isRecord(data.scoped)) return 'kuma-voice-zh.scoped 必须是对象'
+    let scopedTotal = 0
+    for (const [pack, rawBucket] of Object.entries(data.scoped)) {
+      if (!VOICE_OVERLAY_SCOPED_PACKS.has(pack) || !isRecord(rawBucket)) {
+        return `kuma-voice-zh.scoped.${pack} 非法`
+      }
+      const items = Object.entries(rawBucket)
+      scopedTotal += items.length
+      if (scopedTotal > VOICE_OVERLAY_MAX_ITEMS) return 'kuma-voice-zh.scoped 条目过多'
+      for (const [key, raw] of items) {
+        const at = `kuma-voice-zh.scoped.${pack}.${key}`
+        if (!isSafeVoiceOverlayKey(key) || !isRecord(raw)) return `${at} 非法`
+        for (const field of Object.keys(raw)) {
+          if (!VOICE_OVERLAY_SCOPED_ENTRY_KEYS.has(field)) {
+            return `${at} 出现了不该有的字段 ${field}`
+          }
+        }
+        if (
+          !isString(raw.ja, 10_000) ||
+          !isText(raw.zh, 10_000) ||
+          (raw.draft !== undefined && raw.draft !== true)
+        ) {
+          return `${at} 非法`
+        }
+      }
     }
-    if (!isText(raw.ja, 10_000) || !isText(raw.zh, 10_000)) return `${at} 非法`
   }
+
+  if (data.abyssByJa !== undefined) {
+    const error = validateVoiceOverlayJaMap(data.abyssByJa, 'kuma-voice-zh.abyssByJa')
+    if (error) return error
+  }
+
   return null
 }
 
@@ -2753,7 +2836,20 @@ export const validateLodePack = (
   }
   const validator = LODE_DATA_VALIDATORS[meta.id]
   if (!validator) return { ok: false, error: `不支持的矿脉包 ${meta.id}` }
-  const boundedError = validateBoundedJson(value.data, meta.id)
+  const boundedError = validateBoundedJson(
+    value.data,
+    meta.id,
+    meta.id === 'kuma-voice-zh'
+      ? {
+          maxDepth: 16,
+          maxNodes: 1_000_000,
+          maxString: 20_000,
+          maxArray: VOICE_OVERLAY_MAX_ITEMS,
+          maxObject: VOICE_OVERLAY_MAX_ITEMS,
+          maxKeyLength: 10_000,
+        }
+      : undefined,
+  )
   if (boundedError) return { ok: false, error: boundedError }
   const error = validator(value.data)
   if (error) return { ok: false, error }

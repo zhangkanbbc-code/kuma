@@ -85,6 +85,7 @@ test('555边逐档消费对拍；HEAD旧输出冻结，白名单不扩张', () =
   assert.equal(Object.keys(pack.data).length, 233)
   // 2026-12-02 kcwiki-ships 刷新（+8 个新形态、Phoenix 两形态）：本包未重生成，555 边逐档输出对拍不变，只换夹具里的源哈希；
   // 新形态（改二偵等）的改造要装备当素材，事实形状不收装备素材，那几条边仍不在本包
+  // 2026-12-08 kcwiki-ships 再刷（四个改二偵 / 改偵形态补上回避对潜索敌、新增图鉴名等可选字段）：同样只换源哈希，555 边对拍不变
   assert.equal(createHash('sha256').update(fs.readFileSync(new URL('../assets/lodes/kcwiki-ships.json', import.meta.url))).digest('hex'), fixture.sourceHashes.kcwiki)
   for (const [edge, expected] of Object.entries(fixture.output)) {
     const [from, to] = edge.split('→').map(Number)

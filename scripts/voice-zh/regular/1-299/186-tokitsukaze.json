@@ -1,0 +1,16 @@
+{
+  "meta": {
+    "id": "186-tokitsukaze",
+    "category": "regular",
+    "shipIds": [
+      186
+    ],
+    "name": "时津风"
+  },
+  "entries": [
+    {
+      "ja": "この風、どうかな。",
+      "zh": "这阵风，感觉怎么样呀？"
+    }
+  ]
+}

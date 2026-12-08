@@ -197,109 +197,167 @@ const head = [
   '',
 ]
 
-const sourceRows = new Map()
-for (const [pack, groups] of [
-  ['kcwiki-voice', regularPack.data ?? {}],
-  ['kcwiki-seasonal-voice', seasonalPack.data?.ships ?? {}],
-]) {
-  for (const [mstId, rows] of Object.entries(groups)) {
-    for (const row of rows ?? []) {
-      if (overlay.entries?.[row.key]?.pack === pack) sourceRows.set(row.key, { mstId, pack, row })
+const regularShips = regularPack.data ?? {}
+const seasonalShips = seasonalPack.data?.ships ?? {}
+const subtitleJaPack = readPack('subtitle-ja', false).data ?? {}
+const subtitleNpcPack = readPack('subtitle-npc', false).data ?? {}
+const subtitleEnemiesPack = readPack('subtitle-enemies', false).data ?? {}
+
+const isMisplacedJa = (row) =>
+  `${row?.ja ?? ''}`.trim() === '' &&
+  (`${row?.zh ?? ''}`.match(/[ぁ-ゖァ-ヺ]/g)?.length ?? 0) >= 2
+const sourceJaOf = (row) => (isMisplacedJa(row) ? `${row?.zh ?? ''}` : `${row?.ja ?? ''}`)
+
+// 统一兼容 kuma-voice-zh v2（byJa 对象 + scoped 三分桶 + abyssByJa）与 v1（entries + byJa 数组）
+const overlayByJaMap = new Map()
+if (Array.isArray(overlay.byJa)) {
+  for (const entry of overlay.byJa) {
+    const k = normalizeVoiceLine(entry?.ja)
+    if (k && entry?.zh) overlayByJaMap.set(k, { ja: `${entry.ja}`, zh: `${entry.zh}` })
+  }
+} else if (overlay.byJa && typeof overlay.byJa === 'object') {
+  for (const [jaKey, zh] of Object.entries(overlay.byJa)) {
+    const k = normalizeVoiceLine(jaKey)
+    if (k && zh) overlayByJaMap.set(k, { ja: jaKey, zh: `${zh}` })
+  }
+}
+
+const overlayAbyssByJaMap = new Map()
+if (overlay.abyssByJa && typeof overlay.abyssByJa === 'object') {
+  for (const [jaKey, zh] of Object.entries(overlay.abyssByJa)) {
+    const k = normalizeVoiceLine(jaKey)
+    if (k && zh) overlayAbyssByJaMap.set(k, { ja: jaKey, zh: `${zh}` })
+  }
+}
+
+const overlayScopedList = []
+for (const [pack, bucket] of Object.entries(overlay.scoped ?? {})) {
+  for (const [key, entry] of Object.entries(bucket ?? {})) {
+    if (!entry) continue
+    overlayScopedList.push({ pack, key, ja: `${entry.ja ?? ''}`, zh: `${entry.zh ?? ''}`, draft: entry.draft })
+  }
+}
+for (const [key, entry] of Object.entries(overlay.entries ?? {})) {
+  if (!entry) continue
+  overlayScopedList.push({ pack: entry.pack, key, ja: `${entry.ja ?? ''}`, zh: `${entry.zh ?? ''}`, draft: entry.draft })
+}
+
+// 统计全库随包上游独立日文句与第一方（kuma-voice / kuma-abyss-voice / kuma-voice-zh）接管进度
+const firstPartyShipJa = new Set(overlayByJaMap.keys())
+for (const item of overlayScopedList) {
+  const k = normalizeVoiceLine(item.ja)
+  if (k) firstPartyShipJa.add(k)
+}
+for (const rows of Object.values(kuma)) {
+  for (const row of rows ?? []) {
+    const k = normalizeVoiceLine(row?.ja)
+    if (k && !isUntranslatedVoiceText(row?.zh)) firstPartyShipJa.add(k)
+  }
+}
+const firstPartyAbyssJa = new Set(overlayAbyssByJaMap.keys())
+for (const rows of Object.values(abyss)) {
+  for (const row of rows ?? []) {
+    const k = normalizeVoiceLine(row?.ja)
+    if (k && !isUntranslatedVoiceText(row?.zh)) firstPartyAbyssJa.add(k)
+  }
+}
+
+const collectUniqueJa = (sets) => {
+  const all = new Set()
+  for (const s of sets) for (const k of s) all.add(k)
+  return all
+}
+const countCovered = (allSet, coveredSet) => {
+  let hit = 0
+  for (const k of allSet) if (coveredSet.has(k)) hit += 1
+  return hit
+}
+
+const regularUpstreamJa = new Set()
+const abyssUpstreamJa = new Set()
+for (const [mstId, rows] of Object.entries(regularShips)) {
+  const isAbyss = Number(mstId) >= 1500
+  for (const row of rows ?? []) {
+    const k = normalizeVoiceLine(sourceJaOf(row))
+    if (k) (isAbyss ? abyssUpstreamJa : regularUpstreamJa).add(k)
+  }
+}
+for (const table of Object.values(subtitleJaPack)) {
+  for (const line of Object.values(table ?? {})) {
+    const k = normalizeVoiceLine(line)
+    if (k && k !== '...') regularUpstreamJa.add(k)
+  }
+}
+const seasonalUpstreamJa = new Set()
+for (const rows of Object.values(seasonalShips)) {
+  for (const row of rows ?? []) {
+    const k = normalizeVoiceLine(sourceJaOf(row))
+    if (k) seasonalUpstreamJa.add(k)
+  }
+}
+for (const entry of Object.values(subtitleEnemiesPack)) {
+  const k = normalizeVoiceLine(entry?.ja ?? entry?.jp)
+  if (k) abyssUpstreamJa.add(k)
+}
+const npcUpstreamJa = new Set()
+for (const entry of Object.values(subtitleNpcPack)) {
+  if (typeof entry === 'string') {
+    const k = normalizeVoiceLine(entry)
+    if (k) npcUpstreamJa.add(k)
+  } else if (entry && typeof entry === 'object') {
+    for (const item of Object.values(entry)) {
+      const k = normalizeVoiceLine(item?.ja ?? item?.jp ?? item)
+      if (k) npcUpstreamJa.add(k)
     }
   }
 }
 
-const retiredKeys = new Set()
-const mismatchedKeys = new Set()
-for (const [key, entry] of Object.entries(overlay.entries ?? {})) {
-  const source = sourceRows.get(key)
-  if (!source) continue
-  if (normalizeVoiceLine(source.row.ja) !== normalizeVoiceLine(entry.ja)) {
-    mismatchedKeys.add(key)
-  } else if (!isUntranslatedVoiceText(source.row.zh)) {
-    retiredKeys.add(key)
-  }
-}
+const regularCovered = countCovered(regularUpstreamJa, firstPartyShipJa)
+const seasonalCovered = countCovered(seasonalUpstreamJa, firstPartyShipJa)
+const abyssCovered = countCovered(abyssUpstreamJa, firstPartyAbyssJa)
+const npcCovered = countCovered(npcUpstreamJa, firstPartyShipJa)
+const allShipJa = collectUniqueJa([regularUpstreamJa, seasonalUpstreamJa, npcUpstreamJa])
+const allShipCovered = countCovered(allShipJa, firstPartyShipJa)
+const pct = (n, total) => `${((n / Math.max(1, total)) * 100).toFixed(2)}%`
 
-const overlayByShip = new Map()
-for (const [key, entry] of Object.entries(overlay.entries ?? {})) {
-  const sourceRow = sourceRows.get(key)
-  if (!sourceRow) continue
-  const list = overlayByShip.get(sourceRow.mstId) ?? []
-  list.push({ key, entry, ...sourceRow })
-  overlayByShip.set(sourceRow.mstId, list)
-}
-
-const overlayShipSections = [...overlayByShip]
-  .sort(
-    ([leftId, left], [rightId, right]) =>
-      Number(right.some((item) => item.entry.draft)) -
-        Number(left.some((item) => item.entry.draft)) ||
-      Number(leftId) - Number(rightId),
-  )
-  .map(([mstId, rows]) => {
-    rows.sort(
-      (left, right) =>
-        Number(Boolean(right.entry.draft)) - Number(Boolean(left.entry.draft)) ||
-        left.key.localeCompare(right.key),
-    )
-    return [
-      `### ${shipName(mstId)} · \`${mstId}\`（${rows.length} 条）`,
-      '',
-      '| 场合 | 日文原文 | 中文译文 | 状态 |',
-      '|---|---|---|---|',
-      ...rows.map(({ key, entry, row }) => {
-        const flags = []
-        if (entry.draft) {
-          flags.push('**待复核**')
-          const note = VOICE_TRANSLATE_NOTES[key]
-          if (note) flags.push(note)
-        }
-        if (retiredKeys.has(key)) flags.push('**上游已补，可删**')
-        if (mismatchedKeys.has(key)) flags.push('**上游日文已变，未叠加**')
-        return `| ${escapeCell(row.scene || key)} | ${escapeCell(entry.ja)} | ${escapeCell(entry.zh)} | ${escapeCell(flags.join('；')) || '可用'} |`
-      }),
-      '',
-    ].join('\n')
-  })
-
-const byJaRows = overlay.byJa ?? []
-const retiredRows = [...retiredKeys]
-  .map((key) => {
-    const source = sourceRows.get(key)
-    return source ? { key, ...source } : null
-  })
-  .filter(Boolean)
-  .sort((left, right) => left.key.localeCompare(right.key))
-
+const byJaEntries = [...overlayByJaMap.values()]
 const overlaySections = [
-  '## 译文自补层',
+  '## 第一方优先译文层（kuma-voice-zh）',
   '',
-  `- keyed 译文：**${Object.keys(overlay.entries ?? {}).length}**；按日文匹配的字幕译文：**${byJaRows.length}**`,
-  `- 待复核（\`draft\`）：**${Object.values(overlay.entries ?? {}).filter((entry) => entry?.draft).length}**`,
-  `- 上游已补、可删：**${retiredRows.length}**`,
+  `- schemaVersion：**${overlay.schemaVersion ?? 1}**（编译于 ${overlay.compiledAt ?? '?'}）`,
+  `- \`byJa\`：**${overlayByJaMap.size}** 句｜\`scoped\`：**${overlayScopedList.length}** 条｜\`abyssByJa\`：**${overlayAbyssByJaMap.size}** 句`,
+  `- 待复核（\`draft\`）：**${overlayScopedList.filter((entry) => entry?.draft).length}**`,
   '',
-  ...overlayShipSections,
-  '### 按日文匹配的字幕译文',
+  '### 全库第一方接管进度（按独立日文句计，含 kuma-voice / kuma-abyss-voice / kuma-voice-zh）',
+  '',
+  '| 维度 | 已接管 | 上游独立句 | 占比 |',
+  '|---|---:|---:|---:|',
+  `| 舰娘常规台词 | ${regularCovered} | ${regularUpstreamJa.size} | ${pct(regularCovered, regularUpstreamJa.size)} |`,
+  `| 舰娘季节台词 | ${seasonalCovered} | ${seasonalUpstreamJa.size} | ${pct(seasonalCovered, seasonalUpstreamJa.size)} |`,
+  `| 界面 NPC 台词 | ${npcCovered} | ${npcUpstreamJa.size} | ${pct(npcCovered, npcUpstreamJa.size)} |`,
+  `| 舰娘 + 季节 + NPC 合并去重 | ${allShipCovered} | ${allShipJa.size} | ${pct(allShipCovered, allShipJa.size)} |`,
+  `| 深海台词（随包上游） | ${abyssCovered} | ${abyssUpstreamJa.size} | ${pct(abyssCovered, abyssUpstreamJa.size)} |`,
+  '',
+  ...(overlayScopedList.length
+    ? [
+        '### scoped 精确覆盖条目',
+        '',
+        '| 包 | key | 日文原文 | 中文译文 | 状态 |',
+        '|---|---|---|---|---|',
+        ...overlayScopedList.map(
+          (entry) =>
+            `| ${escapeCell(entry.pack)} | \`${escapeCell(entry.key)}\` | ${escapeCell(entry.ja)} | ${escapeCell(entry.zh)} | ${entry.draft ? '**待复核**' : '可用'} |`,
+        ),
+        '',
+      ]
+    : []),
+  `### byJa 第一方译文（${byJaEntries.length} 句）`,
   '',
   '| 日文原文 | 中文译文 | 状态 |',
   '|---|---|---|',
-  ...byJaRows.map(
+  ...byJaEntries.map(
     (entry) => `| ${escapeCell(entry.ja)} | ${escapeCell(entry.zh)} | 可用 |`,
   ),
-  '',
-  '### 上游已补、可删',
-  '',
-  ...(retiredRows.length
-    ? [
-        '| 包 | key | 日文原文 | 上游译文 |',
-        '|---|---|---|---|',
-        ...retiredRows.map(
-          ({ key, pack, row }) =>
-            `| ${escapeCell(pack)} | \`${escapeCell(key)}\` | ${escapeCell(row.ja)} | ${escapeCell(row.zh)} |`,
-        ),
-      ]
-    : ['（无）']),
   '',
 ]
 
@@ -368,6 +426,6 @@ console.log(
     `（${forms.length} 形态 / ${totalRows} 行 / 待复核 ${draftRows} 行` +
     `${unmatched ? ` / 无日文原文 ${unmatched} 行` : ''}` +
     ` / 深海自译 ${abyssSource.byJa?.length ?? 0} 句` +
-    ` / 译文 overlay ${Object.keys(overlay.entries ?? {}).length} + ${byJaRows.length} 行` +
-    ` / 可删 ${retiredRows.length} 行）`,
+    ` / 第一方译文层 v${overlay.schemaVersion ?? 1}：byJa ${overlayByJaMap.size} + scoped ${overlayScopedList.length} + abyssByJa ${overlayAbyssByJaMap.size}` +
+    ` / 舰娘接管 ${allShipCovered}/${allShipJa.size} (${pct(allShipCovered, allShipJa.size)})）`,
 )

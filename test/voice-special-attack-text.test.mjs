@@ -153,7 +153,7 @@ test('真包字幕：916 两种二番舰分支、944 百科中文、英法五形
       assert.ok(lines.every(line => line.speaker === '舰916'))
     }
     const lines = await captionsFromLodes(input, { kind: 'ship', mstId: 944, voiceId: 900 })
-    assert.equal(lines[0].text, '第六舰队！第一潜艇战队！出动！各位第一潜艇战队的战友，有劳了！动手！！')
+    assert.equal(lines[0].text, '第六舰队第一潜水战队，出动！第一潜水战队的各位，拜托你们了！上吧！')
     assert.equal(lines.length, 1)
     for (const mstId of [364, 392, 724, 733, 969]) {
       const expected = kuma.data.ships[mstId].find(row => row.slot === 900)

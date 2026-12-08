@@ -3,7 +3,7 @@
 基线 beea4bb。63 项逐一对照；对象递归到叶字段，数组为一格，null 与无字段同为缺项。
 原始差异 666 格：wikiwiki 有 kcwiki 无 328；两者值不同 238；kcwiki 有 wikiwiki 无 100。
 数组顺序、标点和未消费的 min 等差异仍在原始表保留；运行时对账只比较结构化消费语义。
-输入 SHA-256：kcwiki 1ed74ee164d502f6f39e73d6883ced9f1f9dc66b1c8caf79e7d122500ff46e66；wikiwiki 0e0320b4d4c80c8137c25120a196bfa3fb316586148ebdea48e4e45161603a1b。
+输入 SHA-256：kcwiki bc6ece73c5af3b9d4f0e90efc465a50a6d50ef5cd222feb3fa74efe677e751af；wikiwiki 0e0320b4d4c80c8137c25120a196bfa3fb316586148ebdea48e4e45161603a1b。
 
 ## 收录清单
 

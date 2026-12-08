@@ -1,0 +1,51 @@
+{
+  "meta": {
+    "category": "seasonal",
+    "scope": "seasonal-misc",
+    "note": "2024 情人节/十一周年/圣诞节、2025 十二周年零散条目"
+  },
+  "entries": [
+    {
+      "ja": "À votre santé！艦隊は、もう十二周年なのね。おめでとう、やるわね。",
+      "zh": "干杯！舰队都已经十二周年了呢。恭喜你，真有你的",
+      "key": "292-Sec1TwelfthAnniversary",
+      "season": "2025-十二周年纪念"
+    },
+    {
+      "ja": "同志提督、Поздравления。艦隊はまさか十二周年だって。まったく驚きだね。Хорошо！同士、ずっとずっと一緒がいいね。あは、なんてね。",
+      "zh": "提督同志，恭喜啦！没想到舰队都已经十二周年了，真让人吃惊。太棒了！同志，要是能一直、一直在一起就好了呢。啊哈，开玩笑的",
+      "key": "313-Sec1TwelfthAnniversary",
+      "season": "2025-十二周年纪念"
+    },
+    {
+      "ja": "Fleet 12th anniversary！My darling, super lucky！Congratulations to you！",
+      "zh": "舰队十二周年啦！亲爱的，超级幸运呢！恭喜你！",
+      "key": "319-Sec1TwelfthAnniversary",
+      "season": "2025-十二周年纪念"
+    },
+    {
+      "ja": "11th anniversary！My darling, super lucky！And, congratulation！",
+      "zh": "十一周年啦！亲爱的，超级幸运呢！恭喜你！",
+      "key": "319-Sec1EleventhAnniversary",
+      "season": "2024-十一周年纪念"
+    },
+    {
+      "ja": "っ、提督！提督っ！待ってって！やっと追いついた。はい、これ。あたしの手作りChocolate。勝負よ。",
+      "zh": "喂、提督！提督！等等我呀！呼，总算追上了。给，拿着，我亲手做的巧克力。这可是决胜负的一击哦",
+      "key": "524-Sec1Valentine2024",
+      "season": "2024-情人节"
+    },
+    {
+      "ja": "Fête de Noël？素敵！私、白と黒のgâteau de Noël作りましょうか。ダメ？",
+      "zh": "圣诞庆典吗？真浪漫！要不我来做一款黑白双色的圣诞蛋糕吧，不行吗？",
+      "key": "565-Sec1Christmas2024",
+      "season": "2024-圣诞节"
+    },
+    {
+      "ja": "Поздравляю！艦隊十二周年か。貴公らに祝福を。",
+      "zh": "祝贺你们！舰队已经十二周年了么。愿祝福伴随诸位",
+      "key": "601-Sec2TwelfthAnniversary",
+      "season": "2025-十二周年纪念"
+    }
+  ]
+}

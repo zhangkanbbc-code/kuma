@@ -1573,3 +1573,46 @@ test('点名改二的九条（补录层）：改二偵 / 改二補 补进点名�
   // 工厂任务里按手写规则判的那几条不放在这一层（它们不读补录），在 kuma-quest-rules 里补
   assert.equal(QUEST_TEXT_NOTES[1160], undefined)
 })
+
+// 2026-12-06 玩家反映：季常战果任务 Bq13 不认由良改二偵。由良改二在「六水战驱逐两艘 或 由良改二」的第二支里，
+// 11-30 那一轮补的都是没有二选一的门，这条没列进去。用真实 Bq13 解码，补录要落到第二支的由良改二组上
+test('真实 Bq13：二选一第二支的由良改二组认由良改二偵，第一支的六水战组不动', () => {
+  const master = {
+    ...questEntityMaster,
+    api_mst_ship: [
+      ...questEntityMaster.api_mst_ship,
+      { api_id: 750, api_name: '由良改二偵', api_sortno: 1750, api_aftershipid: '0', api_ctype: 20, api_stype: 3 },
+    ],
+    api_mst_shipupgrade: [
+      ...questEntityMaster.api_mst_shipupgrade,
+      { api_id: 750, api_current_ship_id: 488, api_original_ship_id: 23, api_upgrade_level: 99 },
+    ],
+  }
+  const context = rules.buildKcwikiRuleContext(master)
+  const decoded = rules.decodeKcwikiRequirement(requirements[903], context)
+  assert.ok(decoded?.fleetGoal)
+  assert.ok(QUEST_TEXT_NOTES[903], '903 没有补录')
+  const quest = quests[903]
+  // 线上查不到正文时整段补录都不生效（quest-counter 的 questTextOf 返回空串），这里不能拿空对象顶替
+  assert.ok(quest?.desc, '任务库里要有 903 的正文')
+  rules.augmentShipGroupsFromQuestText(
+    decoded,
+    context,
+    `${quest.desc ?? ''}｜${quest.memo2 ?? ''}｜${QUEST_TEXT_NOTES[903]}`,
+  )
+  const [rokusui, yura] = decoded.fleetGoal.anyOf
+  assert.deepEqual(yura.groups[0].ships, [488, 750])
+  assert.ok(!rokusui.groups.some((group) => Array.isArray(group.ships) && group.ships.includes(750)))
+  assert.ok(!decoded.fleetGoal.groups[0].ships.includes(750), '旗舰组（夕张改二）不该多认')
+
+  const view = (name) => name === '由良改二偵'
+    ? { mstId: 750, name, stype: 3, ctype: 20, lv: 99, soku: 10 }
+    : realShipView(name)
+  const passed = rules.evaluateFleetGoal(
+    decoded.fleetGoal,
+    ['夕張改二', '由良改二偵', '吹雪改', '白雪改', '深雪改', '磯波改'].map(view),
+    1,
+  )
+  assert.equal(passed.ok, true)
+  assert.equal(passed.alternative, 1)
+})

@@ -36,6 +36,7 @@ const abs = (...parts) => path.join(ROOT, ...parts).replace(/\\/g, '/')
 const HARNESS = `
 import { isUntranslatedVoiceText, normalizeVoiceText } from '${abs('src', 'shared', 'voice-text.ts')}'
 import { normalizeVoiceLine } from '${abs('src', 'shared', 'voice-lineage.ts')}'
+import { resolveFirstPartyVoiceZh } from '${abs('src', 'shared', 'voice-overlay.ts')}'
 import {
   foldVoiceLineForCompare,
   isSubtitlePlaceholder,
@@ -54,6 +55,7 @@ export const stub: any = {
   subtitleJa: {},
   wikiwikiVoice: {},
   voiceZhByJa: new Map(),
+  voiceOverlayData: null,
   voiceOverlayZhByJa: new Map(),
   voiceFallbackOf: new Map(),
   seasonOccupied: new Map(),
@@ -68,6 +70,7 @@ const subtitleZh: any = new Proxy({}, { get: (_t, k) => stub.subtitleZh[k as str
 const subtitleJa: any = new Proxy({}, { get: (_t, k) => stub.subtitleJa[k as string] })
 const wikiwikiVoice: any = new Proxy({}, { get: (_t, k) => stub.wikiwikiVoice[k as string] })
 const voiceZhByJa = { get: (k: string) => stub.voiceZhByJa.get(k) }
+let voiceOverlayData: any = null
 const voiceOverlayZhByJa = { get: (k: string) => stub.voiceOverlayZhByJa.get(k) }
 const voiceFallbackOf = { get: (k: number) => stub.voiceFallbackOf.get(k) }
 const seasonOccupied = { get: (k: number) => stub.seasonOccupied.get(k) }
@@ -86,6 +89,7 @@ const entityNamePlain = (_domain: string, _id: number, fallback: string) => fall
 
 ${BODY}
 
+export const setVoiceOverlayData = (value: any) => { voiceOverlayData = value }
 export { shipCaption, captionText, seasonalTextIndex, installZhSimplifier }
 `
 
@@ -115,6 +119,8 @@ export const captionOf = (setup, mstId, voiceId) => {
   stub.subtitleJa = setup.subtitleJa ?? {}
   stub.wikiwikiVoice = setup.wikiwikiVoice ?? {}
   stub.voiceZhByJa = setup.voiceZhByJa ?? new Map()
+  stub.voiceOverlayData = setup.voiceOverlayData ?? null
+  loaded.setVoiceOverlayData(stub.voiceOverlayData)
   stub.voiceOverlayZhByJa = setup.voiceOverlayZhByJa ?? new Map()
   stub.voiceFallbackOf = setup.voiceFallbackOf ?? new Map()
   stub.seasonOccupied = setup.seasonOccupied ?? new Map()

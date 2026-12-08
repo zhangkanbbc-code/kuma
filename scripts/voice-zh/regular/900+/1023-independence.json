@@ -1,0 +1,319 @@
+{
+  "meta": {
+    "category": "regular",
+    "scope": "1023-independence",
+    "ships": [
+      1023,
+      1028,
+      1036
+    ],
+    "note": "独立 / 独立改 / 独立改 Flight II"
+  },
+  "entries": [
+    {
+      "ja": "Admiral, it is an honor to meet you. My name is USS Independence. I look forward to working with you.",
+      "zh": "提督，很荣幸见到您。我是美国海军独立，今后请多关照",
+      "key": "613-Intro"
+    },
+    {
+      "ja": "“Independence”…It happens to be my favorite word.",
+      "zh": "「独立」……正好是我最喜欢的词呢",
+      "key": "613-Sec1"
+    },
+    {
+      "ja": "It IS a fine name, is it not…? ありがとう…ございます。",
+      "zh": "这名字……确实很好听吧？非常……感谢您",
+      "key": "613-Sec2"
+    },
+    {
+      "ja": "What in the - oh, Admiral! My apologies, I appear to have…misunderstood the situation. 申し訳ありません、失礼しました…。",
+      "zh": "这怎么——啊，提督！非常抱歉，我好像……误会了什么。真对不起，是我失礼了……",
+      "key": "613-Sec3"
+    },
+    {
+      "ja": "Good news, Admiral! 新しい艦が就役します。",
+      "zh": "好消息，提督！有新舰要服役了",
+      "key": "613-ConstComplete"
+    },
+    {
+      "ja": "The fleet is home, Admiral.",
+      "zh": "舰队平安回港了，提督",
+      "key": "613-Return"
+    },
+    {
+      "ja": "Here is the report, Admiral.",
+      "zh": "这是报告，提督",
+      "key": "613-Achievement"
+    },
+    {
+      "ja": "Admiral、ありがとうございます。 Much appreciated.",
+      "zh": "提督，谢谢您，太感谢了",
+      "key": "613-Equip1"
+    },
+    {
+      "ja": "大切に使えます！My thanks, Admiral.",
+      "zh": "我会好好珍惜使用的！谢谢您，提督",
+      "key": "613-Equip2"
+    },
+    {
+      "ja": "損傷の修理に入ります。Forgive me, Admiral…",
+      "zh": "我去修理一下受损的地方。请原谅，提督……",
+      "key": "613-DockLightDmg"
+    },
+    {
+      "ja": "Forgive me, Admiral…, I am…damaged. 申し訳…ありません…。",
+      "zh": "请原谅，提督……我……受伤了。实在……非常抱歉……",
+      "key": "613-DockMedDmg"
+    },
+    {
+      "ja": "第15任務部隊、USS Independence、出撃いたします！Anchors aweigh!",
+      "zh": "第十五任务部队，美国海军独立，现在出击！起锚！",
+      "key": "613-FleetOrg"
+    },
+    {
+      "ja": "提督、USS Independence、抜錨！Ahead and slow, forward!",
+      "zh": "提督，美国海军独立，起锚！两舷微速前进！",
+      "key": "613-Sortie"
+    },
+    {
+      "ja": "Contact, Admiral! 攻撃隊、発艦準備！みなさん、参ります！",
+      "zh": "发现目标，提督！攻击队准备起飞！各位，我们出发！",
+      "key": "613-Battle"
+    },
+    {
+      "ja": "Launch squadrons. Commence!",
+      "zh": "航空中队起飞，行动开始！",
+      "key": "613-Atk1"
+    },
+    {
+      "ja": "Strike squadrons, engage!",
+      "zh": "攻击中队，展开突击！",
+      "key": "613-Atk2"
+    },
+    {
+      "ja": "夜の戦い…ですか？装備と機材の強化が必要ですね。Expections for future upgrades, Admiral…!",
+      "zh": "夜战……吗？这得先强化装备和舰载机才行呢。还请期待我今后的改装，提督……！",
+      "key": "613-NightBattle"
+    },
+    {
+      "ja": "うぅ…、I am…hit, Admiral…!",
+      "zh": "唔……我……中弹了，提督……！",
+      "key": "613-LightDmg2"
+    },
+    {
+      "ja": "Heavily damaged…and burning! Damage control, please…!!",
+      "zh": "受损严重……起火了！损管，拜托快一点……！！",
+      "key": "613-MedDmg"
+    },
+    {
+      "ja": "No…! Father…！Goodbye, Admiral…my…apologies. さよ…な…ら…",
+      "zh": "不……！天父啊……！再见了，提督……实在……抱歉。再……见……",
+      "key": "613-Sunk"
+    },
+    {
+      "ja": "The top honor? 本当に？ I am truly humbled, Admiral.",
+      "zh": "头等功？真的吗？实在受之有愧，提督",
+      "key": "613-MVP"
+    },
+    {
+      "ja": "May I…take this ring to mean “that”? …Admiral? 本当に？！ありがとうございます、ずっとずっと、大切にします...! Such a beautiful, miraculous day! My thanks to God…",
+      "zh": "我能……把这枚戒指理解成「那个意思」吗？……提督？真的吗？！谢谢您，我会一直一直好好珍惜的……！今天真是如同奇迹般美好的一天，感谢上苍……",
+      "key": "613-Proposal"
+    },
+    {
+      "ja": "USS Independence, at your service. 新鋭軽巡として設計され、途中から高速軽空母へと改造。エセックス級と共に、空母機動部隊の中核として、ラバウル空襲をはじめ、太平洋戦域で活躍。夜間作戦空母としても運用されました。Bear this in mind…please.",
+      "zh": "美国海军独立，听候差遣。我原本是按新锐轻巡设计的，中途改装成了高速轻型航母，与埃塞克斯级并肩构成航母机动部队的中坚力量，从拉包尔空袭起便活跃于太平洋战场，还曾作为夜间作战航母投入运用。请您……务必记住这一点",
+      "key": "613-LibIntro"
+    },
+    {
+      "ja": "My thanks! Let us move forward, Admiral.",
+      "zh": "非常感谢！我们继续前进吧，提督",
+      "key": "613-Equip3"
+    },
+    {
+      "ja": "My thanks, Admiral!",
+      "zh": "谢谢您，提督！",
+      "key": "613-Resupply"
+    },
+    {
+      "ja": "Not feeling well, Admiral? You seem unwell.少しお休みになってはいかがでしょうか。If you’d like, you may rest on my lap, Admiral…",
+      "zh": "您不舒服吗，提督？气色看起来不太好，要不要稍微歇一会儿？如果您不介意的话，可以枕在我的膝上休息哦，提督……",
+      "key": "613-SecWed"
+    },
+    {
+      "ja": "Oh…? Langley! So you’re working hard here, too? そうね、いろいろ教えてください。もちろん、頑張っていきましょう！",
+      "zh": "咦……？兰利！原来你也在这儿努力工作呢？是啊，还有很多事想向你请教呢。当然，我们一起加油吧！",
+      "key": "613-Idle"
+    },
+    {
+      "ja": "Admiral, it is an honor to have you by my side. USS Independence, ready for our next mission!",
+      "zh": "提督，能伴您左右是我的荣幸。美国海军独立，随时准备执行下一项任务！",
+      "key": "618-Intro"
+    },
+    {
+      "ja": "“Independence”…I truly cherish that word, Admiral.",
+      "zh": "「独立」……这是我打心底珍视的一个词，提督",
+      "key": "618-Sec1"
+    },
+    {
+      "ja": "I am glad that we agree, Admiral - it truly delights me. ありがとうございます。",
+      "zh": "真高兴您也这么认为，提督，我太开心了。谢谢您",
+      "key": "618-Sec2"
+    },
+    {
+      "ja": "第34任務部隊、USS Independence、出撃いたします！Weigh anchor!",
+      "zh": "第三十四任务部队，美国海军独立，现在出击！起锚！",
+      "key": "618-FleetOrg"
+    },
+    {
+      "ja": "Contact, Admiral! 攻撃隊、発艦準備！第34任務部隊は、ここに…います！",
+      "zh": "发现目标，提督！攻击队准备起飞！第三十四任务部队，就在……这里！",
+      "key": "618-Battle"
+    },
+    {
+      "ja": "The date has changed, Admiral. Independence will be…your secretary today. どうぞ、よろしくお願い致します。",
+      "zh": "过零点了，提督。今天由我独立……来担任您的秘书舰，请多多指教",
+      "key": "618-0000"
+    },
+    {
+      "ja": "It is 1 am, Admiral. Quiet, isn’t it?",
+      "zh": "现在是凌晨一点，提督。好安静啊，对吧？",
+      "key": "618-0100"
+    },
+    {
+      "ja": "It is 2 am. Coffee? …With sugar, Admiral? …わかりました、どうぞお待ちくださいね。今、お入れします。",
+      "zh": "凌晨两点了。要喝咖啡吗？……加糖对吧，提督？……明白，请您稍等，我这就去泡",
+      "key": "618-0200"
+    },
+    {
+      "ja": "It is 3 am. Your coffee. Careful, it’s hot, Admiral. Milkは、良かったですか？はい、了解です。",
+      "zh": "凌晨三点了。您的咖啡好了，小心烫口，提督。不用加牛奶对吧？好的，明白",
+      "key": "618-0300"
+    },
+    {
+      "ja": "It is 4 am. Dawn is near, Admiral. 少しだけの時間ですが、おやすみになってはいかがでしょうか？私が見ています、平気ですから。",
+      "zh": "凌晨四点了，天快亮了，提督。虽然时间不长，您要不要稍微眯一会儿？有我守着，放心吧",
+      "key": "618-0400"
+    },
+    {
+      "ja": "(It is 5 am. …Still sleepy? I’ll let you rest for a little longer, Admiral.)",
+      "zh": "现在是清晨五点……您还很困吗？那我就让您再多睡一会儿吧，提督",
+      "key": "618-0500"
+    },
+    {
+      "ja": "It is 6 am. Fleet, all hands, up and about! Admiral、艦隊、総員起こし！Up and about!",
+      "zh": "早上六点了。舰队全员，起床！提督，舰队全员起床！都起来吧！",
+      "key": "618-0600"
+    },
+    {
+      "ja": "It is 7 am. Good morning Admiral, breakfast is ready. How would you like your eggs? はい、了解いたしました。お任せください。",
+      "zh": "早上七点了。早安，提督，早餐已经准备好了。鸡蛋您想怎么吃？好的，明白，交给我吧",
+      "key": "618-0700"
+    },
+    {
+      "ja": "It is 8 am. Was breakfast sufficient? More coffee, Admiral? はい、もちろん。お待ちください。",
+      "zh": "早上八点了。早餐吃得饱吗？咖啡还要续杯吗，提督？好的，当然可以，请稍等",
+      "key": "618-0800"
+    },
+    {
+      "ja": "It is 9 am. Cleanup’s complete. Let us head to sea, Admiral. 艦隊も集結しつつあります。",
+      "zh": "上午九点了，收拾妥当了。我们出海吧，提督，舰队也正在集结",
+      "key": "618-0900"
+    },
+    {
+      "ja": "It is 10 am. …Oh, Intrepid, Wasp. Good morning. 今日もいい朝ですね。頑張って参りましょう。",
+      "zh": "上午十点了……啊，无畏、胡蜂，早上好。今天也是个好早晨呢，我们一起加油吧",
+      "key": "618-1000"
+    },
+    {
+      "ja": "It is 11 am. The task force has assembled. Truly a grand view, Admiral…頼もしいです。素敵。",
+      "zh": "上午十一点了。任务部队已经集结完毕。真是壮观的景象啊，提督……太可靠了，真棒",
+      "key": "618-1100"
+    },
+    {
+      "ja": "It is noon. Let’s have lunch. I’ve prepared it for us, Admiral. はい、手作りのサンドイッチです。どうぞ、召し上がってください。",
+      "zh": "正午十二点了，我们吃午饭吧。我为您和自己都准备好了，提督。给，这是我亲手做的三明治，请慢用",
+      "key": "618-1200"
+    },
+    {
+      "ja": "It is 1 pm. Let’s begin, Admiral! えっ、もう少しお昼休みされてます？！そう…そうですね！そうしましょう！",
+      "zh": "下午一点了，咱们开始吧，提督！诶，您想再多午休一会儿吗？！说……说得也是！那就这样吧！",
+      "key": "618-1300"
+    },
+    {
+      "ja": "It is 2 pm. Look, the fleet! エース水雷戦隊の…二水戦の駆逐艦たちね。Good afternoon! あれ？涼波、長波…あっ、睨まれてしまいました…。",
+      "zh": "下午两点了。您看，舰队来了！是王牌水雷战队……二水战的驱逐舰们呢。下午好！咦？凉波、长波……哎呀，被她们瞪了一眼……",
+      "key": "618-1400"
+    },
+    {
+      "ja": "It is 3 pm. Admiral, would you care for some afternoon tea? はい、お持ちしますね。一服いたしましょう。",
+      "zh": "下午三点了。提督，您要不要喝点下午茶？好的，我这就端过来，咱们歇一口气吧",
+      "key": "618-1500"
+    },
+    {
+      "ja": "It is 4 pm. 夜間作戦機ですか？そうですね…。集中運用すれば、かなり意味があるかと…。I would like to…give it a try.",
+      "zh": "下午四点了。夜间作战机吗？说得也是……如果能集中运用，应该会相当有价值吧……我也想……试一试",
+      "key": "618-1600"
+    },
+    {
+      "ja": "It is 5 pm. 見てください、夕日があんなに...! The sunset is truly beautiful…and so peaceful...",
+      "zh": "下午五点了。您快看，夕阳照得那么美……！这落日真是太美了……又这么宁静……",
+      "key": "618-1700"
+    },
+    {
+      "ja": "It is 6 pm. お夕食は、私がご準備します。A thick steak for dinner! I hope you’ll enjoy it.",
+      "zh": "傍晚六点了。晚饭由我来准备，是厚切牛排哦！希望您会喜欢",
+      "key": "618-1800"
+    },
+    {
+      "ja": "It is 7 pm. Thank you for waiting! Here it is, made this with my special sauce, with a hint of garlic. どうぞ召し上がって。",
+      "zh": "晚上七点了。让您久等了！请用，这是用我特制的带点蒜香的酱汁做的，请慢用",
+      "key": "618-1900"
+    },
+    {
+      "ja": "It is 8 pm, Admiral. いかがでしたか？Another glass of beer? Let me pour it for you.",
+      "zh": "晚上八点了，提督。味道怎么样？还要再来一杯啤酒吗？我帮您倒",
+      "key": "618-2000"
+    },
+    {
+      "ja": "It is 9 pm. 美味しがったですか？良かった…。えっ、今度は提督が？！ありがとうございます、I’ll look forward to it! 素敵です！",
+      "zh": "晚上九点了。好吃吗？太好了……诶，下次换提督您来做吗？！谢谢您，我好期待！真棒！",
+      "key": "618-2100"
+    },
+    {
+      "ja": "It is 10 pm. Admiral、本日も一日大変お疲れ様でした。少し早いですが、休める時にお休みなってください。It is a vital part of your duty…",
+      "zh": "晚上十点了。提督，您今天一整天辛苦了。虽然时间还有点早，但能休息的时候就请好好歇一歇吧，这也是您职责中很重要的一环……",
+      "key": "618-2200"
+    },
+    {
+      "ja": "It is 11 pm. Good night…may you have peaceful dreams.",
+      "zh": "晚上十一点了。晚安……愿您有个安稳的好梦",
+      "key": "618-2300"
+    },
+    {
+      "ja": "Admiral, it is an honor to have you by my side. Leave the night operations to USS Independence!",
+      "zh": "提督，能伴您左右是我的荣幸。夜间作战就交给我美国海军独立吧！",
+      "key": "626-Intro"
+    },
+    {
+      "ja": "What in the - oh, Admiral! Forgive me, I was just double-checking my night strike aircraft configurations. ですが今の私、夜の作戦には自信があります。是非、是非、夜の作戦もご一緒に！",
+      "zh": "这怎么——啊，提督！请原谅，我刚才正在仔细核对夜间攻击机的配置。不过现在的我，对夜间作战很有信心。请一定、一定要带我一起出战夜战！",
+      "key": "626-Sec3"
+    },
+    {
+      "ja": "夜間作戦機、集中運用なら是非、はい！My thanks, Admiral.",
+      "zh": "夜间作战机要是能集中运用，那再好不过了，是的！谢谢您，提督",
+      "key": "626-Equip2"
+    },
+    {
+      "ja": "提督、USS Independence、抜錨します！夜の作戦も私にお任せください。Ahead and slow, forward!",
+      "zh": "提督，美国海军独立，起锚！夜间作战也请放心交给我。两舷微速前进！",
+      "key": "626-Sortie"
+    },
+    {
+      "ja": "夜の戦い…この時を心からお待ちしていました。Now, witness what my night operations can truly do…attack!!",
+      "zh": "夜战……我打心底一直在等待这一刻。现在，就请见证我夜间作战的真正实力……进攻！！",
+      "key": "626-NightBattle"
+    }
+  ]
+}

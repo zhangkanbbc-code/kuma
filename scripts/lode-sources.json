@@ -263,17 +263,17 @@
   },
   {
     "id": "kuma-voice-zh",
-    "name": "台词译文自补层（kuma 自行翻译）",
-    "source": "kuma 自行翻译；日文底本为随包 kcwiki-voice / kcwiki-seasonal-voice 的原文列",
+    "name": "台词第一方译文层（kuma 自行翻译）",
+    "source": "kuma 第一方译文；日文底本为随包上游台词的原文列",
     "license": "kuma 自行整理（第一方译文）",
     "licenseId": "第一方产物",
     "bundle": true,
     "selfFetch": false,
     "parser": "voice-overlay",
-    "note": "补充上游缺失或照抄英文原文的中文译文",
+    "note": "第一方中文台词译文，已接管条目优先于上游译文，未接管条目自动回退上游",
     "maintainerNote": [
-      "2026-09-04 维护者裁定：有许可基座的过时缺口走第一方自补层；上游译文为空或照抄英文原文时，由 kuma 自行翻译补上，只叠缺译，不覆盖上游已有中文",
-      "2026-09-04 维护者续裁：只翻原文本身是英文、译文栏照抄英文的行；原文是日文口癖或外来语、kcwiki 有意保留罗马字的行不动。由 npm run lodes:voice-overlay 从 scripts/voice-overlay-zh.json 与两份随包上游台词生成，零网络；上游补上中文即退役，ja 漂移则跳过并告警"
+      "2026-09-04 初版为缺译自补层；2026-12-07 升级为 schemaVersion=2 第一方优先译文层：已接管条目（scoped / byJa / abyssByJa）优先于上游中文译文，未接管条目无缝回退上游，支持分批持续接管全库台词",
+      "由 npm run lodes:voice-overlay 从 scripts/voice-zh/**/*.json 分片目录、kuma-voice.json 的同句自译与随包上游台词零网络编译；node scripts/build-voice-overlay.mjs --check 校验跨片重复冲突、上游 ja 漂移、孤儿条目、标点体例、外语括注告警与 kuma-voice 同句异译；通用 lodes:fetch 不触碰本包"
     ]
   },
   {
@@ -344,7 +344,7 @@
     "parser": "ship-stats",
     "note": "舰娘回避、对潜、索敌在 1 级与 99 级的数值。多方资料汇总的结果",
     "maintainerNote": [
-      "回避/对潜/索敌的 [Lv1, Lv99] 端点。这三项游戏不在 api_mst_ship 里下发，社区表会无声腐坏（C2 历年单独抬高过成长上限，官方公告只说谁的哪一项 up、不说加多少），所以端点表不能单源。值只来自两处：kcwiki 基座整表 + src/shared/ship-stats-patches.ts 里逐条转写带依据的 64 格分歧（wikiwiki 无许可声明，只准投票不准供值——一张 2500 格的表照抄是搬表，几十格分歧逐条带证据地记下来不是）。印证四档 ledger/multi/patched/single 同 map-drops 范式。两处消费：面板反推七项扩展的端点表、图鉴舰娘卷的三维上限展示（后者原先直读 wikiwiki-ship-max，发布版显示占位，本包一并消掉那条已知限制）。持有形态运行时一律再以游戏一手 api_kaihi[1] 为准，包里那一格只兜未持有形态。上线终审是 shared/ship-growth.ts 的标定闸门：拿空槽舰逐艘验零残差才准启用该形态该项的反推。待裁项落 assets/review/ship-stats-conflicts.json"
+      "回避/对潜/索敌的 [Lv1, Lv99] 端点。这三项游戏不在 api_mst_ship 里下发，社区表会无声腐坏（C2 历年单独抬高过成长上限，官方公告只说谁的哪一项 up、不说加多少），所以端点表不能单源。值只来自两处：kcwiki 基座整表 + src/shared/ship-stats-patches.ts 里逐条转写带依据的 52 格分歧（2026-12-08 计）（wikiwiki 无许可声明，只准投票不准供值——一张 2500 格的表照抄是搬表，几十格分歧逐条带证据地记下来不是）。印证四档 ledger/multi/patched/single 同 map-drops 范式。两处消费：面板反推七项扩展的端点表、图鉴舰娘卷的三维上限展示（后者原先直读 wikiwiki-ship-max，发布版显示占位，本包一并消掉那条已知限制）。持有形态运行时一律再以游戏一手 api_kaihi[1] 为准，包里那一格只兜未持有形态。上线终审是 shared/ship-growth.ts 的标定闸门：拿空槽舰逐艘验零残差才准启用该形态该项的反推。待裁项落 assets/review/ship-stats-conflicts.json"
     ]
   },
   {

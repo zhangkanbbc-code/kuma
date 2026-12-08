@@ -282,8 +282,11 @@ test('真包上的四档分布：935 行一格不丢', (t) => {
   assert.equal(stats.reattributed, 58)
   assert.equal(stats.reattributedConfirmed, 50)
   assert.equal(stats.reanchored, 1)
-  assert.equal(stats.audioText, 151)
-  assert.equal(stats.seasonSlot, 205)
+  // 2026-12-07 v2 双通道（ja || zh）升级：除 100% 保住原 205 条外，额外捕获 7 条因
+  // subtitle-zh 与 kcwiki-seasonal-voice.zh 译文差异原漏判为 audioText 的真实季节占槽，
+  // 四档合计仍严格守恒于 divergent = 496。
+  assert.equal(stats.audioText, 144)
+  assert.equal(stats.seasonSlot, 212)
   assert.equal(stats.noSubtitle, 81)
   // 重归属让 7 个原本 kcwiki 全空的形态第一次有了带场合的台词（旧清单下是 105 个：
   // 那时大批形态整卷空着，全靠重归属救；现在它们在抓取阶段就各归各位了）

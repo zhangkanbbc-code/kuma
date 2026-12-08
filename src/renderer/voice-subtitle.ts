@@ -55,12 +55,16 @@ import {
   VOICE_CAPTION_SIZE_DEFAULT,
   VOICE_CAPTION_SIZE_PATH,
 } from '../shared/voice-caption-size'
-import { isUntranslatedVoiceText, normalizeVoiceText } from '../shared/voice-text'
+import { normalizeVoiceText } from '../shared/voice-text'
 import {
   applyVoiceOverlay,
   buildVoiceZhByJa,
+  resolveFirstPartyAbyssZh,
+  resolveFirstPartyVoiceZh,
   supplementVoiceZhByJa,
+  voiceOverlayAbyssJaIndex,
   voiceOverlayJaIndex,
+  type VoiceOverlayData,
 } from '../shared/voice-overlay'
 import {
   abyssVoiceRowsForMst,
@@ -167,8 +171,9 @@ let abyssSameNameForms = new Map<number, number[]>()
 let seasonalSkits: Record<string, { season?: string; scene?: string; zh?: string }> = {}
 let voiceZhByJa = new Map<string, string>()
 let kumaVoiceBySlot = new Map<number, Map<number, KumaVoiceLine[]>>()
-/** 深海原文 → 舰娘百科中文；与我方索引同在 loadData 从 kcwiki 日中对照一次建完。 */
+/** 深海原文 → 中文译文（第一方优先，未接管回退上游）；与我方索引同在 loadData 一次建完。 */
 let abyssZhByJa = new Map<string, string>()
+let voiceOverlayData: VoiceOverlayData | null = null
 let voiceOverlayZhByJa = new Map<string, string>()
 /**
  * 被季节语音占着的槽位（形态 mstId → 槽位集合）。判据与图鉴侧同一份，
@@ -342,24 +347,15 @@ const loadData = async () => {
     ])
   if (voiceGraphRetryAt) throw voiceGraphError
   installZhSimplifier(opencc)
-  const regularOverlay = applyVoiceOverlay(
-    (kcwikiVoice?.data ?? {}) as Record<
-      string,
-      { key: string; scene: string; ja: string; zh: string }[]
-    >,
-    voiceOverlay?.data ?? null,
-    'kcwiki-voice',
-  )
-  const seasonalOverlay = applyVoiceOverlay(
-    (seasonal?.data?.ships ?? {}) as Record<string, { key: string; ja: string; zh: string }[]>,
-    voiceOverlay?.data ?? null,
-    'kcwiki-seasonal-voice',
-  )
-  for (const warning of [...regularOverlay.warnings, ...seasonalOverlay.warnings]) {
-    console.warn(
-      `[kuma] 台词译文自补层跳过 ${warning.pack}/${warning.key}：上游日文原文已变化`,
-    )
-  }
+  const rawKcwikiVoice = (kcwikiVoice?.data ?? {}) as Record<
+    string,
+    { key: string; scene: string; ja: string; zh: string }[]
+  >
+  const rawSeasonalShips = (seasonal?.data?.ships ?? {}) as Record<
+    string,
+    { key: string; ja: string; zh: string }[]
+  >
+  voiceOverlayData = (voiceOverlay?.data ?? null) as VoiceOverlayData | null
   const rawAbyssShips = (raw?.data?.api_mst_ship ?? []).filter(
     (ship: { api_id?: unknown; api_name?: unknown; api_sortno?: unknown }) =>
       !ship?.api_sortno && Number.isInteger(Number(ship?.api_id)),
@@ -383,20 +379,70 @@ const loadData = async () => {
   wikiwikiAbyssVoice = (wikiwikiAbyss?.data ?? {}) as WikiwikiAbyssVoiceTable
   kumaAbyssVoice = (abyssVoice?.data?.ships ?? {}) as KumaAbyssVoiceTable
   seasonalSkits = (seasonal?.data?.skits ?? {}) as typeof seasonalSkits
+  // 先用原始上游数据跑分拣与季节文本指纹，防止覆盖季节译文后击穿季节闸与季节孤条判据；
+  // 随后再在常规/季节展示行上叠加第一方译文。
+  const plan = planVoiceCorrections({
+    voice: rawKcwikiVoice as never,
+    subtitleJa,
+    subtitleZh,
+    seasonalShips: rawSeasonalShips as never,
+    codeMap: kcwikiShips?.data ? buildShipFormCodeMap(kcwikiShips.data) : null,
+    resolveFirstPartyZh: ({ mstId, slot, ja }) =>
+      resolveFirstPartyVoiceZh(voiceOverlayData, { pack: 'subtitle', mstId, slot, ja }),
+  })
+  // 缺任何一个源就算不出来，那时这张表是空的＝谁都不拦，字幕照旧出。
+  // 这一层是「有实证才闭嘴」，不是「拿不准就整片静音」。
+  seasonOccupied = seasonOccupiedFrom(plan.rowsByForm)
+  seasonalFoldedByForm = seasonalTextIndex(rawSeasonalShips)
+  const regularOverlay = applyVoiceOverlay(
+    rawKcwikiVoice,
+    voiceOverlayData,
+    'kcwiki-voice',
+  )
+  const seasonalOverlay = applyVoiceOverlay(
+    rawSeasonalShips,
+    voiceOverlayData,
+    'kcwiki-seasonal-voice',
+  )
+  for (const warning of [...regularOverlay.warnings, ...seasonalOverlay.warnings]) {
+    console.warn(
+      `[kuma] 台词译文自补层跳过 ${warning.pack}/${warning.key}：上游日文原文已变化`,
+    )
+  }
+  const overlaidRegularZh = new Map<string, string>()
+  for (const [group, rows] of Object.entries(regularOverlay.data)) {
+    for (const row of rows ?? []) {
+      const key = `${group}\0${row.key}\0${row.ja}`
+      if (!overlaidRegularZh.has(key)) overlaidRegularZh.set(key, row.zh)
+    }
+  }
+  const overlaidRowsByForm = new Map(
+    [...plan.rowsByForm].map(([formId, rows]) => [
+      formId,
+      rows.map((row) => {
+        if (row.textSource === 'subtitle') return row
+        const sourceGroup = row.from ?? formId
+        const overlaid = overlaidRegularZh.get(`${sourceGroup}\0${row.key}\0${row.ja}`)
+        return overlaid != null ? { ...row, zh: overlaid } : row
+      }),
+    ]),
+  )
+  kcwikiBySlot = kcwikiSlotIndex(overlaidRowsByForm)
   seasonalShips = seasonalOverlay.data as typeof seasonalShips
   voiceZhByJa = buildVoiceZhByJa(
     subtitleJa,
     subtitleZh,
     regularOverlay.data,
-    voiceOverlay?.data,
+    voiceOverlayData,
     kumaVoice?.data?.ships ?? {},
   )
-  abyssZhByJa = new Map()
-  for (const [id, lines] of Object.entries(regularOverlay.data)) {
-    if (Number(id) >= 1_500) supplementVoiceZhByJa(abyssZhByJa, lines)
-  }
+  // 深海同句译文：第一方优先（abyssByJa → kuma-abyss-voice → kcwiki>=1500 → subtitle-enemies）
+  abyssZhByJa = voiceOverlayAbyssJaIndex(voiceOverlayData)
   for (const lines of Object.values(kumaAbyssVoice)) {
     supplementVoiceZhByJa(abyssZhByJa, lines)
+  }
+  for (const [id, lines] of Object.entries(regularOverlay.data)) {
+    if (Number(id) >= 1_500) supplementVoiceZhByJa(abyssZhByJa, lines)
   }
   for (const raw of Object.values(subtitleEnemies)) {
     const lines = (Array.isArray(raw) ? raw : [raw]).map((line) => ({
@@ -405,7 +451,7 @@ const loadData = async () => {
     }))
     supplementVoiceZhByJa(abyssZhByJa, lines)
   }
-  voiceOverlayZhByJa = voiceOverlayJaIndex(voiceOverlay?.data ?? null)
+  voiceOverlayZhByJa = voiceOverlayJaIndex(voiceOverlayData)
   const kumaVoiceShips = (kumaVoice?.data?.ships ?? {}) as Record<
     string,
     KumaVoiceLine[] | undefined
@@ -421,20 +467,6 @@ const loadData = async () => {
     }
     kumaVoiceBySlot.set(Number(rawId), bySlot)
   }
-  // 分拣**只跑一次**，导出两张表：季节闸 + kcwiki 按槽位查表。
-  // 各调一次就是把 17434 行的分拣跑两遍（实测一遍 ~83ms）。
-  const plan = planVoiceCorrections({
-    voice: regularOverlay.data as never,
-    subtitleJa,
-    subtitleZh,
-    seasonalShips: seasonalOverlay.data as never,
-    codeMap: kcwikiShips?.data ? buildShipFormCodeMap(kcwikiShips.data) : null,
-  })
-  // 缺任何一个源就算不出来，那时这张表是空的＝谁都不拦，字幕照旧出。
-  // 这一层是「有实证才闭嘴」，不是「拿不准就整片静音」。
-  seasonOccupied = seasonOccupiedFrom(plan.rowsByForm)
-  kcwikiBySlot = kcwikiSlotIndex(plan.rowsByForm)
-  seasonalFoldedByForm = seasonalTextIndex(seasonalShips)
   ready = true
 }
 
@@ -656,9 +688,13 @@ const shipCaption = (cue: Extract<VoiceRequestCue, { kind: 'ship' }>): CaptionLi
       // 日文回退**不动**：那是原文转写，不是我们的翻译。
       const zhLine = captionText(subtitleZh[`${id}`]?.[key])
       const jaLine = captionText(subtitleJa[`${id}`]?.[key])
-      const overlayZh = isUntranslatedVoiceText(zhLine)
-        ? (voiceOverlayZhByJa.get(normalizeVoiceLine(jaLine)) ?? '')
-        : ''
+      const overlayZh =
+        resolveFirstPartyVoiceZh(voiceOverlayData, {
+          pack: 'subtitle',
+          mstId: id,
+          slot: cue.voiceId,
+          ja: jaLine,
+        }) || (jaLine ? (voiceOverlayZhByJa.get(normalizeVoiceLine(jaLine)) ?? '') : '')
       text = overlayZh
         ? simplifyZh(normalizeVoiceText(overlayZh))
         : zhLine
@@ -675,17 +711,18 @@ const shipCaption = (cue: Extract<VoiceRequestCue, { kind: 'ship' }>): CaptionLi
       // wikiwiki 会用「（大破結婚後）」这类全括号短句表示有场合但没有转写。
       // 与 subtitle 的长占位句走同一道滤：当空，交给下面的 kcwiki 补空层。
       const jaLine = captionText(line?.ja)
+      const overlayZh = jaLine
+        ? (resolveFirstPartyVoiceZh(voiceOverlayData, { ja: jaLine }) ||
+            (voiceOverlayZhByJa.get(normalizeVoiceLine(jaLine)) ?? ''))
+        : ''
       const reused = jaLine ? voiceZhByJa.get(normalizeVoiceLine(jaLine)) : ''
       const kcwikiZh = captionText(kcwikiBySlot.get(id)?.get(cue.voiceId)?.zh)
-      const overlayZh = jaLine
-        ? (voiceOverlayZhByJa.get(normalizeVoiceLine(jaLine)) ?? '')
-        : ''
-      text = reused
-        ? simplifyZh(normalizeVoiceText(reused))
-        : kcwikiZh
-          ? simplifyZh(normalizeVoiceText(kcwikiZh))
-          : overlayZh
-            ? simplifyZh(normalizeVoiceText(overlayZh))
+      text = overlayZh
+        ? simplifyZh(normalizeVoiceText(overlayZh))
+        : reused
+          ? simplifyZh(normalizeVoiceText(reused))
+          : kcwikiZh
+            ? simplifyZh(normalizeVoiceText(kcwikiZh))
             : jaLine
     } else {
       const rows = kumaSlots!.get(cue.voiceId)
@@ -780,7 +817,18 @@ const flavorSpeaker = (className: string | undefined, name: string): string => {
  */
 const skitCaptions = (cue: Extract<VoiceRequestCue, { kind: 'skit' }>): CaptionLine[] => {
   const entry = seasonalSkits[cue.voiceId]
-  const text = simplifyZh(normalizeVoiceText(`${entry?.zh ?? ''}`.trim()))
+  const firstPartyZh =
+    resolveFirstPartyVoiceZh(voiceOverlayData, {
+      pack: 'kcwiki-seasonal-voice',
+      key: `skit:${cue.voiceId}`,
+      ja: '',
+    }) ||
+    resolveFirstPartyVoiceZh(voiceOverlayData, {
+      pack: 'kcwiki-seasonal-voice',
+      key: cue.voiceId,
+      ja: '',
+    })
+  const text = simplifyZh(normalizeVoiceText(`${firstPartyZh || entry?.zh || ''}`.trim()))
   if (!text) return []
   return [{ speaker: `${entry?.scene || '短剧'}`, text, delay: 0 }]
 }
@@ -800,10 +848,15 @@ const extraCaptions = (
   const raw = (cue.kind === 'npc' ? subtitleNpc : subtitleEnemies)[cue.voiceId]
   if (raw) {
     return (Array.isArray(raw) ? raw : [raw]).flatMap((entry) => {
-      const entryZh = `${entry.zh ?? ''}`.trim()
+      const entryJa = `${entry.jp ?? ''}`.trim()
+      const firstPartyZh =
+        cue.kind === 'enemy'
+          ? resolveFirstPartyAbyssZh(voiceOverlayData, entryJa)
+          : resolveFirstPartyVoiceZh(voiceOverlayData, { ja: entryJa })
+      const entryZh = firstPartyZh || `${entry.zh ?? ''}`.trim()
       const text = entryZh
         ? simplifyZh(normalizeVoiceText(entryZh))
-        : `${entry.jp ?? ''}`.trim()
+        : entryJa
       if (!text) return []
       const fallbackSpeaker = `${entry.name || ''}`.trim()
       return [{
@@ -867,8 +920,9 @@ const extraCaptions = (
       suffix,
     )?.rows[0]
   if (!line) return []
+  const firstPartyZh = resolveFirstPartyAbyssZh(voiceOverlayData, line.ja)
   const ownZh = 'zh' in line ? `${line.zh ?? ''}`.trim() : ''
-  const zh = ownZh || abyssZhByJa.get(normalizeVoiceLine(line.ja))
+  const zh = firstPartyZh || ownZh || abyssZhByJa.get(normalizeVoiceLine(line.ja))
   return [{
     speaker: flavorSpeaker(
       opening?.className,

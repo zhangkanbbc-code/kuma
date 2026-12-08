@@ -28,6 +28,7 @@ import {
 } from './src/shared/abyss-voice-file'
 import { voiceSlotOfKey } from './src/shared/voice-scene-slots'
 import { normalizeVoiceLine } from './src/shared/voice-lineage'
+import { resolveFirstPartyAbyssZh, resolveFirstPartyVoiceZh } from './src/shared/voice-overlay'
 
 export const renderAbyssVoice = (mstId: number, setup: any = {}) => {
   const abyssState = { dtab: 'a-voice' }
@@ -39,6 +40,8 @@ export const renderAbyssVoice = (mstId: number, setup: any = {}) => {
   const abyssSubtitleByMst = new Map()
   const subtitleEnemiesLode = null
   const kumaVoiceLode = null
+  const kumaVoiceZhLode = setup.overlay ?? null
+  const voiceOverlayData = kumaVoiceZhLode?.data ?? null
   const seasonalVoiceLode = null
   const wikiwikiVoiceLode = null
   const subtitleZh = null

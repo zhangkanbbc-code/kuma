@@ -74,21 +74,21 @@ test('图鉴真编译：同级字幕中文先于 wikiwiki；本形态与沿链�
   assert.equal(borrowed.rows[0].zh, '沿用中文')
 })
 
-test('图鉴真编译：同句索引沿用实时字幕的四源优先级', () => {
+test('图鉴真编译：同句索引沿用实时字幕的四源优先级（第一方优先于上游）', () => {
   const packs = {
     wikiwiki: pack({ 212: [wiki('同句')] }),
     ja: pack({ 100: { 1: '同句' } }), zh: pack({ 100: { 1: '字幕中文' } }),
     kcwiki: pack({ 100: [kc('同句', '百科中文')] }),
-    overlay: pack({ byJa: [{ ja: '同句', zh: '覆盖层中文' }] }),
+    overlay: pack({ schemaVersion: 2, byJa: { 同句: '覆盖层中文' } }),
     kuma: pack({ ships: { 100: [kc('同句', '自译中文')] } }),
   }
-  assert.equal(render(packs).rows[0].zh, '字幕中文')
-  delete packs.zh
-  assert.equal(render(packs).rows[0].zh, '百科中文')
-  delete packs.kcwiki
   assert.equal(render(packs).rows[0].zh, '覆盖层中文')
   delete packs.overlay
   assert.equal(render(packs).rows[0].zh, '自译中文')
+  delete packs.kuma
+  assert.equal(render(packs).rows[0].zh, '字幕中文')
+  delete packs.zh
+  assert.equal(render(packs).rows[0].zh, '百科中文')
 })
 
 test('图鉴真编译：无 wikiwiki 玩家模式保留本形态和沿用槽，开发模式与其输出一致', () => {

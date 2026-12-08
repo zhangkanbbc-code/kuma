@@ -191,11 +191,14 @@ import {
   isSpecialAttackVoiceSlot,
 } from '../../shared/voice-scene-slots'
 import type { CorrectedVoiceRow, VoiceFallbackSource } from '../../shared/voice-scene-slots'
-import { isUntranslatedVoiceText, normalizeVoiceText } from '../../shared/voice-text'
+import { normalizeVoiceText } from '../../shared/voice-text'
 import {
   applyVoiceOverlay,
-  supplementVoiceZhByJa,
   buildVoiceZhByJa,
+  resolveFirstPartyAbyssZh,
+  resolveFirstPartyVoiceZh,
+  supplementVoiceZhByJa,
+  voiceOverlayAbyssJaIndex,
 } from '../../shared/voice-overlay'
 import { voicePlaybackObservationAt } from '../../shared/voice-playback-observations'
 import {
@@ -2105,7 +2108,10 @@ const npcDrawerHtml = (): string => {
       const playPath = url && url.startsWith('https:') ? track.path : ''
       const lines = track.lines
         .map((line, index) => {
-          const zh = simplifyZh(normalizeVoiceText(line.zh))
+          const firstPartyZh = resolveFirstPartyVoiceZh(kumaVoiceZhLode?.data ?? null, {
+            ja: line.ja,
+          })
+          const zh = simplifyZh(normalizeVoiceText(firstPartyZh || line.zh))
           const play =
             index > 0
               ? '<span class="vo-play off"></span>'
@@ -3370,10 +3376,6 @@ const voiceRow = (
     (resolved.basis === 'divergent'
       ? '与游戏当前音轨对不上'
       : voiceRemoteOffNote(playbackMstId, noteSlot))
-  const translationCredit =
-    correction?.textSource !== 'subtitle' && voiceOverlayRegularKeys.has(k) && kumaVoiceZhLode
-      ? lodeCreditMark(kumaVoiceZhLode.meta, '中文译文来源：kuma 自译')
-      : ''
   return voiceRowWithUrl(
     k,
     scene,
@@ -3383,7 +3385,6 @@ const voiceRow = (
     offNote,
     correction?.textSource,
     play?.pathname,
-    translationCredit,
   )
 }
 
@@ -3837,14 +3838,10 @@ const seasonalVoiceHtml = (mstId: number): string => {
         const take = seasonalTakeOffered(line, state) ? seasonalTakeHtml(mstId, line.slot!) : ''
         const seasonZh = simplifyZh(normalizeVoiceText(line.zh))
         const seasonJa = `${line.ja ?? ''}`
-        const translationCredit =
-          voiceOverlaySeasonalKeys.has(line.key) && kumaVoiceZhLode
-            ? lodeCreditMark(kumaVoiceZhLode.meta, '中文译文来源：kuma 自译')
-            : ''
         return `<div class="vo-row vo-${state}">
         <span class="vo-k">${esc(line.scene || line.key)}</span>
         <div class="vo-tx">${seasonJa ? `<div class="vo-ja">${esc(seasonJa)}</div>` : ''}${seasonZh ? `<div class="vo-zh">${esc(seasonZh)}</div>` : '<div class="vo-zh vo-untranslated">（暂无译文）</div>'}</div>
-        ${translationCredit}${take}${cell}
+        ${take}${cell}
       </div>`
       })
       .join('')
@@ -3854,6 +3851,7 @@ const seasonalVoiceHtml = (mstId: number): string => {
       <div class="vo-list">${rows}</div>
     </details>`
   })
+  const hasOverlay = lines.some((line) => voiceOverlaySeasonalKeys.has(line.key))
   return `<div class="vo-seasons">
     <div class="vo-seasons-h">季节限定台词 · 官方 ${lines.length} 句 / ${ordered.length} 季 · 档案留存 ${litTotal} ${
       seasonalVoiceLode
@@ -3861,6 +3859,10 @@ const seasonalVoiceHtml = (mstId: number): string => {
             seasonalVoiceLode.meta,
             '形态依据：舰娘百科各年「季节性」页档名；日中两列均收录，缺失项留空',
           )
+        : ''
+    }${
+      hasOverlay && kumaVoiceZhLode
+        ? ` ${lodeCreditMark(kumaVoiceZhLode.meta, '中文译文来源：kuma 自译')}`
         : ''
     }</div>
     ${blocks.join('')}
@@ -4395,13 +4397,21 @@ const regularVoiceHtml = (mstId: number): string => {
       //   排在 kcwiki 之前」的顺序断言按这一行的文本定位深海支。）
       const enemySubtitle = abyss ? sources.enemySubtitle : undefined
       if (enemySubtitle?.length) {
+        let hasAbyssOverlay = false
         for (const line of enemySubtitle) {
           // 这一档名已经带着译文摆出来了；下面的档案追加段据此不再重复摆一行
           shownAbyssKeys.add(line.key)
+          if (resolveFirstPartyAbyssZh(kumaVoiceZhLode?.data ?? null, line.ja)) {
+            hasAbyssOverlay = true
+          }
           // 场合名与下面档案段共用同一个函数——同一条音轨不许在两段里叫两个名字
           push(null, abyssVoiceRow(line.key, abyssVoiceRowLabel(line.key, isAbyssMst), line.ja, line.zh))
         }
-        baseFoot = `${lodeCreditMark(subtitleEnemiesLode!.meta, '音轨号保留；场合依据档名行号实测对照；未实测项暂无名称')} ${abyssVoiceFootNote()}`
+        const overlayCredit =
+          hasAbyssOverlay && kumaVoiceZhLode
+            ? ` ${lodeCreditMark(kumaVoiceZhLode.meta, '中文译文来源：kuma 自译')}`
+            : ''
+        baseFoot = `${lodeCreditMark(subtitleEnemiesLode!.meta, '音轨号保留；场合依据档名行号实测对照；未实测项暂无名称')}${overlayCredit} ${abyssVoiceFootNote()}`
         break
       }
       // 首选：kcwiki（带场合）。**只认留在自己桶里的行**，理由见函数头。
@@ -4409,20 +4419,30 @@ const regularVoiceHtml = (mstId: number): string => {
       // 只有那一组能可靠试听（core-regressions 里有一条顺序断言盯着这件事）。
       const kept = sources.kept
       if (kept.length) {
+        let hasAbyssOverlay = false
         for (const row of kept.filter((row) => uncovered(slotOfRow(row)))) {
+          if (voiceOverlayRegularKeys.has(row.key)) hasAbyssOverlay = true
           push(slotOfRow(row), voiceRow(id, mstId, row.key, row.scene, row.ja, row.zh, row))
         }
-        baseFoot = voiceLode
-          ? lodeCreditMark(voiceLode.meta, '深海台词只给日中对照')
-          : ''
+        const overlayCredit =
+          hasAbyssOverlay && kumaVoiceZhLode
+            ? ` ${lodeCreditMark(kumaVoiceZhLode.meta, '中文译文来源：kuma 自译')}`
+            : ''
+        baseFoot = `${
+          voiceLode ? lodeCreditMark(voiceLode.meta, '深海台词只给日中对照') : ''
+        }${overlayCredit}`.trim()
         break
       }
       const kumaAbyss = sources.kumaAbyss
       if (kumaAbyss.length) {
         ensureAbyssVoiceSightings()
+        let hasAbyssOverlay = false
         for (const line of kumaAbyss) {
           const scene = abyssWikiVoiceScene(line.suffix, line.scene)
+          const firstPartyZh = resolveFirstPartyAbyssZh(kumaVoiceZhLode?.data ?? null, line.ja)
+          if (firstPartyZh) hasAbyssOverlay = true
           const zh =
+            firstPartyZh ||
             `${line.zh ?? ''}`.trim() ||
             abyssZhByJa.get(normalizeVoiceLine(line.ja)) ||
             ''
@@ -4444,17 +4464,25 @@ const regularVoiceHtml = (mstId: number): string => {
                 abyssGuessBlock(id, line.suffix),
           )
         }
-        baseFoot = kumaAbyssVoiceLode
-          ? lodeCreditMark(kumaAbyssVoiceLode.meta, '')
-          : ''
+        const overlayCredit =
+          hasAbyssOverlay && kumaVoiceZhLode
+            ? ` ${lodeCreditMark(kumaVoiceZhLode.meta, '中文译文来源：kuma 自译')}`
+            : ''
+        baseFoot = `${
+          kumaAbyssVoiceLode ? lodeCreditMark(kumaAbyssVoiceLode.meta, '') : ''
+        }${overlayCredit}`.trim()
         break
       }
       // 深海底本补录：本形态没有行时，退到同名难度形态。
       const wikiwikiAbyss = sources.wikiwikiAbyss
       if (wikiwikiAbyss.length) {
         ensureAbyssVoiceSightings()
+        let hasAbyssOverlay = false
         for (const line of wikiwikiAbyss) {
           const scene = abyssWikiVoiceScene(line.suffix, line.scene)
+          if (resolveFirstPartyAbyssZh(kumaVoiceZhLode?.data ?? null, line.ja)) {
+            hasAbyssOverlay = true
+          }
           const zh = abyssZhByJa.get(normalizeVoiceLine(line.ja)) ?? ''
           // 玩家亲历过这一族场合的话，官方在战斗报文里已经把档名告诉过我们——
           // 那就不再是「无法验证的地址」，这一行可以给钮（家法不变，是证据补上了）。
@@ -4481,10 +4509,14 @@ const regularVoiceHtml = (mstId: number): string => {
                 abyssGuessBlock(id, line.suffix),
           )
         }
-        baseFoot = lodeCreditMark(
+        const overlayCredit =
+          hasAbyssOverlay && kumaVoiceZhLode
+            ? ` ${lodeCreditMark(kumaVoiceZhLode.meta, '中文译文来源：kuma 自译')}`
+            : ''
+        baseFoot = `${lodeCreditMark(
           wikiwikiAbyssVoiceLode!.meta,
           '形态按页面列出的深海 No. 落位；中文只在与既有译文唯一对齐时复用',
-        )
+        )}${overlayCredit}`
         break
       }
     }
@@ -4503,6 +4535,14 @@ const regularVoiceHtml = (mstId: number): string => {
       subtitleJaOf: (id) => subtitleJa?.data?.[`${id}`],
       subtitleZhOf: (id) => subtitleZh?.data?.[`${id}`],
       zhOfJa: (ja) => voiceZhByJa.get(normalizeVoiceLine(ja)) ?? '',
+      resolveFirstPartyZh: ({ mstId: formId, slot, key, ja }) =>
+        resolveFirstPartyVoiceZh(kumaVoiceZhLode?.data ?? null, {
+          pack: 'subtitle',
+          mstId: formId,
+          slot,
+          key: slot != null ? `${formId}:${slot}` : key,
+          ja,
+        }),
     })
     for (const pick of plan.picks) {
       push(
@@ -4518,6 +4558,35 @@ const regularVoiceHtml = (mstId: number): string => {
     const usedSources: VoiceFallbackSource[] = own.length
       ? ['kcwiki', ...plan.sources.filter((source) => source !== 'kcwiki')]
       : [...plan.sources]
+    const overlayData = kumaVoiceZhLode?.data ?? null
+    const hasFirstPartyOverlay =
+      own.some((row) =>
+        row.textSource === 'subtitle'
+          ? Boolean(
+              resolveFirstPartyVoiceZh(overlayData, {
+                pack: 'subtitle',
+                mstId,
+                slot: row.slot,
+                ja: row.ja,
+              }),
+            )
+          : voiceOverlayRegularKeys.has(row.key),
+      ) ||
+      plan.picks.some((pick) =>
+        pick.source === 'kcwiki'
+          ? voiceOverlayRegularKeys.has(pick.key)
+          : pick.source === 'subtitle'
+            ? Boolean(
+                resolveFirstPartyVoiceZh(overlayData, {
+                  pack: 'subtitle',
+                  mstId: pick.id,
+                  slot: pick.slot,
+                  key: pick.slot != null ? `${pick.id}:${pick.slot}` : pick.key,
+                  ja: pick.ja,
+                }),
+              )
+            : Boolean(resolveFirstPartyVoiceZh(overlayData, { ja: pick.ja })),
+      )
     const credits: string[] = []
     for (const source of usedSources) {
       if (source === 'kcwiki' && voiceLode) credits.push(lodeCreditMark(voiceLode.meta, ''))
@@ -4539,6 +4608,9 @@ const regularVoiceHtml = (mstId: number): string => {
           ),
         )
       }
+    }
+    if (hasFirstPartyOverlay && kumaVoiceZhLode) {
+      credits.push(lodeCreditMark(kumaVoiceZhLode.meta, '中文译文来源：kuma 自译'))
     }
     baseFoot = credits.join(' ')
     // 「编号不代表场景」只在**真有没场合名的行**时才挂：1–53 全段已按实证对照表
@@ -14819,13 +14891,31 @@ registerModule({
         subtitleEnemiesLode = e
         kumaVoiceLode = kv
         kumaVoiceZhLode = kvZh
+        const rawVoiceData = voiceLode?.data ?? null
+        const rawSeasonalShips = seasonalVoiceLode?.data?.ships ?? null
+        // 归属/槽位/文本三类校正**先用原始上游数据算一次**，防止覆写季节译文后击穿季节闸；
+        // 随后再在常规/季节展示行上叠加第一方译文。
+        const rawPlan = planVoiceCorrections({
+          voice: rawVoiceData,
+          subtitleJa: subtitleJa?.data ?? null,
+          subtitleZh: subtitleZh?.data ?? null,
+          seasonalShips: rawSeasonalShips,
+          codeMap: kcwikiLode?.data ? buildShipFormCodeMap(kcwikiLode.data) : null,
+          resolveFirstPartyZh: ({ mstId, slot, ja }) =>
+            resolveFirstPartyVoiceZh(kumaVoiceZhLode?.data ?? null, {
+              pack: 'subtitle',
+              mstId,
+              slot,
+              ja,
+            }),
+        }).rowsByForm
         const regularOverlay = applyVoiceOverlay(
-          voiceLode?.data ?? {},
+          rawVoiceData ?? {},
           kumaVoiceZhLode?.data ?? null,
           'kcwiki-voice',
         )
         const seasonalOverlay = applyVoiceOverlay(
-          seasonalVoiceLode?.data?.ships ?? {},
+          rawSeasonalShips ?? {},
           kumaVoiceZhLode?.data ?? null,
           'kcwiki-seasonal-voice',
         )
@@ -14843,17 +14933,27 @@ registerModule({
             `[kuma] 台词译文自补层跳过 ${warning.pack}/${warning.key}：上游日文原文已变化`,
           )
         }
+        const overlaidRegularZh = new Map<string, string>()
+        for (const [group, rows] of Object.entries<any>(regularOverlay.data)) {
+          for (const row of rows ?? []) {
+            const key = `${group}\0${row?.key ?? ''}\0${row?.ja ?? ''}`
+            if (!overlaidRegularZh.has(key)) overlaidRegularZh.set(key, `${row?.zh ?? ''}`)
+          }
+        }
+        correctedVoiceRows = new Map()
+        for (const [formId, rows] of rawPlan) {
+          correctedVoiceRows.set(
+            formId,
+            rows.map((row) => {
+              if (row.textSource === 'subtitle') return row
+              const sourceGroup = row.from ?? formId
+              const overlaid = overlaidRegularZh.get(`${sourceGroup}\0${row.key}\0${row.ja}`)
+              return overlaid != null ? { ...row, zh: overlaid } : row
+            }),
+          )
+        }
         // 分组与排序在这里算一次，逐行渲染只查表（与下面那三类校正同一条纪律）
         npcVoiceGroups = buildNpcVoiceBook(npc?.data ?? null)
-        // 归属/槽位/文本三类校正**在这里算一次**，渲染只查表。
-        // 少一个包就少一个判据（形态码表缺了就退化成「谁都不挪」），不报错也不硬撑。
-        correctedVoiceRows = planVoiceCorrections({
-          voice: voiceLode?.data ?? null,
-          subtitleJa: subtitleJa?.data ?? null,
-          subtitleZh: subtitleZh?.data ?? null,
-          seasonalShips: seasonalVoiceLode?.data?.ships ?? null,
-          codeMap: kcwikiLode?.data ? buildShipFormCodeMap(kcwikiLode.data) : null,
-        }).rowsByForm
         abyssSubtitleByMst = new Map()
         for (const [key, raw] of Object.entries<any>(subtitleEnemiesLode?.data ?? {})) {
           const entries = Array.isArray(raw) ? raw : [raw]
@@ -14880,10 +14980,15 @@ registerModule({
             for (let next = anchor + 1; candidates.includes(next); next++) exactIds.push(next)
             for (const candidateId of exactIds) {
               const known = abyssSubtitleByMst.get(candidateId) ?? []
+              const jaText = `${line?.jp ?? ''}`.trim()
+              const firstPartyAbyssZh = resolveFirstPartyAbyssZh(
+                kumaVoiceZhLode?.data ?? null,
+                jaText,
+              )
               const entry = {
                 key,
-                ja: `${line?.jp ?? ''}`.trim(),
-                zh: `${line?.zh ?? ''}`.trim(),
+                ja: jaText,
+                zh: firstPartyAbyssZh || `${line?.zh ?? ''}`.trim(),
               }
               if (!known.some((item) => item.key === key && item.ja === entry.ja)) known.push(entry)
               abyssSubtitleByMst.set(candidateId, known)
@@ -14897,12 +15002,13 @@ registerModule({
           kumaVoiceZhLode?.data,
           kumaVoiceLode?.data?.ships ?? {},
         )
-        abyssZhByJa = new Map()
-        for (const [id, lines] of Object.entries<any>(regularOverlay.data)) {
-          if (Number(id) >= 1_500) supplementVoiceZhByJa(abyssZhByJa, lines)
-        }
+        // 深海同句译文：第一方优先（abyssByJa → kuma-abyss-voice → kcwiki>=1500 → subtitle-enemies）
+        abyssZhByJa = voiceOverlayAbyssJaIndex(kumaVoiceZhLode?.data ?? null)
         for (const lines of Object.values<any>(kumaAbyssVoiceLode?.data?.ships ?? {})) {
           supplementVoiceZhByJa(abyssZhByJa, lines)
+        }
+        for (const [id, lines] of Object.entries<any>(regularOverlay.data)) {
+          if (Number(id) >= 1_500) supplementVoiceZhByJa(abyssZhByJa, lines)
         }
         for (const raw of Object.values<any>(subtitleEnemiesLode?.data ?? {})) {
           const lines = (Array.isArray(raw) ? raw : [raw]).map((line) => ({

@@ -1,0 +1,73 @@
+{
+  "meta": {
+    "category": "regular",
+    "scope": "396-gambier-bay",
+    "ships": [
+      396,
+      544
+    ],
+    "note": "甘比尔湾 / 甘比尔湾改"
+  },
+  "entries": [
+    {
+      "ja": "Good morning. Admiral? Gambier Bay 元気です！今日も頑張ります！きっと！",
+      "zh": "早安，提督？甘比尔湾精神满满！今天也会好好加油的！一定！",
+      "key": "344a-Intro"
+    },
+    {
+      "ja": "これですか。なるほど。いいですね！ Good!",
+      "zh": "是这个吗？原来如此，真不错呢！太棒了！",
+      "key": "344a-Equip2"
+    },
+    {
+      "ja": "Night battle? 今の私はなら、行ける？いやいや、ムリムリムリ！やっぱり夜は駄目ですよ～",
+      "zh": "夜战？现在的我，或许能行？不不不，不行不行绝对不行！果然晚上还是算了吧～",
+      "key": "344a-NightBattle"
+    },
+    {
+      "ja": "It's a pleasure to meet you. My name is Gambier Bay. ふわわ！撃たないで！ふわ～っ、よ...良かった～",
+      "zh": "很高兴见到您，我的名字叫甘比尔湾。呜哇哇！别开炮啊！呼～太……太好了～",
+      "key": "344-Intro"
+    },
+    {
+      "ja": "He...hello?",
+      "zh": "您……您好？",
+      "key": "344-Sec1"
+    },
+    {
+      "ja": "へ？なんですか？ Catwalk? 違いますって！",
+      "zh": "诶？什么呀？T台？都说了不是啦！",
+      "key": "344-Sec2"
+    },
+    {
+      "ja": "Admiral, 何...何ですか？あ、あ...はい、了解！I'm doing well. Thanks.",
+      "zh": "提督，有……有什么事吗？啊、啊……是，明白了！我很好，谢谢关心",
+      "key": "344-Sec3"
+    },
+    {
+      "ja": "ほ～なるほど！",
+      "zh": "哦～原来如此！",
+      "key": "344-Equip2"
+    },
+    {
+      "ja": "あ、もう無理だもう...こんなの... Admiral, can I go to the hospital for a while?",
+      "zh": "啊，实在扛不住了……这种阵仗……提督，我能去医院待一会儿吗？",
+      "key": "344-DockMedDmg"
+    },
+    {
+      "ja": "CVE-73, Gambier Bay, しゅ...出撃します！怖すぎ。",
+      "zh": "CVE-73，甘比尔湾，出……出击！太可怕了",
+      "key": "344-FleetOrg"
+    },
+    {
+      "ja": "Night Battle? ムリムリムリムリ！危ないですって！",
+      "zh": "夜战？不行不行绝对不行！都说了很危险的！",
+      "key": "344-NightBattle"
+    },
+    {
+      "ja": "こんなの絶対無理！I am not good.",
+      "zh": "这种阵仗绝对扛不住！我真不行了",
+      "key": "344-MedDmg"
+    }
+  ]
+}

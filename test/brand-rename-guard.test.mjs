@@ -49,8 +49,11 @@ const audit = (sources, entries) => {
 test('受控文件旧名不超过逐行白名单，清单本身及所有条目均实命中', () => {
   const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z'],
     { cwd: root, windowsHide: true }).toString('utf8').split('\0').filter(Boolean)
-  const sources = new Map([...new Set(files)].map((file) =>
-    [file, fs.readFileSync(path.join(root, file), 'utf8')]))
+  const sources = new Map(
+    [...new Set(files)]
+      .filter((file) => fs.existsSync(path.join(root, file)))
+      .map((file) => [file, fs.readFileSync(path.join(root, file), 'utf8')]),
+  )
   assert.deepEqual(audit(sources, allowlist), [])
 })
 

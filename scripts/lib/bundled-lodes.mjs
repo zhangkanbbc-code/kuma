@@ -49,9 +49,10 @@ export const REDISTRIBUTABLE_LICENSES = new Set([
  * 同级同灰度，挡住它只会让台词卷变成半张对照表。
  * 它同样抓不回来：`lodes:fetch` 一行都不该动它，逐句订正直接改包文件。
  *
- * `kuma-voice-zh`（2026-09-04）是同域的译文 overlay：上游已有台词行，
- * 但中文栏为空或照抄英文原文时才把第一方译文叠上去。它从仓内维护者清单和两份
- * 随包上游台词生成，通用抓取不碰；上游补上中文即退役，日文原文漂移即停用。
+ * `kuma-voice-zh`（2026-09-04 初版；2026-12-07 升级为 v2 第一方优先译文层）：
+ * 已接管条目（`scoped` / `byJa` / `abyssByJa`）优先于上游中文译文，未接管条目无缝回退上游。
+ * 由 `npm run lodes:voice-overlay` 从 `scripts/voice-zh/` 分片目录零网络编译生成，
+ * 通用抓取不碰；上游 `ja` 漂移时跳过该条并告警。
  *
  * **这两个包的 note 归属**：它们不在 lode-sources.json 里，所以两份文案都住在包自己的
  * meta 里——`meta.note` 是玩家可见的（lodeCredit 渲染进「源」悬停，只写一两句人话），

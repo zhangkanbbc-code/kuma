@@ -1,0 +1,152 @@
+{
+  "meta": {
+    "category": "regular",
+    "scope": "747-reno-k",
+    "ships": [
+      747
+    ],
+    "note": "里诺改"
+  },
+  "entries": [
+    {
+      "ja": "USS Reno, locked and loaded! Let’s gear it up again today, Boss!",
+      "zh": "美国海军里诺，全副武装准备就绪！今天也干劲满满上吧，老大！",
+      "key": "591a-Intro"
+    },
+    {
+      "ja": "Ready when you are! Let’s get moving, Boss!",
+      "zh": "随时都能动身！咱们出发吧，老大！",
+      "key": "591a-Sec1"
+    },
+    {
+      "ja": "Forget about it, we’re a team right?",
+      "zh": "别见外啦，咱们不是一伙儿的嘛？",
+      "key": "591a-Sec2"
+    },
+    {
+      "ja": "Awesome!! いいね、Thanks Boss!",
+      "zh": "太棒了！！真不错，谢啦老大！",
+      "key": "591a-Equip2"
+    },
+    {
+      "ja": "てっぺん回ったね。眠いかい？I’m running your schedule today, just leave it to me.",
+      "zh": "已经过午夜啦，困不困？今天的日程归我管，放心交给我吧",
+      "key": "591a-0000"
+    },
+    {
+      "ja": "It’s one o’clock! 夜は始まったばかりさ。",
+      "zh": "一点啦！夜生活才刚刚开始呢",
+      "key": "591a-0100"
+    },
+    {
+      "ja": "It’s two o’clock! Hmm…Time of「ウシミツ」って言うんだ、なるほどね。",
+      "zh": "两点啦！嗯……这钟点叫「丑时三刻」啊，原来如此",
+      "key": "591a-0200"
+    },
+    {
+      "ja": "Three o’clock…oh, coffee? Thanks Boss! うん、うまいよ！目が覚めた。",
+      "zh": "三点了……哦，咖啡？谢啦老大！嗯，味道不错！这下精神多了",
+      "key": "591a-0300"
+    },
+    {
+      "ja": "It’s four o’clock! もうすぐ朝かぁ…You wanna hit the sack for a bit?",
+      "zh": "四点啦！天都快亮了……你要不要先去补个觉？",
+      "key": "591a-0400"
+    },
+    {
+      "ja": "It’s five o’clock! Morning’s here! Time to gear up!",
+      "zh": "五点啦！天亮咯！收拾收拾准备干活！",
+      "key": "591a-0500"
+    },
+    {
+      "ja": "Six o’clock! さぁ、朝だ！Rise ‘n shine!　総員、起こ〜し！",
+      "zh": "六点啦！来，天亮了！大伙儿醒醒！全员起～床！",
+      "key": "591a-0600"
+    },
+    {
+      "ja": "Seven o’clock! Breakfast is ready! You good with scrambled eggs?",
+      "zh": "七点啦！早饭做好咯！来点炒蛋行不行？",
+      "key": "591a-0700"
+    },
+    {
+      "ja": "It’s eight o’clock! Alright, time to hit the waters! さぁBoss、今日も元気に行こう！",
+      "zh": "八点啦！好嘞，该出海干活了！走吧老大，今天也要精神抖擞！",
+      "key": "591a-0800"
+    },
+    {
+      "ja": "It’s nine! Alright, let’s format the fleet! 空母に戦艦、防空なあたしに駆逐艦たち。いいね、バッチリだ！",
+      "zh": "九点啦！来，把舰队编起来！航母配战舰，负责防空的我再带上驱逐舰们。漂亮，稳妥得很！",
+      "key": "591a-0900"
+    },
+    {
+      "ja": "It’s ten o’clock! おっ、艦載機の編隊だね。あれは…Jill？ほぉ、天山ってんだ。うん、覚えたよ。",
+      "zh": "十点啦！哦，是舰载机编队啊。那个是……吉尔？嚯，原来叫「天山」啊。行，我记住了",
+      "key": "591a-1000"
+    },
+    {
+      "ja": "Eleven already?! Man, I gotta start getting lunch ready. Boss、海の上のメシは美味いよ！…ああ、知ってたか。うん。",
+      "zh": "都十一点了？！哎呀，得赶紧准备午饭了。老大，海上的饭菜可香着呢！……哦，你早就知道啦，那就好",
+      "key": "591a-1100"
+    },
+    {
+      "ja": "High noon! Alright, it’s lunch time! Boss、一緒に食べよう！",
+      "zh": "正午到啦！好嘞，午饭时间！老大，一块儿吃吧！",
+      "key": "591a-1200"
+    },
+    {
+      "ja": "It’s one o’clock. 食事の後はちょこっとおやすみ…Sis said the same thing.",
+      "zh": "一点了。吃饱饭得稍微歇一会儿……我老姐也这么说过",
+      "key": "591a-1300"
+    },
+    {
+      "ja": "It’s two o’clock…おっ、アレは…伊号？しかも、Number 41？！マジか、Seriously?! We gotta be on high alert!",
+      "zh": "两点了……咦，那艘是……伊号潜艇？而且还是伊41？！不是吧，开什么玩笑？！大伙儿赶紧拉响最高警戒！",
+      "key": "591a-1400"
+    },
+    {
+      "ja": "Alert! All ships, man your battle stations! …時間？！えっと…It’s three o’clock!…警戒、対潜警戒ッ！！",
+      "zh": "警报！全舰进入战斗位置！……报时？！呃……现在三点啦！……警戒，反潜警戒！！",
+      "key": "591a-1500"
+    },
+    {
+      "ja": "Four o’clock…wait, they’re friendly? Are you for real?! …Thank God、よかったー。安心したぜ、マジで…。",
+      "zh": "四点了……等等，你说那是友军？真的假的？！……谢天谢地，太好了——我是真松了口气……",
+      "key": "591a-1600"
+    },
+    {
+      "ja": "Five o’clock. …Man, the sunset is beautiful, Boss! そろそろ港に戻ろう。…はあ〜ぁ、今日もなんだか疲れたなぁ…",
+      "zh": "五点了……哇，老大，这晚霞真够好看的！差不多该回港了吧……哈啊～今天也不知道忙啥了，莫名其妙挺累的……",
+      "key": "591a-1700"
+    },
+    {
+      "ja": "It’s Six! 夕飯はあたしが作ろうか。Let me handle it ‘n cook up some fast food, ‘kay? よし、待ってろ！",
+      "zh": "六点啦！晚饭我来做吧。交给我，给你整点快手菜，行不？好嘞，等着啊！",
+      "key": "591a-1800"
+    },
+    {
+      "ja": "Seven o’clock! Kept you waitin’, huh? It’s done! 大皿だけどいいよなぁ。さぁBoss、召し上がれ！",
+      "zh": "七点啦！久等了吧？做好咯！用大盘子直接端上来的，不介意吧？来吧老大，开吃！",
+      "key": "591a-1900"
+    },
+    {
+      "ja": "It’s Eight o’clock! どう？このハーブとニンニクを効かせた羊のロースト、イケるだろう？ビールも進むぜ！Boss、さぁ、どんどんいってくれ！",
+      "zh": "八点啦！怎么样？这道加足了香草和大蒜的烤羊肉，够味吧？配啤酒简直绝了！老大，别客气，放开吃！",
+      "key": "591a-2000"
+    },
+    {
+      "ja": "It’s nine o’clock! Boss、気持ちよく食べてくれて、嬉しいぜ！また作るからなぁ、right? I knew you’d like it!",
+      "zh": "九点啦！老大，看你吃得这么香，我真高兴！下次再给你做，好不好？我就知道你肯定爱吃！",
+      "key": "591a-2100"
+    },
+    {
+      "ja": "It’s ten o’clock. Sis?... ああー、姉貴はここの駆逐艦にビビりすぎだよなぁー。なんだってんだよ…。",
+      "zh": "十点了。老姐？……唉，我老姐也太怕这儿的驱逐舰了吧。真是搞不懂……",
+      "key": "591a-2200"
+    },
+    {
+      "ja": "It’s eleven o’clock. Man, time really flies when you’re having fun…!",
+      "zh": "十一点啦。哎呀，玩得开心的时候，时间过得可真快啊……！",
+      "key": "591a-2300"
+    }
+  ]
+}

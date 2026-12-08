@@ -1,0 +1,152 @@
+{
+  "meta": {
+    "category": "regular",
+    "scope": "991-reno",
+    "ships": [
+      991
+    ],
+    "note": "里诺"
+  },
+  "entries": [
+    {
+      "ja": "Yo, what’s up? I’m Reno. あんたが、この艦隊の噂のBossってか？いいね、楽しみだ。Sis同様によろしくな！",
+      "zh": "哟，近来如何？我是里诺。你就是大伙儿口中那位舰队老大吧？挺不错嘛，我很期待哦。以后就跟我老姐一样，请多关照啦！",
+      "key": "591-Intro"
+    },
+    {
+      "ja": "Good to go! Let’s move!",
+      "zh": "准备妥当！咱们出发！",
+      "key": "591-Sec1"
+    },
+    {
+      "ja": "そうさぁ、油断は大敵さ。うん、シメて行こう、no biggie！",
+      "zh": "就是嘛，大意可是头号大敌。嗯，打起精神来，小菜一碟！",
+      "key": "591-Sec2"
+    },
+    {
+      "ja": "なんだなぁんだ、Boss？装備の面倒は自分で見れるさぁ。ああ、任せてもらっていいぜ。 Leave it to Yours Truly!",
+      "zh": "怎么了怎么了，老大？我自己的装备自己能打理好啦。嗯，放心交给我就是了，全包在咱身上！",
+      "key": "591-Sec3"
+    },
+    {
+      "ja": "New ship is ready! またにぎやかになるね。",
+      "zh": "新船造好啦！这下又更热闹咯",
+      "key": "591-ConstComplete"
+    },
+    {
+      "ja": "Operation complete! Back at base, baby!",
+      "zh": "作战完成！伙计们，凯旋回港啦！",
+      "key": "591-Return"
+    },
+    {
+      "ja": "Checkin’ the situation? Got it. Sit tight!",
+      "zh": "要核对战况了？明白，你稍等一下！",
+      "key": "591-Achievement"
+    },
+    {
+      "ja": "Sweet! Appreciated!",
+      "zh": "赞！谢啦！",
+      "key": "591-Equip1"
+    },
+    {
+      "ja": "イイね、もらっとく！Thanks, Boss!",
+      "zh": "不错哦，我收下啦！谢了，老大！",
+      "key": "591-Equip2"
+    },
+    {
+      "ja": "Oof…gotta take a little breather.",
+      "zh": "唔……我得喘口气儿",
+      "key": "591-DockLightDmg"
+    },
+    {
+      "ja": "Geez…悪りぃ、I’m crushin’ for a bit.",
+      "zh": "啧……不好意思，我得趴窝歇一会儿",
+      "key": "591-DockMedDmg"
+    },
+    {
+      "ja": "USS Reno、仕事の時間さぁ。Sortieing! Let’s move out!",
+      "zh": "美国海军里诺，开工时间到啦。出击！大伙儿跟我上！",
+      "key": "591-FleetOrg"
+    },
+    {
+      "ja": "Atlanta Class Reno、出撃するッ！Let’s do this…I got this!",
+      "zh": "亚特兰大级里诺，出击！干就完了……包在我身上！",
+      "key": "591-Sortie"
+    },
+    {
+      "ja": "Bogey spotted! Engagement!",
+      "zh": "发现敌机！准备迎战！",
+      "key": "591-Battle"
+    },
+    {
+      "ja": "It’s…on!",
+      "zh": "好戏……开场！",
+      "key": "591-Atk1"
+    },
+    {
+      "ja": "かかって来い...! Alright, let’s show ‘em what we got!",
+      "zh": "放马过来……！好嘞，让那帮家伙见识见识咱的厉害！",
+      "key": "591-Atk2"
+    },
+    {
+      "ja": "甘いね、You’re going down!",
+      "zh": "想得美，给我沉下去吧！",
+      "key": "591-NightBattle"
+    },
+    {
+      "ja": "Dammit…they got me…!",
+      "zh": "该死……挨了一记……！",
+      "key": "591-LightDmg1"
+    },
+    {
+      "ja": "Bullshit…くそぉ…！！",
+      "zh": "胡扯……可恶……！！",
+      "key": "591-LightDmg2"
+    },
+    {
+      "ja": "Son-of-a...they actually got a piece of me?! ぐっ、沈むかよ…。",
+      "zh": "混账……居然还真被他们咬下一口？！唔，我哪会这么容易沉……",
+      "key": "591-MedDmg"
+    },
+    {
+      "ja": "Oh…Wha- me? Sinking…?! This is…where it ends…?！ Hell no…! I’m not gonna -",
+      "zh": "啊……什——我？要沉了……？！这就……到头了吗……？！少开玩笑了……！我绝不会——",
+      "key": "591-Sunk"
+    },
+    {
+      "ja": "Hell yeah!! やったぜぇ！How ya like me now?!",
+      "zh": "爽爆啦！！干得漂亮！这下服气了吧？！",
+      "key": "591-MVP"
+    },
+    {
+      "ja": "Heeey Boss! You called for me? Hold on Boss, a…ring for me?! Seriously?! You…know…exactly what you’re doing, right? …Thanks…I-um-I’m keeping it. あ…りがどう…。",
+      "zh": "喂——老大！你找我啊？等下，老大，戒……戒指给我的？！真的假的？！你……心里很清楚自己在干嘛吧？……谢了……我、呃，那我就收下啦。谢……谢你……",
+      "key": "591-Proposal"
+    },
+    {
+      "ja": "Name’s Reno, an Anti-Air cruiser! Glad to be on board! そうさぁ、あのアトランタ級だぜ！任務部隊に随伴する、防空戦力の中核として活躍したさぁ。そうだな、空に関しては問題ない。海の中には…注意が必要だな。Watchin’ The Deep too! Got it covered.",
+      "zh": "我叫里诺，防空巡洋舰！很高兴加入舰队！没错，就是那个大名鼎鼎的亚特兰大级！作为任务部队的随行舰，我可是防空战力的核心主力哦。对空这一块绝对没问题，不过海里头……就得多留个心眼了。水下的动静我也会盯紧的！包在我身上",
+      "key": "591-LibIntro"
+    },
+    {
+      "ja": "Sweet! Let’s move, Boss!",
+      "zh": "漂亮！咱们上吧，老大！",
+      "key": "591-Equip3"
+    },
+    {
+      "ja": "Thanks. I’m stuffed!",
+      "zh": "谢啦，吃得饱饱的！",
+      "key": "591-Resupply"
+    },
+    {
+      "ja": "Something wrong, Boss? Need a break? コーヒーでも煎れようか？熱いやつ。Okay、待っててな。",
+      "zh": "怎么了，老大？要歇会儿吗？我给你煮杯咖啡吧，热乎的。好嘞，稍微等我一下啊",
+      "key": "591-SecWed"
+    },
+    {
+      "ja": "Oh. Hey Sis, ‘s up? うん、うまくやってるよ。They’re all great guys, honestly. ああ、わかってる、海ぃ中だろう？注意してるさぁ。Gotta stay sharp!",
+      "zh": "哦，姐，最近咋样？嗯，我在这儿混得挺顺的，大家人其实都特别好。……行啦，我知道，你说的是海里对吧？我有盯着呢。必须得打起十二分精神才行！",
+      "key": "591-Idle"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "meta": {
+    "id": "168-urakaze",
+    "category": "regular",
+    "shipIds": [
+      168
+    ],
+    "name": "浦风"
+  },
+  "entries": [
+    {
+      "ja": "素敵じゃね。",
+      "zh": "真不赖嘛"
+    }
+  ]
+}

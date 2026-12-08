@@ -1,0 +1,17 @@
+{
+  "meta": {
+    "id": "034-akatsuki",
+    "category": "regular",
+    "shipIds": [
+      34,
+      234
+    ],
+    "name": "晓"
+  },
+  "entries": [
+    {
+      "ja": "本日はお日柄もよく、なのです",
+      "zh": "今天真是个黄道吉日呢"
+    }
+  ]
+}

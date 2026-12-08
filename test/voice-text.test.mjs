@@ -117,10 +117,24 @@ test('译文 overlay 包的每一行译文都已合体例', (t) => {
   }
   const bad = []
   for (const [key, row] of Object.entries(pack.data.entries ?? {})) {
-    if (!isVoiceTextNormalized(row.zh)) bad.push(key)
+    if (!isVoiceTextNormalized(row.zh)) bad.push(`entries.${key}`)
   }
-  for (const [index, row] of (pack.data.byJa ?? []).entries()) {
-    if (!isVoiceTextNormalized(row.zh)) bad.push(`byJa[${index}]`)
+  if (Array.isArray(pack.data.byJa)) {
+    for (const [index, row] of pack.data.byJa.entries()) {
+      if (!isVoiceTextNormalized(row.zh)) bad.push(`byJa[${index}]`)
+    }
+  } else {
+    for (const [key, zh] of Object.entries(pack.data.byJa ?? {})) {
+      if (!isVoiceTextNormalized(zh)) bad.push(`byJa.${key.slice(0, 24)}`)
+    }
+  }
+  for (const [bucketName, bucket] of Object.entries(pack.data.scoped ?? {})) {
+    for (const [key, row] of Object.entries(bucket ?? {})) {
+      if (!isVoiceTextNormalized(row.zh)) bad.push(`scoped.${bucketName}.${key}`)
+    }
+  }
+  for (const [key, zh] of Object.entries(pack.data.abyssByJa ?? {})) {
+    if (!isVoiceTextNormalized(zh)) bad.push(`abyssByJa.${key.slice(0, 24)}`)
   }
   assert.deepEqual(bad.slice(0, 8), [], `${bad.length} 行不合标点体例`)
 })
@@ -160,7 +174,7 @@ test('显示面两处都过同一份归一：图鉴台词卷与实时字幕浮�
   assert.match(catalog, /const zhText = simplifyZh\(normalizeVoiceText\(zh\)\)/)
   assert.match(catalog, /const seasonZh = simplifyZh\(normalizeVoiceText\(line\.zh\)\)/)
   // 实时字幕：中文那一支过归一，日文回退不动（那是原文转写，不是我们的翻译）
-  assert.match(subtitle, /const overlayZh = isUntranslatedVoiceText\(zhLine\)/)
+  assert.match(subtitle, /resolveFirstPartyVoiceZh\(voiceOverlayData,/)
   assert.match(subtitle, /text = overlayZh[\s\S]*?simplifyZh\(normalizeVoiceText\(overlayZh\)\)/)
   assert.match(subtitle, /: zhLine\s*\n?\s*\? simplifyZh\(normalizeVoiceText\(zhLine\)\)/)
   assert.doesNotMatch(subtitle, /normalizeVoiceText\(\s*`\$\{subtitleJa/, '日文回退被误过归一了')

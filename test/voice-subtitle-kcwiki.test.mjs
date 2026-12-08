@@ -43,7 +43,7 @@ test('飛龍改三按档名重归属的 621-FleetOrg 在没有 subtitle 表时�
   ]
   const cue = { kind: 'ship', mstId: 1031, voiceId: 13 }
   const lines = await captionsFromLodes({ lodes, ships }, cue)
-  assert.equal(lines[0]?.text, '好！第二航空战队，旗舰，改装飞龙！出击！上吧！')
+  assert.equal(lines[0]?.text, '好！第二航空战队旗舰，改装飞龙，出击！冲吧！')
   const withSubtitle = await captionsFromLodes({
     lodes: { ...lodes, 'subtitle-zh': { data: { 1031: { 13: '本形态字幕已有中文' } } } }, ships,
   }, cue)
@@ -65,16 +65,17 @@ test('同一格 subtitle 有值时，kcwiki 一个字都不许顶上去', () => 
   assert.equal(text, '音轨转写的那一句', 'kcwiki 覆盖了音轨转写——文本权威反了')
 })
 
-test('subtitle 中文栏照抄英文时按日文原文取 overlay，已有中文仍然优先', () => {
+test('subtitle 有值时第一方 overlay 优先覆盖，未接管句无缝回退 subtitle 已有中文', () => {
   const voiceOverlayZhByJa = new Map([['Openfire!', '开火！']])
   const setup = {
     voiceFallbackOf: chain(100),
-    subtitleJa: { 100: { 2: ' Open fire! ', 3: 'Open fire!' } },
-    subtitleZh: { 100: { 2: 'Open fire!', 3: '已有中文' } },
+    subtitleJa: { 100: { 2: ' Open fire! ', 3: 'Open fire!', 4: '未接管原文' } },
+    subtitleZh: { 100: { 2: 'Open fire!', 3: '已有中文', 4: '已有中文' } },
     voiceOverlayZhByJa,
   }
   assert.equal(textOf(setup, 100, 2), '开火！')
-  assert.equal(textOf(setup, 100, 3), '已有中文')
+  assert.equal(textOf(setup, 100, 3), '开火！')
+  assert.equal(textOf(setup, 100, 4), '已有中文')
 })
 
 test('subtitle 缺这一格时 kcwiki 补上', () => {
@@ -467,7 +468,7 @@ test('改形态的 wikiwiki 原文按同句复用未改形态舰娘百科中文'
   assert.equal(lines[0]?.text, '未改形态的百科中文')
 })
 
-test('同一句 subtitle 与第一方自译包都有中文时仍取 subtitle', async () => {
+test('同一句 subtitle 与第一方自译包都有中文时，第一方自译包优先', async () => {
   const ja = '字幕包にも自訳にもある台詞'
   const lines = await captionsFromLodes(
     {
@@ -501,7 +502,7 @@ test('同一句 subtitle 与第一方自译包都有中文时仍取 subtitle', a
     },
     { kind: 'ship', mstId: 200, voiceId: 5 },
   )
-  assert.equal(lines[0]?.text, 'subtitle 的中文')
+  assert.equal(lines[0]?.text, '第一方自译包的中文')
 })
 
 test('深海原文按同句复用舰娘百科中文，无中文时仍显示日文', async () => {

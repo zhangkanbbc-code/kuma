@@ -265,22 +265,27 @@ const validData = {
     },
   },
   'kuma-voice-zh': {
-    schemaVersion: 1,
-    compiledAt: '2026-09-04',
-    entries: {
-      '021-Atk1': {
-        pack: 'kcwiki-voice',
-        ja: 'Burning Love！！',
-        zh: '燃烧的爱！！',
-        draft: true,
+    schemaVersion: 2,
+    compiledAt: '2026-12-07',
+    byJa: {
+      'BurningLove!!': '燃烧的爱！！',
+      'Openfire!': '开火！',
+    },
+    scoped: {
+      'kcwiki-voice': {
+        '021-Atk1': { ja: 'Burning Love！！', zh: '燃烧的爱！！', draft: true },
+        '993-EmptyJa': { ja: '', zh: '空日文锚定译文' },
       },
-      '035-Sec1TenthAnniversary': {
-        pack: 'kcwiki-seasonal-voice',
-        ja: '原文',
-        zh: '译文',
+      'kcwiki-seasonal-voice': {
+        '035-Sec1TenthAnniversary': { ja: '原文', zh: '译文' },
+      },
+      subtitle: {
+        '78:15': { ja: 'Burning Love！！', zh: '燃烧的爱！！' },
       },
     },
-    byJa: [{ ja: 'Open fire!', zh: '开火！' }],
+    abyssByJa: {
+      'シズンデ？': '沉下去吧？',
+    },
   },
   'kcwiki-seasonal-voice': {
     schemaVersion: 1,
@@ -1029,6 +1034,107 @@ test('source manifest, validators, and fixtures cover the same 56 lode packs', (
     assert.equal(validateLodePack(pack(id, validData[id])).ok, true, `${id} valid fixture`)
     assert.equal(validateLodePack(pack(id, invalidData[id])).ok, false, `${id} invalid fixture`)
   }
+})
+
+test('kuma-voice-zh 校验同时支持 v2（byJa/scoped/abyssByJa）与 v1 兼容，并拦截非法样本', () => {
+  // v1 兼容样本（entries + 数组型 byJa）照旧通过
+  assert.equal(
+    validateLodePack(
+      pack('kuma-voice-zh', {
+        schemaVersion: 1,
+        compiledAt: '2026-09-04',
+        entries: {
+          '021-Atk1': {
+            pack: 'kcwiki-voice',
+            ja: 'Burning Love！！',
+            zh: '燃烧的爱！！',
+            draft: true,
+          },
+        },
+        byJa: [{ ja: 'Open fire!', zh: '开火！' }],
+      }),
+    ).ok,
+    true,
+  )
+
+  // v2 最小合法样本（仅 byJa 对象）
+  assert.equal(
+    validateLodePack(
+      pack('kuma-voice-zh', {
+        schemaVersion: 2,
+        compiledAt: '2026-12-07',
+        byJa: { 'Openfire!': '开火！' },
+      }),
+    ).ok,
+    true,
+  )
+
+  // 非法 schemaVersion
+  assert.equal(
+    validateLodePack(
+      pack('kuma-voice-zh', {
+        schemaVersion: 3,
+        compiledAt: '2026-12-07',
+        byJa: { 'Openfire!': '开火！' },
+      }),
+    ).ok,
+    false,
+  )
+
+  // v2 scoped 出现未知分桶名
+  assert.equal(
+    validateLodePack(
+      pack('kuma-voice-zh', {
+        schemaVersion: 2,
+        compiledAt: '2026-12-07',
+        byJa: {},
+        scoped: {
+          'wikiwiki-voice': { '100-1': { ja: '原文', zh: '译文' } },
+        },
+      }),
+    ).ok,
+    false,
+  )
+
+  // v2 byJa 空译文必须拒收
+  assert.equal(
+    validateLodePack(
+      pack('kuma-voice-zh', {
+        schemaVersion: 2,
+        compiledAt: '2026-12-07',
+        byJa: { 'Openfire!': '' },
+      }),
+    ).ok,
+    false,
+  )
+
+  // v2 abyssByJa 空译文或非字符串必须拒收
+  assert.equal(
+    validateLodePack(
+      pack('kuma-voice-zh', {
+        schemaVersion: 2,
+        compiledAt: '2026-12-07',
+        byJa: {},
+        abyssByJa: { 'シズンデ？': '' },
+      }),
+    ).ok,
+    false,
+  )
+
+  // v2 scoped 条目缺 zh 或 draft 非 true 必须拒收
+  assert.equal(
+    validateLodePack(
+      pack('kuma-voice-zh', {
+        schemaVersion: 2,
+        compiledAt: '2026-12-07',
+        byJa: {},
+        scoped: {
+          subtitle: { '78:15': { ja: '原文', zh: '译文', draft: false } },
+        },
+      }),
+    ).ok,
+    false,
+  )
 })
 
 test('维护者侧专用的 eo-quests 运行时零读取，且打包一定被排除', () => {

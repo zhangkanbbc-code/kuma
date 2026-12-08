@@ -1,0 +1,31 @@
+{
+  "meta": {
+    "category": "scoped",
+    "note": "跨族共享短句异译覆盖与上游空 ja / 错栏锚定行（按 pack + key 精确绑定）"
+  },
+  "scoped": {
+    "kcwiki-voice": [
+      {
+        "key": "593-DockMedDmg",
+        "ja": "やっべ、こりゃーダメだ。休むぜ～いいだろ？",
+        "zh": "糟了，这下顶不住了。我先去歇着啦～行吧？",
+        "note": "mstId=993 错栏台词（上游 ja 为空、日文原文填在 zh 栏）"
+      },
+      {
+        "key": "531-Equip1",
+        "ja": "Thanks a lot.",
+        "zh": "非常感谢您",
+        "note": "931 Ranger 礼貌敬语异译（byJa 保留 920 Samuel B. Roberts Mk.II 通用「非常感谢」）"
+      }
+    ],
+    "kcwiki-seasonal-voice": [],
+    "subtitle": [
+      {
+        "key": "931:9",
+        "ja": "Thanks a lot.",
+        "zh": "非常感谢您",
+        "note": "931 Ranger 礼貌敬语异译（byJa 保留 920 Samuel B. Roberts Mk.II 通用「非常感谢」）"
+      }
+    ]
+  }
+}

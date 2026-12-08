@@ -19,7 +19,9 @@ test('Git 受控文本不含本机路径', () => {
   const hits = []
   for (const file of files) {
     if (binaryExtension.test(file)) continue
-    const source = fs.readFileSync(path.join(root, file), 'utf8')
+    const full = path.join(root, file)
+    if (!fs.existsSync(full)) continue
+    const source = fs.readFileSync(full, 'utf8')
     for (const [index, line] of source.split(/\r\n|\n|\r/).entries()) {
       if (localPath.test(line)) hits.push(`${file}:${index + 1}: ${line}`)
     }

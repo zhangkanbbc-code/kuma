@@ -1,0 +1,16 @@
+{
+  "meta": {
+    "id": "079-haruna",
+    "category": "regular",
+    "shipIds": [
+      79
+    ],
+    "name": "榛名"
+  },
+  "entries": [
+    {
+      "ja": "はい、榛名は大丈夫です！",
+      "zh": "是的，榛名没问题的！"
+    }
+  ]
+}

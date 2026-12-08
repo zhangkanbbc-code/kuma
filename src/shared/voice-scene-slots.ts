@@ -601,9 +601,8 @@ export const regularSubtitleSlots = (input: {
     const jaReal = isSubtitlePlaceholder(jaText) ? '' : jaText
     const zhReal = isSubtitlePlaceholder(zhText) ? '' : zhText
     if (!jaReal && !zhReal) continue
-    // 季节污染：**以中文列比对**——④-a 那道双源取证就是这么判的（`trueZh` vs 季节行的 `zh`），
-    // 判据一个字没动，动的只是查表面（沿改装链，见函数头）。中文缺席时才退到日文列。
-    if (isSeasonalText?.(zhReal || jaReal)) continue
+    // 季节污染：双通道比对（日文原文优先，原始中文兜底），确保覆盖季节译文后孤条判定 0 漂移。
+    if ((jaReal && isSeasonalText?.(jaReal)) || (zhReal && isSeasonalText?.(zhReal))) continue
     slots.push(slot)
   }
   return slots.sort((left, right) => left - right)
@@ -658,10 +657,14 @@ export interface VoiceCorrectionInput {
   subtitleJa: Record<string, Record<string, string> | undefined> | null | undefined
   /** subtitle-zh 的 data：mstId → 槽位 → 中文 */
   subtitleZh: Record<string, Record<string, string> | undefined> | null | undefined
-  /** kcwiki-seasonal-voice 的 `data.ships`：mstId → 季节台词行（只用其中的 zh） */
-  seasonalShips: Record<string, { zh?: string }[] | undefined> | null | undefined
+  /** kcwiki-seasonal-voice 的 `data.ships`：mstId → 季节台词行（双通道取证：优先 ja，zh 兜底） */
+  seasonalShips: Record<string, { ja?: string; zh?: string }[] | undefined> | null | undefined
   /** 形态码 → mstId（`buildShipFormCodeMap` 的产物） */
   codeMap: Map<string, number> | null | undefined
+  /**
+   * 可选：audio-text 档第一方中文译文解析器（命中时优先覆盖上游 `subtitleZh`，未命中回退上游）。
+   */
+  resolveFirstPartyZh?: (ctx: { mstId: number; slot: number; ja: string }) => string
 }
 
 const slotWithSameText = (
@@ -707,14 +710,19 @@ export const planVoiceCorrections = (
     list.push({ row, order })
     out.set(formId, list)
   }
+  const seasonalJa = new Map<string, Set<string>>()
   const seasonalZh = new Map<string, Set<string>>()
   for (const [shipId, lines] of Object.entries(input.seasonalShips ?? {})) {
-    const folded = new Set<string>()
+    const foldedJa = new Set<string>()
+    const foldedZh = new Set<string>()
     for (const line of lines ?? []) {
-      const value = foldVoiceLineForCompare(line?.zh)
-      if (value) folded.add(value)
+      const jaValue = foldVoiceLineForCompare(line?.ja)
+      if (jaValue) foldedJa.add(jaValue)
+      const zhValue = foldVoiceLineForCompare(line?.zh)
+      if (zhValue) foldedZh.add(zhValue)
     }
-    seasonalZh.set(shipId, folded)
+    if (foldedJa.size) seasonalJa.set(shipId, foldedJa)
+    if (foldedZh.size) seasonalZh.set(shipId, foldedZh)
   }
 
   for (const [rawFormId, rows] of Object.entries(input.voice ?? {})) {
@@ -766,23 +774,34 @@ export const planVoiceCorrections = (
         push(formId, { ...row, fix: 'no-subtitle', textSource: 'kcwiki' }, index)
         continue
       }
-      // ④-a 槽位被季节语音占着（双源取证：字幕包那句的中文 == 该舰某条季节台词）
-      const folded = foldVoiceLineForCompare(trueZh)
-      if (folded && seasonalZh.get(rawFormId)?.has(folded)) {
+      // ④-a 槽位被季节语音占着（双通道取证：优先比对日文原文 trueJa ∈ seasonalJa，
+      // 保留原始上游 trueZh ∈ seasonalZh 兜底空 ja 季节行，确保覆写季节译文后 0 漂移）
+      const foldedJa = foldVoiceLineForCompare(trueJa)
+      const foldedZh = foldVoiceLineForCompare(trueZh)
+      if (
+        (foldedJa && seasonalJa.get(rawFormId)?.has(foldedJa)) ||
+        (foldedZh && seasonalZh.get(rawFormId)?.has(foldedZh))
+      ) {
         stats.seasonSlot += 1
         push(formId, { ...row, fix: 'season-slot', textSource: 'kcwiki' }, index)
         continue
       }
-      // ③ 以音轨为准：真文本 + 社区译文顶上，kcwiki 那句错文本不显示
-      if (trueJa.trim() && trueZh.trim() && slot != null) {
+      // ③ 以音轨为准：真文本 + 第一方优先译文（未命中回退社区译文）顶上，kcwiki 那句错文本不显示
+      const trimmedJa = trueJa.trim()
+      const firstPartyZh =
+        trimmedJa && slot != null
+          ? `${input.resolveFirstPartyZh?.({ mstId: formId, slot, ja: trimmedJa }) ?? ''}`.trim()
+          : ''
+      const effectiveZh = firstPartyZh || trueZh.trim()
+      if (trimmedJa && effectiveZh && slot != null) {
         stats.audioText += 1
         push(
           formId,
           {
             key: row.key,
             scene: row.scene,
-            ja: trueJa.trim(),
-            zh: trueZh.trim(),
+            ja: trimmedJa,
+            zh: effectiveZh,
             fix: 'audio-text',
             slot,
             textSource: 'subtitle',
@@ -965,6 +984,15 @@ export interface VoiceFallbackChainInput {
   subtitleZhOf: (id: number) => Readonly<Record<string, string>> | undefined
   /** wikiwiki 只有日文：日文原文 → 既有唯一译文。连不上给空串 */
   zhOfJa?: (ja: string) => string
+  /**
+   * 可选：subtitle 档第一方中文译文解析器（命中时优先覆盖上游 `subtitleZh`，未命中回退上游）。
+   */
+  resolveFirstPartyZh?: (ctx: {
+    mstId: number
+    slot: number | null
+    key: string
+    ja: string
+  }) => string
 }
 
 export interface VoiceFallbackPlan {
@@ -1104,10 +1132,14 @@ export const planVoiceFallbackChain = (input: VoiceFallbackChainInput): VoiceFal
           (left, right) => parseInt(left, 10) - parseInt(right, 10),
         )
         for (const key of keys) {
-          if (Boolean(zh?.[key]?.trim()) !== translated) continue
           const parsed = parseInt(key, 10)
           const slot = Number.isInteger(parsed) ? parsed : null
           const lineJa = `${ja?.[key] ?? ''}`
+          const firstPartyZh = `${
+            input.resolveFirstPartyZh?.({ mstId: id, slot, key, ja: lineJa }) ?? ''
+          }`.trim()
+          const lineZh = firstPartyZh || `${zh?.[key] ?? ''}`
+          if (Boolean(lineZh.trim()) !== translated) continue
           if (!claim(slot, lineJa)) continue
           const scene = voiceFallbackScene(slot, '')
           if (!scene) unnamedSubtitleRows += 1
@@ -1118,7 +1150,7 @@ export const planVoiceFallbackChain = (input: VoiceFallbackChainInput): VoiceFal
             key,
             scene,
             ja: lineJa,
-            zh: `${zh?.[key] ?? ''}`,
+            zh: lineZh,
           })
           note('subtitle')
         }
