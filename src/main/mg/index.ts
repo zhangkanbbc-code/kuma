@@ -856,6 +856,11 @@ const secretaryDevTypeOf = (mstId: number): string | null => {
   return devSecretaryTypeOf(devStypeByMst.get(mstId) ?? 0)
 }
 
+// 游戏 API 没拿到正常结果（玩家看到的「猫」）时广播器给的那一行，原样记进 perf.log
+broadcaster.addListener('network.failure', (detail: unknown) => {
+  if (typeof detail === 'string' && detail) appendPerf('main', 'game-api-failure', detail)
+})
+
 broadcaster.addListener(
   'network.on.response',
   (method: string, [, apiPath]: ApiRequestInfo, body: string, postBody: string, ts: number) => {

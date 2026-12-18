@@ -34,6 +34,8 @@ class GameAPIBroadcaster extends EventEmitter {
 
   serverInfo: KancolleServer = {}
   currentBgm: KcsBgmCue | null = null
+  // 最近一条成功的游戏 API（路径 + 时刻）：失败那一行用它写「隔了多久、上一条是什么」
+  private lastGameApiOk: { path: string; ts: number } | null = null
 
   setCurrentBgm = (cue: KcsBgmCue | null) => {
     if (
@@ -69,7 +71,20 @@ class GameAPIBroadcaster extends EventEmitter {
   ) => {
     this.updateKanColleServer(requestInfo)
     const resBody = this.parseResponseBody(rawResBody, resType)
+    if (!resBody || statusCode !== 200) {
+      // status 来自游戏页那一侧，先认整数再写
+      const status = Number.isInteger(statusCode) ? statusCode : null
+      this.reportGameApiFailure(
+        requestInfo[1],
+        status === 200
+          ? '响应体解析不了'
+          : status === 0
+            ? '没收到响应（断线、超时或请求被中止）'
+            : status === null ? 'HTTP 状态未知' : `HTTP 状态 ${status}`,
+      )
+    }
     if (resBody && statusCode === 200) {
+      this.noteGameApiResult(requestInfo[1], resBody)
       this.emit(
         'network.on.response',
         method,
@@ -83,6 +98,43 @@ class GameAPIBroadcaster extends EventEmitter {
 
   sendError = (requestInfo: RequestInfo, statusCode?: number) => {
     this.emit('network.error', requestInfo, statusCode)
+  }
+
+  // 游戏 API 没拿到正常结果（玩家看到的「猫」）时广播一行事实：路径、状态或 api_result、
+  // 距上一条成功 API 多久。账本只存成功报文，没有这一行三种失败都无从区分（2026-12-09 他报
+  // 战斗结算、进夜战频繁猫）。只用路径（pathname 不含查询串），不碰 post 与报文，post 里有 api_token。
+  // 「error」事件不单独报：同一次失败的 XHR 随后必有 loadend，preload 那边把清空的 responseURL
+  // 退回请求地址后走到 sendResponse，在那里报一次；超时、中止只有 loadend 没有 error，也一样到得了。
+  private reportGameApiFailure = (pathname: PathName, what: string) => {
+    if (!this.isKancolleGameApi(pathname)) return
+    const ok = this.lastGameApiOk
+    const since = ok
+      ? `距上一条成功 API ${((Date.now() - ok.ts) / 1000).toFixed(1)}s（${ok.path}）`
+      : '本次启动还没有成功的 API'
+    this.emit('network.failure', `${pathname} ${what} · ${since}`)
+  }
+
+  // 报文开头固定是 {"api_result":N,"api_result_msg":"…"}：只看开头，不为这一行把大包再解析一遍。
+  // 开头不是这个样子就当正常（记账那一层另有完整的 api_result 门）
+  private noteGameApiResult = (pathname: PathName, body: string) => {
+    if (!this.isKancolleGameApi(pathname)) return
+    const head = body.slice(0, 400)
+    const code = /^\{"api_result":(-?\d+)/.exec(head)?.[1]
+    if (code !== undefined && code !== '1') {
+      let msg = ''
+      const rawMsg = /"api_result_msg":("(?:\\.|[^"\\])*")/.exec(head)?.[1]
+      if (rawMsg) {
+        try {
+          // 压成一行、按整字截断，换行不会把日志条目拆开，也不会切出半个字
+          msg = Array.from(String(JSON.parse(rawMsg)).replace(/\s+/g, ' ').trim()).slice(0, 80).join('')
+        } catch (_e) {
+          msg = ''
+        }
+      }
+      this.reportGameApiFailure(pathname, `返回 api_result=${code}${msg ? `（${msg}）` : ''}`)
+      return
+    }
+    this.lastGameApiOk = { path: pathname as string, ts: Date.now() }
   }
 
   private parseResponseBody = (rawResBody: unknown, resType: string) => {

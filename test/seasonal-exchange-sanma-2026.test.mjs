@@ -11,7 +11,7 @@
 // https://x.com/KanColle_STAFF/status/2125186655267021084 。
 //
 // 有效期与南瓜同口径：起点取实装当天 00:00 JST 作账本统计下界，2027-01-01 00:00 JST 停显；
-// 秋刀鱼实际消灭时刻等运营公告再登记（SEASONAL_CAMPAIGN_ENDS）。
+// 作战结束 12-18 11:00 JST（运营公告 2026-12-17）；剩余秋刀鱼在同一次维护消灭（运营公告 02，2026-12-18）。
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
@@ -41,6 +41,10 @@ const USEITEM_MST = [
   { id: 105, name: '格納庫増設' },
 ]
 const SLOTITEM_MST = [
+  // 69、104、105 在道具与装备两边都有：兑换回包只凭 id 分不出来，得看 api_usemst
+  { id: 69, name: 'カ号観測機' },
+  { id: 104, name: '35.6cm連装砲(ダズル迷彩)' },
+  { id: 105, name: '試製41cm三連装砲' },
   { id: 129, name: '熟練見張員' },
   { id: 150, name: '秋刀魚の缶詰' },
   { id: 366, name: '12.7cm連装砲D型改三' },
@@ -225,4 +229,99 @@ test('已有期限的窗口不被改写；同一季重复观测不重复开行',
   assert.deepEqual(sanmaRows(db).map((row) => [row.opened, row.expires_at]), [
     [jst('2026-11-24T00:00'), jst('2027-01-01T00:00')],
   ])
+})
+
+// ---- 兑换回包对回菜单 ----
+
+const ITEMUSE = '/kcsapi/api_req_member/itemuse'
+const exchangeEvent = (ts, type, data) => ({
+  ts, path: ITEMUSE, post: { api_useitem_id: '68', api_force_flag: '0', api_exchange_type: `${type}` },
+  body: { api_result: 1, api_data: { api_caution_flag: 0, api_flag: 2, ...data } },
+})
+const putEvent = (db, event) => db.prepare('INSERT INTO events(ts,path,body,post_body) VALUES (?,?,?,?)')
+  .run(event.ts, event.path, JSON.stringify(event.body), JSON.stringify(event.post))
+const spend = (db, ts, cost) => db.prepare('INSERT INTO useitem_log VALUES (?,?,?,?,?)').run(ts + 1, 68, -cost, 0, ITEMUSE)
+const equipGet = (id, level) => ({
+  api_usemst: 2, api_mst_id: id, api_getcount: 1,
+  api_slotitem: { api_id: 1, api_slotitem_id: id, api_locked: 0, ...(level ? { api_level: level } : {}) },
+})
+const itemGet = (id, count) => ({ api_usemst: 6, api_mst_id: id, api_getcount: count })
+// 咖喱第二档与塩焼是维护者账本实录（2026-11-26、2026-12-02）的形状，装备实例号已换掉。
+const curryAt = jst('2026-11-26T17:04'), shioyakiAt = jst('2026-12-02T22:59')
+const curryReal = exchangeEvent(curryAt, 332, { api_getitem: [itemGet(105, 6), ...Array.from({ length: 4 }, () => equipGet(129, 10))] })
+const shioyakiReal = exchangeEvent(shioyakiAt, 311, { api_material: [0, 0, 0, 0, 0, 0, 3, 1], api_getitem: [null] })
+const currentSanma = (book) => book.current({}, jst('2026-12-17T12:00')).find((h) => h.key === 'sanma')
+
+test('实录回包：咖喱第二档与塩焼都认回菜单，格納庫増設按道具记 6 个', async (t) => {
+  const { db, book } = openLedger(t)
+  await book.startBackfill()
+  book.observe(curryReal); spend(db, curryAt, 27)
+  book.observe(shioyakiReal); spend(db, shioyakiAt, 5)
+  const history = currentSanma(book)
+  assert.deepEqual(history.receipts.map((r) => [r.recipe, r.exchangeType, r.cost]), [['curry', 332, 27], ['shioyaki', 311, 5]])
+  assert.deepEqual(history.receipts[0].rewards, [{ kind: 'useitem', id: 105, count: 6 }, { kind: 'slotitem', id: 129, count: 4 }])
+  assert.deepEqual(history.receipts[1].rewards, [{ kind: 'material', id: 7, count: 3 }, { kind: 'material', id: 8, count: 1 }])
+  assert.deepEqual(history.otherUses, [])
+  assert.deepEqual(db.prepare('SELECT recipe FROM seasonal_exchange_log ORDER BY ts').all().map((r) => r.recipe), ['curry', 'shioyaki'])
+})
+
+test('其余选项按同一种回包形状构造，也都认得回；奖励对不上的仍留未识别', async (t) => {
+  const { db, book } = openLedger(t)
+  await book.startBackfill()
+  const cases = [
+    ['sashimi', 3, { api_material: [0, 300, 150, 0, 0, 0, 0, 0], api_getitem: [null] }],
+    ['kabayaki', 7, { api_material: [0, 0, 0, 0, 0, 3, 0, 0], api_getitem: [itemGet(69, 1)] }],
+    ['kabayaki', 7, { api_material: [0, 0, 0, 0, 25, 0, 0, 0], api_getitem: [null] }],
+    ['curry', 27, { api_getitem: [itemGet(104, 6), equipGet(366)] }],
+    ['unknown', 5, { api_material: [0, 0, 0, 0, 0, 0, 1, 3], api_getitem: [null] }],
+  ]
+  cases.forEach(([, cost, data], i) => {
+    const ts = jst('2026-11-27T10:00') + i * 60_000
+    book.observe(exchangeEvent(ts, 900 + i, data)); spend(db, ts, cost)
+  })
+  assert.deepEqual(currentSanma(book).receipts.map((r) => r.recipe), cases.map(([recipe]) => recipe))
+})
+
+test('旧版记成 0 号未知的兑换，启动时按原始回包补正；原始回包已清的保持原样', async (t) => {
+  const { db, book } = openLedger(t)
+  const broken = JSON.stringify([{ kind: 'unknown', id: 0, count: 0 }, { kind: 'slotitem', id: 129, count: 4 }])
+  const lostAt = jst('2026-11-25T20:00')
+  const insert = db.prepare('INSERT INTO seasonal_exchange_log VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)')
+  insert.run(`${ITEMUSE}:${lostAt}:68`, lostAt, 'sanma', 68, 'unknown', 332, 27, broken)
+  insert.run(`${ITEMUSE}:${curryAt}:68`, curryAt, 'sanma', 68, 'unknown', 332, 27, broken)
+  putEvent(db, curryReal)
+  db.prepare('INSERT INTO seasonal_backfill_state VALUES (1, ?)').run(1)
+  const reopened = new SeasonalLedger(db, (no) => `中文任务 ${no}`)
+  reopened.setMaster(master)
+  await reopened.startBackfill()
+  const rows = db.prepare('SELECT rewards FROM seasonal_exchange_log ORDER BY ts').all().map((r) => r.rewards)
+  assert.equal(rows[0], broken)
+  assert.deepEqual(JSON.parse(rows[1]), [{ kind: 'useitem', id: 105, count: 6 }, { kind: 'slotitem', id: 129, count: 4 }])
+})
+
+test('本季记录里的菜单名用目录原名，不露内部键；未登记的键原样留着', () => {
+  const { campaignRecipeLabel } = historyHtml
+  assert.deepEqual(['sashimi', 'shioyaki', 'kabayaki', 'curry'].map(campaignRecipeLabel), ['刺身', '塩焼', '蒲焼', '秋刀魚カレー改二偵'])
+  assert.deepEqual(['yokan', 'party', 'unknown'].map(campaignRecipeLabel), ['南瓜羊羹', 'Party Gift', '未识别'])
+})
+
+test('结束时刻按 12-17 公告登记；剩余秋刀鱼的消灭时刻按 12-18 公告 02 登记', () => {
+  const ending = campaign.SEASONAL_CAMPAIGN_ENDS.find((c) => c.campaignKey === 'sanma' && c.season === 2026)
+  assert.deepEqual(ending, {
+    campaignKey: 'sanma', season: 2026, endsAt: jst('2026-12-18T11:00'), itemRemovedAt: jst('2026-12-18T11:00'),
+  })
+  assert.equal(sanma().endsAt, jst('2026-12-18T11:00'))
+})
+
+test('秋刀鱼在维护后结账：11:00 整的快照不算，之后的快照才移入往期', async (t) => {
+  const { book } = openLedger(t)
+  await book.startBackfill()
+  book.observe(curryReal)
+  const removedAt = jst('2026-12-18T11:00'), now = jst('2026-12-18T21:00')
+  const settle = (ts) => book.settle({ now, stock: {}, stockTs: ts, quests: [], questsTs: ts })
+  settle(removedAt)
+  assert.equal(book.archives().length, 0)
+  settle(removedAt + 1)
+  assert.deepEqual(book.archives().map((h) => [h.key, h.closed]), [['sanma', removedAt]])
+  assert.deepEqual(book.current({}, now), [])
 })

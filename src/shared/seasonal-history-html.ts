@@ -1,6 +1,7 @@
 // 两处回顾共用短文案；纯渲染函数可直接行为测试。
 import type { CampaignHistory, CampaignReceipt, CampaignReward, ObservedQuest } from './seasonal-history'
 import { CAMPAIGN_MATERIAL_NAMES } from './seasonal-history'
+import { SEASONAL_EXCHANGES } from './seasonal-campaign'
 
 const esc = (text: unknown) => `${text ?? ''}`.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!)
 export interface CampaignHtmlContext {
@@ -9,7 +10,7 @@ export interface CampaignHtmlContext {
 }
 export const campaignRecipeLabel = (recipe: string): string => ({
   yokan: '南瓜羊羹', party: 'Party Gift', powerup: '近代化改修', quest: '任务消耗', other: '其他', unknown: '未识别',
-}[recipe] ?? recipe)
+}[recipe] ?? SEASONAL_EXCHANGES.flatMap(c => c.recipes).find(r => r.key === recipe)?.jpName ?? recipe)
 
 export const campaignRewardsHtml = (rewards: CampaignReward[], ctx: CampaignHtmlContext): string =>
   rewards.map(r => `${esc(r.kind === 'material' ? CAMPAIGN_MATERIAL_NAMES[r.id - 1] ?? '未识别' : r.kind === 'unknown' ? '未识别' : ctx.nameOf(r))}${r.count > 0 ? ` ×${r.count}` : ''}`).join(' + ') || '未识别'

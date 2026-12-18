@@ -1334,7 +1334,7 @@ const campaignViewHtml = (active: SeasonalCampaign[]): string =>
       </div>
     <div class="camp-body">
       ${active.map(campaignCardHtml).join('')}
-      <div class="note9"><span class="credit-mark" title="持有数与任务状态由游戏实时同步 ｜ 任务周期来自本地任务目录 ｜ 兑换目录来自游戏内菜单（2026-10-14） ｜ 南瓜任务结束与剩余道具期限来自运营公告（2026-11-04、11-11）">源</span></div>
+      <div class="note9"><span class="credit-mark" title="持有数与任务状态由游戏实时同步 ｜ 任务周期来自本地任务目录 ｜ 兑换目录来自游戏内菜单（2026-10-14） ｜ 南瓜任务结束与剩余道具期限来自运营公告（2026-11-04、11-11） ｜ 秋刀鱼兑换目录来自游戏内菜单（2026-11-25），次数来自舰娘百科 ｜ 秋刀鱼任务结束与剩余道具期限来自运营公告（2026-12-17、12-18）">源</span></div>
     </div>
   </div>`
 

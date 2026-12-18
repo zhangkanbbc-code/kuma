@@ -26,6 +26,8 @@ const nominatedByParent = (frame: WebFrameMain): Promise<boolean> => {
   return nominated
 }
 
+const isDmmHost = (hostname: string): boolean => /(^|\.)dmm\.com$/i.test(hostname)
+
 const httpUrl = (raw: string): URL | null => {
   try {
     const url = new URL(raw)
@@ -42,7 +44,7 @@ export const isGameFrame = async (contents: WebContents, frame: WebFrameMain | n
     const mainUrl = httpUrl(main.url)
     if (!mainUrl || mainUrl.origin !== entry.origin) return false
     // 自定义直连入口由玩家指定；默认 DMM 入口只作启动器，不认作游戏服务器。
-    const launcher = /(^|\.)dmm\.com$/i.test(entry.hostname)
+    const launcher = isDmmHost(entry.hostname)
     const roleOf = async (current: WebFrameMain): Promise<'launcher' | 'game' | null> => {
       const url = httpUrl(current.url)
       if (!url) return null
@@ -58,7 +60,9 @@ export const isGameFrame = async (contents: WebContents, frame: WebFrameMain | n
       // DMM 启动器指定的游戏文档 / gadget 才能建立动态服务器来源；广告帧不传递信任。
       if (/^\/kcs2\/index\.(?:php|html)$/i.test(url.pathname)) return 'game'
       if (url.pathname.startsWith('/gadget_html5/')) return 'game'
-      if (url.hostname === 'osapi.dmm.com' && url.pathname.startsWith('/gadgets/')) return 'launcher'
+      // 外框页的子域名会换（2026-12-18 osapi.dmm.com → osapi.games.dmm.com，当时整条抓包被拒收），
+      // 只认 DMM 域边界和路径，不写死子域名；能走到这里的都已由可信父页的 frame.src 指定。
+      if (isDmmHost(url.hostname) && url.pathname.startsWith('/gadgets/')) return 'launcher'
       return null
     }
     const accepted = await roleOf(frame) === 'game'

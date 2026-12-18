@@ -56,7 +56,8 @@ ul:has([aria-label="close"]) {
     if (
       location.pathname.includes('kancolle') ||
       location.pathname.includes('854854') ||
-      location.hostname === 'osapi.dmm.com' ||
+      // DMM 外框页：子域名会换（osapi.dmm.com → osapi.games.dmm.com），与 game-sender 同一口径
+      (/(^|\.)dmm\.com$/i.test(location.hostname) && location.pathname.startsWith('/gadgets/')) ||
       location.pathname.includes('kcs')
     ) {
       document.body.appendChild(alignCSS)

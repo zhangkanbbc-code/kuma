@@ -14,6 +14,8 @@ const CLAIM = '/kcsapi/api_req_quest/clearitemget'
 const EXCHANGE = '/kcsapi/api_req_member/itemuse'
 const POWERUP = '/kcsapi/api_req_kaisou/powerup'
 const DAY = 86_400_000
+// 回包 api_material 的八栏顺序，用主数据道具名对应
+const MATERIAL_ITEM_NAMES = ['燃料', '弾薬', '鋼材', 'ボーキサイト', '高速建造材', '高速修復材', '開発資材', '改修資材']
 
 export class SeasonalLedger {
   private master: RawMaster = {}
@@ -74,13 +76,17 @@ export class SeasonalLedger {
     for (const entry of Array.isArray(entries) ? entries : [entries]) {
       if (entry == null) continue
       const item = entry.api_item ?? entry.api_slotitem ?? entry.api_useitem ?? entry
-      const id = Number(item.api_ship_id ?? item.api_useitem_id ?? item.api_slotitem_id ?? item.api_slotitem?.api_slotitem_id ?? item.api_id ?? entry.api_id) || 0
-      const rawCount = entry.api_count ?? item.api_count ?? item.api_useitem_count ?? item.api_slotitem_count
+      const id = Number(item.api_ship_id ?? item.api_useitem_id ?? item.api_slotitem_id ?? item.api_slotitem?.api_slotitem_id ?? item.api_id ?? entry.api_id ?? entry.api_mst_id) || 0
+      const rawCount = entry.api_count ?? item.api_count ?? item.api_useitem_count ?? item.api_slotitem_count ?? entry.api_getcount
       const rewardType = entry.api_type
       let kind: CampaignReward['kind'] = 'unknown'
       if (rewardType === 11 || item.api_ship_id != null) kind = 'ship'
       else if (entry.api_slotitem != null) kind = 'slotitem'
       else if (entry.api_useitem != null) kind = 'useitem'
+      // 道具兑换回包 { api_usemst, api_mst_id, api_getcount }：2 是装备，5、6 是道具（维护者账本 2026-12-17 全部 itemuse 回包核对）。
+      // 105 号既是格納庫増設也是某件装备，只凭 id 分不出来。
+      else if (!quest && entry.api_usemst === 2) kind = 'slotitem'
+      else if (!quest && (entry.api_usemst === 5 || entry.api_usemst === 6)) kind = 'useitem'
       else if (rewardType === 1 && quest) kind = 'material'
       else if (item.api_useitem_id != null || rewardType === 13) kind = 'useitem'
       else if (item.api_slotitem_id != null || rewardType === 12) kind = 'slotitem'
@@ -251,6 +257,27 @@ export class SeasonalLedger {
     }
   }
 
+  // 旧版没认出兑换回包里的道具，记成了 0 号未知；原始回包还在就按现行解析补正。
+  private repairExchangeRewards() {
+    const rows = this.db.prepare(`SELECT event_key, ts, item_id, rewards
+      FROM seasonal_exchange_log WHERE recipe != 'powerup' AND EXISTS (
+        SELECT 1 FROM json_each(rewards)
+        WHERE value ->> 'kind' = 'unknown' AND value ->> 'id' = 0
+      )`).all()
+    const receipt = this.db.prepare(`SELECT body FROM events WHERE path = ? AND ts = ?
+      AND CAST(post_body ->> 'api_useitem_id' AS INTEGER) = ?
+      AND body IS NOT NULL AND COALESCE(body ->> 'api_result', 1) = 1
+      ORDER BY id LIMIT 1`)
+    const update = this.db.prepare('UPDATE seasonal_exchange_log SET rewards = ? WHERE event_key = ?')
+    for (const row of rows) {
+      const event = receipt.get(EXCHANGE, row.ts, row.item_id)
+      if (!event) continue
+      const body = JSON.parse(event.body)
+      const rewards = JSON.stringify(this.parseRewards(body.api_data ?? body))
+      if (rewards !== row.rewards) update.run(rewards, row.event_key)
+    }
+  }
+
   startBackfill() {
     this.ready = new Promise<void>((resolve, reject) => {
       const step = () => {
@@ -258,6 +285,7 @@ export class SeasonalLedger {
           if (this.stopped) { resolve(); return }
           if (this.backfillBatch()) {
             this.repairClaimRewards()
+            this.repairExchangeRewards()
             this.enrichEventArchives()
             resolve()
           }
@@ -391,10 +419,15 @@ export class SeasonalLedger {
     const catalog = SEASONAL_EXCHANGES.find(c => c.campaignKey === key && c.startsAt === opened)
     const exchange = detectSeasonalCampaigns({ useitemMst: this.items(), slotitemMst: this.equips(), now: opened,
       useitems: { [win.item_id]: 1 }, quests: [] }).find(c => c.key === key)?.exchange
+    // 目录把资材写成道具，回包把资材放在 api_material：比对前统一成资材编号。
+    const itemName = new Map(this.items().map(u => [u.id, u.name]))
+    const signature = (rewards: CampaignReward[]) => rewards.map(v => {
+      const material = v.kind === 'useitem' ? MATERIAL_ITEM_NAMES.indexOf(itemName.get(v.id) ?? '') + 1 : 0
+      return material ? `material:${material}:${v.count}` : `${v.kind}:${v.id}:${v.count}`
+    }).sort().join('|')
     for (const r of receipts.filter(r => r.recipe === 'unknown' && allocated.has(r))) {
       for (const recipe of exchange?.recipes ?? []) {
         if (recipe.cost !== r.cost) continue
-        const signature = (rewards: CampaignReward[]) => rewards.map(v => `${v.kind}:${v.id}:${v.count}`).sort().join('|')
         if (recipe.choices.some(choice => signature(choice) === signature(r.rewards))) r.recipe = recipe.key
       }
     }

@@ -280,6 +280,46 @@ test('DMM gadget 嵌套链沿父页实际 frame.src 认动态服务器，导航�
   assert.equal(await result, false)
 })
 
+test('DMM 外框页换子域名照样收货；域外同名、路径不对、没被父页指定的都不收', async () => {
+  const payload = 'https://w00x.kancolle-server.com/kcsapi/api_port/port'
+  const accepts = async (gadgetUrl, { nominated = true } = {}) => {
+    const f = gameFixture()
+    const gadget = f.child(gadgetUrl)
+    const game = f.child('https://w00x.kancolle-server.com/kcs2/index.php', gadget)
+    if (nominated) f.main.sources.push(gadget.url)
+    gadget.sources.push(game.url)
+    return f.api.isGameApiSender({ sender: f.contents, senderFrame: game }, payload, '/kcsapi/api_port/port')
+  }
+  // 2026-12-18 实测：DMM 把外框页从 osapi.dmm.com 换到 osapi.games.dmm.com
+  for (const host of ['osapi.dmm.com', 'osapi.games.dmm.com', 'next.dmm.com']) {
+    assert.equal(await accepts(`https://${host}/gadgets/ifr`), true, host)
+  }
+  for (const host of ['osapi.games.dmm.com.example', 'osapi.gamesdmm.com', 'evildmm.com', 'ad.example']) {
+    assert.equal(await accepts(`https://${host}/gadgets/ifr`), false, host)
+  }
+  assert.equal(await accepts('https://osapi.games.dmm.com/widget'), false)
+  assert.equal(await accepts('https://osapi.games.dmm.com/gadgets/ifr', { nominated: false }), false)
+})
+
+test('画面对齐：DMM 外框页新旧子域名都装样式，域外同名与 DMM 其它页不装', () => {
+  const source = fs.readFileSync(path.join(root, 'assets', 'preload', 'page-align.js'), 'utf8')
+  const aligned = (href) => {
+    let appended = 0
+    const module = { exports: {} }
+    vm.runInNewContext(`${source}\nmodule.exports.installPageAlign()`, {
+      module, window: { scrollTo: () => {} }, location: new URL(href), setTimeout: () => assert.fail('body 已就绪'),
+      document: { createElement: () => ({}), body: { appendChild: () => { appended++ }, contains: () => false } },
+    })
+    return appended === 1
+  }
+  for (const href of ['https://osapi.dmm.com/gadgets/ifr', 'https://osapi.games.dmm.com/gadgets/ifr', 'https://play.games.dmm.com/game/kancolle']) {
+    assert.equal(aligned(href), true, href)
+  }
+  for (const href of ['https://osapi.games.dmm.com.example/gadgets/ifr', 'https://evildmm.com/gadgets/ifr', 'https://www.dmm.com/', 'https://accounts.dmm.com/service/login']) {
+    assert.equal(aligned(href), false, href)
+  }
+})
+
 test('广播器实际 IPC：第三方帧不能伪造永久记账事件，合法帧保持 request/response/error', async () => {
   const f = gameFixture('https://private.example/kcs2/index.php')
   const handlers = new Map()

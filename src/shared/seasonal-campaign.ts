@@ -223,6 +223,15 @@ export const SEASONAL_CAMPAIGN_ENDS: {
   // 运营公告 17（2026-11-24）：确认剩余南瓜已消灭。
   // https://x.com/KanColle_STAFF/status/2125189433733554629
   itemRemovedAt: Date.parse('2026-11-24T11:00:00+09:00'),
+}, {
+  campaignKey: 'sanma',
+  season: 2026,
+  // 运营公告（2026-12-17）：12/18 11:00 JST 进入维护时秋刀鱼祭全部作战结束。
+  // https://x.com/KanColle_STAFF/status/2133398358618411314
+  endsAt: Date.parse('2026-12-18T11:00:00+09:00'),
+  // 运营公告 02（2026-12-18）：维护后确认剩余秋刀鱼已消灭。
+  // https://x.com/KanColle_STAFF/status/2133892391702835609
+  itemRemovedAt: Date.parse('2026-12-18T11:00:00+09:00'),
 }]
 
 const seasonalExchangeOf = (

@@ -24,7 +24,9 @@ test('南瓜 2026 结束时刻按兑换目录时段匹配，与奖励解析和�
     assert.equal(pumpkin.endsAt, endsAt)
     assert.equal(pumpkin.remainingUsableUntilMaintenance, true)
     assert.equal(pumpkin.exchange, undefined, '缺奖励主数据时仍能确定本季结束时刻')
-    assert.equal(active.find(c => c.key === 'sanma').endsAt, undefined)
+    // 秋刀鱼 2026 从 11-24 起才是当季，之前不带它的结束时刻
+    assert.equal(active.find(c => c.key === 'sanma').endsAt,
+      Date.parse(at) >= Date.parse('2026-11-24T00:00:00+09:00') ? Date.parse('2026-12-18T11:00:00+09:00') : undefined)
     assert.equal(active.find(c => c.key === 'sanma').remainingUsableUntilMaintenance, undefined)
   }
   for (const now of [undefined, Date.parse('2026-10-13T23:59:59+09:00'), Date.parse('2027-01-01T00:00:00+09:00'), Date.parse('2027-10-20T00:00:00+09:00')]) {

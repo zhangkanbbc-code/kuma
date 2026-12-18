@@ -98,10 +98,13 @@ function installXhrHack() {
         })
         this.addEventListener('loadend', () => {
           if (!this.responseType || ['json', 'text'].includes(this.responseType)) {
+            // 断线、超时、中止时浏览器把 responseURL 清成空串：退回请求地址（同 error 那一支），
+            // 失败的这一次才到得了主进程留痕（2026-12-09 查猫）。只影响上报，不碰游戏的请求与响应
+            const responseURL = this.responseURL || this.requestURL
             bridge.sendResponse(
               this.method,
-              toPathname(this.responseURL),
-              this.responseURL,
+              toPathname(responseURL),
+              responseURL,
               this.request,
               super.response,
               this.responseType,
