@@ -5,7 +5,7 @@
 // contextBridge.executeInMainWorld 推进页面主世界。两个世界之间靠下面
 // 暴露的 kumaPreloadBridge 通信。
 const remote = require('@electron/remote')
-const { contextBridge, ipcRenderer } = require('electron')
+const { contextBridge, ipcRenderer, webFrame } = require('electron')
 
 const config = remote.require('./config')
 
@@ -30,6 +30,10 @@ const { installBgmArchive } = require('./bgm-archive')
 const { installXhrHack } = require('./xhr-hack')
 const { createShipgraphCoordinateReader } = require('./shipgraph-coordinates')
 const { installCaptionDodge } = require('./caption-dodge')
+
+// 主进程清掉盘上的旧登录脚本后，渲染进程的内存缓存里还有一份，重新载入时会直接拿来用
+//（Electron 43 实测：只清盘上，重试后仍是旧脚本，一次请求都不发）
+ipcRenderer.on('kuma:drop-memory-cache', () => webFrame.clearCache())
 
 // 这个 bridge 对（不可信的）游戏页面上任何脚本都可达，交给广播器前必须校验输入。
 // 这把攻击面收敛到「游戏形状的流量」；无法完全阻止页面内恶意脚本伪造像样的 API

@@ -326,6 +326,7 @@ const isPushInputField = (field: string | undefined): field is (typeof PUSH_INPU
 
 const PROXY_KINDS: [string, string][] = [
   ['none', '直连'],
+  ['system', '系统代理'],
   ['socks5', 'SOCKS5'],
   ['http', 'HTTP'],
   ['pac', 'PAC 脚本'],

@@ -19,7 +19,7 @@ const CONFIG_PATH = path.join(APPDATA_PATH, 'config.json')
 
 const DEFAULTS: Record<string, unknown> = {
   proxy: {
-    use: 'none', // 'none' | 'socks5' | 'http' | 'pac'
+    use: 'none', // 'none' | 'system' | 'socks5' | 'http' | 'pac'
     socks5: { host: '127.0.0.1', port: 1080 },
     http: { host: '127.0.0.1', port: 8118, requirePassword: false, username: '', password: '' },
     pacAddr: '',

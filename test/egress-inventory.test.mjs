@@ -148,6 +148,7 @@ test('第三方零请求：会被拿去 fetch 的绝对地址，主机只能是�
     ['www.dmm.com', '浏览窗主页（玩家按「新窗」才开）· 之后去哪由玩家在地址栏定'],
     // 详情页已经不是任何默认落点，但 page-align.js 还拿它做 location.href 比较
     ['games.dmm.com', 'page-align 那处只做比较，不导航也不请求'],
+    ['w00g.kancolle-server.com', '舰C 登录脚本所在的源 · 只作 session.clearData 的 origins 参数清本机缓存，从不请求它'],
     ['ntfy.sh', '手机推送的输入框示例与报错示例文本 · 不是预置目标 · 玩家不亲手填就一条请求都不发'],
     ['api.day.app', 'Bark 地址的输入占位与报错示例文本，不是请求目标'],
     ['zh.kcwiki.cn', '资料出处外链 · shell.openExternal 交系统浏览器'],

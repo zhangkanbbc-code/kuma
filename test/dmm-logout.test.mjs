@@ -3,10 +3,12 @@ import fs from 'node:fs'
 import test from 'node:test'
 import { transformSync } from 'esbuild'
 import logout from '../dist/shared/dmm-logout.js'
+import regionCookie from '../dist/shared/dmm-region-cookie.js'
 import gameUrl from '../dist/shared/game-url.js'
 import navigationError from '../dist/shared/navigation-error.js'
 
 const { dmmLogoutTargets } = logout
+const { isDmmRegionCookieName } = regionCookie
 const read = (file) => fs.readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8')
 const evaluate = (source, scope) => new Function(...Object.keys(scope), transformSync(source, { loader: 'ts' }).code)(...Object.values(scope))
 
@@ -141,7 +143,7 @@ test('登录保鲜的真实监听器忽略删除事件，仍复写新增 DMM 会
   const writes = []
   const ses = { cookies: { on: (_event, fn) => { changed = fn }, set: async (cookie) => writes.push(cookie) } }
   evaluate(source.slice(source.indexOf('const shouldPersist ='), source.indexOf("app.on('before-quit'")), {
-    PERSIST_DOMAINS: ['dmm.com', 'dmm.co.jp'], PERSIST_DAYS: 180, FLUSH_INTERVAL_MS: 1,
+    PERSIST_DOMAINS: ['dmm.com', 'dmm.co.jp'], PERSIST_DAYS: 180, FLUSH_INTERVAL_MS: 1, isDmmRegionCookieName,
     app: { on: (_event, fn) => fn() }, session: { defaultSession: ses },
     config: { get: () => true }, setInterval: () => {}, flushCookies: () => {},
     loginHealth: {}, publishLoginHealth: () => {}, recordLoginError: (error) => { throw error },
@@ -166,7 +168,7 @@ test('地区兼容沿用页面 DOMContentLoaded，每次回到 DMM 页面会再�
   const config = { get: () => true }
   const remote = { require: () => config, getCurrentWebContents: () => ({ session: { getUserAgent: () => 'fixture', setUserAgent: () => {} } }) }
   evaluate(source.slice(0, source.indexOf('// MAIN WORLD')), {
-    require: (id) => id === '@electron/remote' ? remote : gameUrl,
+    require: (id) => id === '@electron/remote' ? remote : id.endsWith('/dmm-region-cookie') ? regionCookie : gameUrl,
     document: { addEventListener: (name, fn) => { assert.equal(name, 'DOMContentLoaded'); loaded = fn }, set cookie(value) { writes.push(value) } },
     location: { hostname: 'www.dmm.com', href: 'https://www.dmm.com/' },
   })

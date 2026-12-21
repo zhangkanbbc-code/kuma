@@ -5,6 +5,7 @@
 import { app, BrowserWindow, ipcMain, session } from 'electron'
 
 import config from './config'
+import { isDmmRegionCookieName } from '../shared/dmm-region-cookie'
 
 const PERSIST_DOMAINS = ['dmm.com', 'dmm.co.jp']
 const PERSIST_DAYS = 180
@@ -65,6 +66,8 @@ app.on('ready', () => {
     // 主动退出登录产生的 removed 事件也在此返回，不会复写刚删除的 cookie。
     if (removed || !cookie.session) return
     if (!config.get('kuma.persistLogin', true)) return
+    // 地区兼容 Cookie 由 dmm-cookie-guard 统一维护，避免把 DMM 下发的异值 ckcy 固化为 180 天持久项
+    if (isDmmRegionCookieName(cookie.name) && config.get('kuma.dmmcookie', true)) return
     if (!shouldPersist(cookie.domain)) return
     try {
       const host = (cookie.domain ?? '').replace(/^\./, '')

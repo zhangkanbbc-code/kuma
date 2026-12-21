@@ -4,6 +4,13 @@ installThemeBoot()
 const POP_MODULE = popModuleOf(location.search)
 import { popModuleOf, popWindowTitle } from '../shared/pop-module'
 import { diagnosticUrl } from '../shared/redact-detail'
+import {
+  formatGameLoadOverlay,
+  isCriticalGameSubframeUrl,
+  isDmmForeignUrl,
+  isIgnoredLoadError,
+  type GameLoadIssue,
+} from '../shared/game-load-diagnostic'
 
 // 镇（渲染层壳）：游戏区 + 工作区（铆装配的模块面板）。
 // webview 参数与 UA 清洗移植自 poi views/kan-game-wrapper.tsx
@@ -242,6 +249,9 @@ const applyGameLayout = (immediate = false) => {
 const overlay = $('#game-overlay')
 const overlayTitle = $('#overlay-title')
 const overlayDetail = $('#overlay-detail')
+// 浮层此刻归谁。「启动失败」与加载故障共用同一块：启动失败的说明只由玩家点「重试」收掉，
+// 页面落定、游戏通信和后来的加载故障都不能动它。
+let overlayOwner: 'load' | 'startup' | null = null
 
 const showLoadError = (code: number, description: string, url: string) => {
   if (POP_MODULE) return
@@ -254,12 +264,44 @@ const showLoadError = (code: number, description: string, url: string) => {
 }
 
 const hideLoadError = () => {
-  if (POP_MODULE) return
+  if (POP_MODULE || overlayOwner === 'startup') return
+  overlayOwner = null
   overlay.classList.remove('visible')
+}
+
+let gameBooted = false
+let foreignCheckTimer: ReturnType<typeof setTimeout> | null = null
+
+const showGameLoadIssue = (reported: GameLoadIssue) => {
+  if (POP_MODULE || overlayOwner === 'startup') return
+  overlayOwner = 'load'
+  // 证书不受信时 certificate-error 在前，同一次失败随后又以 did-fail-load 报一遍：一律按证书说明
+  const issue: GameLoadIssue = reported.kind === 'load' && reported.description.includes('ERR_CERT_')
+    ? { ...reported, kind: 'certificate' }
+    : reported
+  if (issue.kind === 'load' && issue.code !== undefined) {
+    showLoadError(issue.code, issue.description, issue.url)
+    return
+  }
+  const { title, body } = formatGameLoadOverlay(issue)
+  overlayTitle.textContent = title
+  overlayDetail.textContent = body
+  overlayDetail.style.whiteSpace = 'pre-wrap'
+  overlay.classList.add('visible')
+}
+
+const currentWebviewUrl = (target: WebviewTag | null): string => {
+  if (!target) return ''
+  try {
+    return target.getURL()
+  } catch {
+    return ''
+  }
 }
 
 const createGameView = () => {
   webviewReady = false
+  gameBooted = false
   const view = document.createElement('webview') as WebviewTag
   // 参数组合的讲究（原版注释）：contextIsolation 让页面主世界回归标准
   // web 安全，会挡掉缓存资源换入与跨源 iframe 遍历（截图），所以配
@@ -278,15 +320,38 @@ const createGameView = () => {
   // 那时候他已经看不出白屏是自己粘错了一行造成的。
   view.src = normalizeGameUrl(config.get(GAME_URL_CONFIG_KEY))
 
+  // 收浮层的时机是新页面落定（did-navigate），不是 dom-ready：外框脚本很快失败时，
+  // 故障报在 dom-ready 之前，等到 dom-ready 再收就把刚摆出来的说明又抹掉，玩家仍旧只见白屏。
+  view.addEventListener('did-navigate', () => {
+    gameBooted = false
+    hideLoadError()
+  })
   view.addEventListener('dom-ready', () => {
     webviewReady = true
-    hideLoadError()
     applyZoom()
   })
+  view.addEventListener('did-stop-loading', () => {
+    if (foreignCheckTimer) clearTimeout(foreignCheckTimer)
+    foreignCheckTimer = setTimeout(() => {
+      foreignCheckTimer = null
+      const liveUrl = currentWebviewUrl(view)
+      if (!gameBooted && isDmmForeignUrl(liveUrl)) {
+        showGameLoadIssue({ kind: 'foreign', url: liveUrl })
+      }
+    }, 600)
+  })
   view.addEventListener('did-fail-load', (e) => {
-    // -3 = ERR_ABORTED（正常跳转打断），忽略
-    if (e.isMainFrame && e.errorCode !== -3) {
-      showLoadError(e.errorCode, e.errorDescription, e.validatedURL)
+    // -3 = ERR_ABORTED（正常跳转打断），忽略；承载链关键子帧（osapi 外框 / gadget / kcs2）失败一并浮层提示
+    if (
+      !isIgnoredLoadError(e.errorCode) &&
+      (e.isMainFrame || (!gameBooted && isCriticalGameSubframeUrl(e.validatedURL)))
+    ) {
+      showGameLoadIssue({
+        kind: 'load',
+        code: e.errorCode,
+        description: e.errorDescription,
+        url: e.validatedURL,
+      })
     }
   })
   // 渲染进程崩溃 → 原地重挂（poi 同款自愈）
@@ -300,8 +365,13 @@ const createGameView = () => {
 }
 
 if (!POP_MODULE) $('#btn-retry').addEventListener('click', () => {
+  overlayOwner = null
   hideLoadError()
-  webview?.reload()
+  if (isDmmForeignUrl(currentWebviewUrl(webview))) {
+    void ipcRenderer.invoke('yu:reload-game-url')
+  } else {
+    webview?.reload()
+  }
 })
 
 if (!POP_MODULE) webview = createGameView()
@@ -357,6 +427,18 @@ if (validGameHost(rememberedGameHost)) {
   setGameHost(rememberedGameHost)
   setVoiceHost(rememberedGameHost)
 }
+
+const markGameBooted = () => {
+  if (gameBooted) return
+  gameBooted = true
+  hideLoadError()
+}
+if (!POP_MODULE) broadcaster.addListener('network.on.request', markGameBooted)
+
+ipcRenderer.on('kuma:game-load-error', (_event: unknown, issue: unknown) => {
+  if (POP_MODULE || gameBooted || !issue || typeof issue !== 'object') return
+  showGameLoadIssue(issue as GameLoadIssue)
+})
 
 // 游戏刚下过某张舰船美术：记下的真实路径可能是我们推不出来的那种
 // （新深海舰的立绘带随机串），拿到就让图鉴重画一次。
@@ -847,6 +929,7 @@ const startupFailed = (stage: string, error: unknown) => {
   welcome?.cancel()
   recordCrash(`startup:${stage}`, error)
   if (POP_MODULE) return
+  overlayOwner = 'startup'
   const detail = error instanceof Error ? (error.stack ?? error.message) : String(error)
   overlayTitle.textContent = `启动失败：${stage}`
   overlayDetail.textContent = '游戏画面不受影响 · 修复后重启 kuma'

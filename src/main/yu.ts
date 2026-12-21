@@ -2,7 +2,8 @@
 // 清理白名单外一律不碰：保 Network(Cookies)/config.json/mg.sqlite/snapshots/lodes/
 // voice-archive 与 art-archive（「听过即存」「见过即存」的语音与立绘档案，
 // 是玩家资产不是缓存）。
-// 缓存目录运行中被锁——标记后在 will-quit 阶段删除，再自动拉起。
+// 缓存目录运行中被锁，直到 will-quit 也还锁着（Electron 43 实测 rmSync 报 EPERM，旧缓存原样留下）：
+// 只写一个标记就重启，由新进程在 Chromium 打开缓存之前删掉。
 import fs from 'fs'
 import path from 'path'
 import { createHash } from 'crypto'
@@ -11,6 +12,7 @@ import { pipeline } from 'stream/promises'
 import { app, dialog, ipcMain, session, shell } from 'electron'
 
 import config = require('./config')
+import { appendCrash } from './crash-log'
 import { APPDATA_PATH } from './env'
 import { GAME_URL_CONFIG_KEY, normalizeGameUrl } from '../shared/game-url'
 import { dmmLogoutTargets } from '../shared/dmm-logout'
@@ -62,7 +64,7 @@ export const PRESERVED_ENTRIES = [
   'voice-absent.json',
 ]
 
-let clearOnQuit = false
+const CACHE_CLEAR_MARKER = path.join(APPDATA_PATH, 'cache-clear.pending')
 let restoreOnQuit: string | null = null
 let restoreConfigOnQuit: Record<string, unknown> | null = null
 const DB_PATH = path.join(APPDATA_PATH, 'mg.sqlite')
@@ -158,7 +160,7 @@ const readBackupBundle = async (
 }
 
 ipcMain.handle('yu:clear-cache-restart', () => {
-  clearOnQuit = true
+  fs.writeFileSync(CACHE_CLEAR_MARKER, '')
   app.relaunch()
   app.quit()
 })
@@ -342,16 +344,32 @@ const runPendingQuitWork = () => {
       }
     }
   }
-  if (!clearOnQuit) return
-  clearOnQuit = false
+}
+
+/**
+ * 兑现上一次的「清理缓存并重启」。必须在拿到单实例锁之后、app ready 之前调用：
+ * 此刻没有别的实例，Chromium 也还没打开缓存文件。标记先删，某个目录删不掉也不会每次启动都重来。
+ */
+export const clearPendingCaches = (): void => {
+  if (!fs.existsSync(CACHE_CLEAR_MARKER)) return
+  // 这里还没有窗口，抛出去就是整个 kuma 起不来；删不掉的要落进 crash.log，不能让玩家以为清过了
+  const failed = (what: string, error: unknown) =>
+    appendCrash({ source: 'main', scope: 'cache-clear', message: `${what} 删不掉：${String(error)}`, ts: Date.now() })
+  try {
+    fs.rmSync(CACHE_CLEAR_MARKER, { force: true })
+  } catch (error) {
+    failed('清理标记', error)
+    return
+  }
   for (const dir of CACHE_DIRS) {
     try {
-      fs.rmSync(path.join(APPDATA_PATH, dir), { recursive: true, force: true })
-    } catch (e) {
-      console.warn('[kuma] yu: cache dir removal failed', dir, e)
+      // 上一个进程的网络子进程可能还差几百毫秒才放手，EPERM/EBUSY 时稍等再试
+      fs.rmSync(path.join(APPDATA_PATH, dir), { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
+    } catch (error) {
+      failed(dir, error)
     }
   }
-  console.log('[kuma] yu: cache cleared, relaunching')
+  console.log('[kuma] yu: cache cleared')
 }
 
 app.on('will-quit', runPendingQuitWork)

@@ -1,6 +1,6 @@
 // Adapted from poi (https://github.com/poooi/poi) lib/proxy.ts
 // MIT License, Copyright (c) poi contributors — 移植与改造：kuma 项目。
-// 锚：上游代理配置（socks5 / http / pac），支持运行中热切换。
+// 锚：上游代理配置（system / socks5 / http / pac），支持运行中热切换。
 import { app, BrowserWindow, ipcMain, session, type ProxyConfig } from 'electron'
 
 import config from './config'
@@ -53,6 +53,15 @@ const resolveProxy = (): ResolvedProxy => {
           proxyBypassRules: BYPASS_RULES,
         },
         description: 'PAC 脚本',
+      }
+    }
+    // 跟随 Windows 系统代理，与网页浏览器走同一条出口
+    case 'system': {
+      return {
+        options: {
+          mode: 'system',
+        },
+        description: '系统代理',
       }
     }
   }

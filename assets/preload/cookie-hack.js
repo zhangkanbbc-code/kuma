@@ -9,37 +9,40 @@ const config = remote.require('./config')
 
 // 与 webview-preload 同一份判据：游戏页面网址玩家可配，写坏了回落默认
 const { GAME_URL_CONFIG_KEY, normalizeGameUrl } = require('../../dist/shared/game-url')
+// 地区 Cookie 清单与主进程 dmm-cookie-guard 同一份：两边不一致时，守护会把这里写的当成冲突项删掉
+const { dmmRegionCookieSeeds } = require('../../dist/shared/dmm-region-cookie')
 
 document.addEventListener('DOMContentLoaded', () => {
   if (config.get('kuma.dmmcookie', true) && location.hostname.includes('dmm')) {
     const now = new Date()
     now.setFullYear(now.getFullYear() + 1)
     const expires = now.toUTCString()
-    document.cookie = `cklg=welcome;expires=${expires};domain=.dmm.com;path=/`
-    document.cookie = `cklg=welcome;expires=${expires};domain=.dmm.com;path=/netgame/`
-    document.cookie = `cklg=welcome;expires=${expires};domain=.dmm.com;path=/netgame_s/`
-    document.cookie = `ckcy=1;expires=${expires};domain=osapi.dmm.com;path=/`
-    document.cookie = `ckcy=1;expires=${expires};domain=203.104.209.7;path=/`
-    document.cookie = `ckcy=1;expires=${expires};domain=www.dmm.com;path=/netgame/`
-    document.cookie = `ckcy=1;expires=${expires};domain=log-netgame.dmm.com;path=/`
-    document.cookie = `ckcy=1;expires=${expires};domain=.dmm.com;path=/`
-    document.cookie = `ckcy=1;expires=${expires};domain=.dmm.com;path=/netgame/`
-    document.cookie = `ckcy=1;expires=${expires};domain=.dmm.com;path=/netgame_s/`
-    document.cookie = `ckcy_remedied_check=ec_mrnhbtk;expires=${expires};domain=osapi.dmm.com;path=/`
-    document.cookie = `ckcy_remedied_check=ec_mrnhbtk;expires=${expires};domain=203.104.209.7;path=/`
-    document.cookie = `ckcy_remedied_check=ec_mrnhbtk;expires=${expires};domain=www.dmm.com;path=/netgame/`
-    document.cookie = `ckcy_remedied_check=ec_mrnhbtk;expires=${expires};domain=log-netgame.dmm.com;path=/`
-    document.cookie = `ckcy_remedied_check=ec_mrnhbtk;expires=${expires};domain=.dmm.com;path=/`
-    document.cookie = `ckcy_remedied_check=ec_mrnhbtk;expires=${expires};domain=.dmm.com;path=/netgame/`
-    document.cookie = `ckcy_remedied_check=ec_mrnhbtk;expires=${expires};domain=.dmm.com;path=/netgame_s/`
+    for (const { name, value, domain, path } of dmmRegionCookieSeeds(0)) {
+      document.cookie = `${name}=${value};expires=${expires};domain=${domain};path=${path}`
+    }
 
     const ua = remote.getCurrentWebContents().session.getUserAgent()
     remote.getCurrentWebContents().session.setUserAgent(ua, 'ja-JP')
 
     // 首次访问被丢到 /foreign/ 页面时拉回游戏首页。拉回的是**玩家配的那一条**，
-    // 不是硬写的默认值——他换了网址却被甩回 DMM，那就成了「改了没用」
+    // 不是硬写的默认值——他换了网址却被甩回 DMM，那就成了「改了没用」。
+    // 15 秒内再次落回 /foreign/ 说明 Cookie 已在位而出口 IP 本身非日本，不再无限循环刷白屏。
     if (location.href.includes('/foreign/')) {
-      location.href = normalizeGameUrl(config.get(GAME_URL_CONFIG_KEY))
+      let shouldRedirect = true
+      try {
+        const nowMs = Date.now()
+        const lastMs = Number(sessionStorage.getItem('kuma:foreign-redirect-at') || 0)
+        if (lastMs > 0 && nowMs - lastMs < 15000) {
+          shouldRedirect = false
+        } else {
+          sessionStorage.setItem('kuma:foreign-redirect-at', String(nowMs))
+        }
+      } catch (_e) {
+        // sessionStorage 不可用时退回单次拉回
+      }
+      if (shouldRedirect) {
+        location.href = normalizeGameUrl(config.get(GAME_URL_CONFIG_KEY))
+      }
     }
   }
 })

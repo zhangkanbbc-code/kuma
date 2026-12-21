@@ -47,6 +47,7 @@ import {
 } from './tray'
 import {
   ensureModDir,
+  isGameWebContents,
   registerKcsResourceScheme,
   registerKcsResourceProtocol,
   setKcsResourceGameWebContentsId,
@@ -54,6 +55,9 @@ import {
 import { handleWebviewPreloadHack, handleNewWindow, stopFileNavigate } from './webcontent-utils'
 import { DEFAULT_DISK_CACHE_MB, resolveDiskCacheMB } from '../shared/disk-cache'
 import { parseBattleReplayRequest, type BattleReplayView } from '../shared/battle-replay-request'
+import { installGameLoadWatch, refreshLoginScriptsOnUpgrade, sendGameLoadIssue } from './game-load-watch'
+import { isCriticalGameCertificateUrl } from '../shared/game-load-diagnostic'
+import { diagnosticUrl } from '../shared/redact-detail'
 
 // Chromium 的 Cookie / Local Storage / ServiceWorker 与业务数据共用稳定的 kuma 目录。
 // 不能依赖 productName 推导默认 userData，否则开发版改名或打包为「kuma」后会像首次登录。
@@ -89,12 +93,13 @@ app.on('remote-require' as any, (event: any, _contents: unknown, moduleName: unk
 })
 
 require('./proxy')
+require('./dmm-cookie-guard')
 require('./login-keeper')
 require('./mg') // 铭：数据核心（账本 + 状态归一化 + 快照回放）
 require('./lode') // 矿脉：社区数据包加载器
 // akashi-fit 已于 2026-08-22 整层退役：该站未声明数据许可，运行时不再有它的出网点。
 // 上游没收录的新装备改由「面板反推」的实测层兜（shared/fit-bonus.ts），零许可风险。
-require('./yu') // 钥：缓存急救 + 重启
+const { clearPendingCaches } = require('./yu') as typeof import('./yu') // 钥：缓存急救 + 重启
 require('./push') // 手机推送（Bark）：全仓唯一的推送出网点，默认全关
 
 // 学到的美术路径也要赶在硬退之前落盘（攒批写盘还可能压着最后几条）
@@ -551,6 +556,8 @@ if (!app.requestSingleInstanceLock()) {
   // 拿到锁才清残留：此刻没有别的正常实例，同名进程一律是上次没退干净的僵尸。
   // 放在拿锁之前清，会把正在用的那个实例误杀掉。
   reapOrphanKumaProcesses()
+  // 上次点了「清理缓存并重启」：趁 Chromium 还没打开缓存文件删掉
+  clearPendingCaches()
   // 收进托盘后再点一次启动：restore+focus 对隐藏窗口是无效的，走托盘那条统一的唤回
   app.on('second-instance', () => showMainWindow())
 }
@@ -570,6 +577,7 @@ installDistractWindow(() => mainWindow)
 
 app.on('ready', () => {
   installPermissionHandlers()
+  void refreshLoginScriptsOnUpgrade()
   registerKcsResourceProtocol()
   registerMapArtJson()
   // 魔改目录先建出来：玩家只要把文件丢进去就行，不必自己新建、也不必找 %APPDATA%。
@@ -652,6 +660,8 @@ app.on('ready', () => {
   installGameAudioPush({ config, gameWebContents })
   installModNightPush({ config, gameWebContents })
   installCaptionDodge({ hostWebContents: win.webContents, gameWebContents })
+
+  installGameLoadWatch(win, () => gameWebContentsId)
 
   // ---- 试听时压住游戏声音 ----
   // 渲染层任一试听真的在响就报一声（两个播放器的状态在 renderer/preview-audio 合并过，
@@ -922,7 +932,7 @@ const verifyCACert = (data: string) => {
   return result
 }
 
-app.on('certificate-error', (event, webContents, url, error, certificate, callback) => {
+app.on('certificate-error', (event, webContents, url, error, certificate, callback, isMainFrame) => {
   const trusted: string[] = config.get('kuma.trustedCerts', [])
   if (verifyCACert(certificate.data)) {
     event.preventDefault()
@@ -934,8 +944,11 @@ app.on('certificate-error', (event, webContents, url, error, certificate, callba
     event.preventDefault()
     callback(true)
   } else {
-    console.warn(`[kuma] certificate error for ${url}, sha256=${hash}`)
+    console.warn(`[kuma] certificate error for ${diagnosticUrl(url)}, sha256=${hash}`)
     console.warn('[kuma] 如需信任该证书，把上面的 sha256 加进 config.json 的 kuma.trustedCerts')
+    if (isGameWebContents(webContents.id) && isCriticalGameCertificateUrl(url, isMainFrame)) {
+      sendGameLoadIssue(mainWindow, { kind: 'certificate', description: error, url })
+    }
     callback(false)
   }
 })
