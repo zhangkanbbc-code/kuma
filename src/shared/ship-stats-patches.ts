@@ -10,7 +10,7 @@
 //
 // 出路与 `fit-bonus-corrections.ts` 同一条：**不搬表**（wikiwiki 无许可声明，一格文件都不许抄进随包的包），
 // 而是把**分歧的那几格事实**逐条转写进这张第一方台账，带值、带来源、带依据。
-// 全表 870 友军形态 × 3 项 × 2 端点 = 5220 格里，需要转写的只有下面这 52 格（2026-12-08 计）。
+// 全表 875 友军形态 × 3 项 × 2 端点 = 5250 格里，需要转写的只有下面这 2 格（2026-12-23 计）。
 //
 // ---- 三张票与裁决顺序（2026-08-22 维护者规格「端点表改多源」）----
 //
@@ -65,112 +65,18 @@ export interface ShipStatPatch {
  * Phoenix改、Phoenix 两组撤掉——kcwiki 补上了这两条形态，数值与原补丁逐格相同
  * 2026-12-08 续：kcwiki 12-05 补上了这四个形态原先写 0 占位的格（青葉改偵对潜本就是 0，从无补丁），与原补丁逐格相同，22 条撤掉；
  * 其中川内改二偵三项上限原有游戏报文一手，数值同样一致
+ * 2026-12-23 续：kcwiki 12 月整表更新，50 条撤掉，只剩榧改两格仍有分歧。
+ *  · 47 格 kcwiki 已改成与原补丁相同的值（含大和改二重 回避 62 等原有游戏报文一手的那些）；
+ *  · 春風改 対潜 kcwiki 77，高于原补丁 76——12-18 官方上方修正点名了她，见 SHIP_GROWTH_NOTICES；
+ *  · Glorious(1027) 回避/索敌的初期值，原补丁 32/12 错写成了另一形态 1022 的值。游戏面板可验：
+ *    1022 空槽 Lv1 正是 32/12；1027 Lv20 扣掉装备为 38/42，与 kcwiki 的 34/37 插值逐格相同，
+ *    按 32/12 则应是 36/22
  */
 export const SHIP_STAT_PATCHES: readonly ShipStatPatch[] = Object.freeze([
-  { formId: 195, name: '綾波改二', key: 'los', end: 'max', value: 51, base: 49, via: 'wikiwiki',
-    why: '两 wiki 分歧 kcwiki 49 / wikiwiki 51（+2，上方修正型），取勤快侧待印证' },
-  { formId: 363, name: '春風改', key: 'evasion', end: 'max', value: 91, base: 90, via: 'wikiwiki',
-    why: '两 wiki 分歧 kcwiki 90 / wikiwiki 91（+1，上方修正型），取勤快侧待印证' },
-  { formId: 363, name: '春風改', key: 'asw', end: 'max', value: 76, base: 75, via: 'wikiwiki',
-    why: '两 wiki 分歧 kcwiki 75 / wikiwiki 76（+1，上方修正型），取勤快侧待印证' },
-  { formId: 392, name: 'Richelieu改', key: 'evasion', end: 'max', value: 74, base: 73, via: 'ledger',
-    why: '游戏报文一手 api_kaihi[1]=74（观测 2026-08-06）；kcwiki 基座 73、wikiwiki 73' },
-  { formId: 542, name: '夕雲改二', key: 'los', end: 'max', value: 46, base: 45, via: 'wikiwiki',
-    why: '两 wiki 分歧 kcwiki 45 / wikiwiki 46（+1，上方修正型），取勤快侧待印证' },
-  { formId: 543, name: '長波改二', key: 'evasion', end: 'max', value: 92, base: 91, via: 'wikiwiki',
-    why: '两 wiki 分歧 kcwiki 91 / wikiwiki 92（+1，上方修正型），取勤快侧待印证' },
-  { formId: 557, name: '磯風乙改', key: 'asw', end: 'max', value: 72, base: 71, via: 'wikiwiki',
-    why: '两 wiki 分歧 kcwiki 71 / wikiwiki 72（+1，上方修正型），取勤快侧待印证' },
-  { formId: 558, name: '浜風乙改', key: 'asw', end: 'max', value: 74, base: 73, via: 'wikiwiki',
-    why: '两 wiki 分歧 kcwiki 73 / wikiwiki 74（+1，上方修正型），取勤快侧待印证' },
-  { formId: 564, name: '風雲改二', key: 'evasion', end: 'max', value: 93, base: 92, via: 'wikiwiki',
-    why: '两 wiki 分歧 kcwiki 92 / wikiwiki 93（+1，上方修正型），取勤快侧待印证' },
-  { formId: 564, name: '風雲改二', key: 'asw', end: 'max', value: 79, base: 78, via: 'wikiwiki',
-    why: '两 wiki 分歧 kcwiki 78 / wikiwiki 79（+1，上方修正型），取勤快侧待印证' },
-  { formId: 573, name: '陸奥改二', key: 'los', end: 'max', value: 57, base: 56, via: 'ledger',
-    why: '游戏报文一手 api_sakuteki[1]=57（观测 2026-08-06）；kcwiki 基座 56、wikiwiki 57' },
-  { formId: 578, name: '朝霜改二', key: 'los', end: 'max', value: 46, base: 44, via: 'wikiwiki',
-    why: '两 wiki 分歧 kcwiki 44 / wikiwiki 46（+2，上方修正型），取勤快侧待印证' },
-  { formId: 620, name: 'Helena改', key: 'los', end: 'max', value: 77, base: 76, via: 'ledger',
-    why: '游戏报文一手 api_sakuteki[1]=77（观测 2026-08-06）；kcwiki 基座 76、wikiwiki 77' },
-  { formId: 648, name: '秋雲改二', key: 'evasion', end: 'max', value: 92, base: 91, via: 'wikiwiki',
-    why: '两 wiki 分歧 kcwiki 91 / wikiwiki 92（+1，上方修正型），取勤快侧待印证' },
-  { formId: 648, name: '秋雲改二', key: 'asw', end: 'max', value: 77, base: 75, via: 'wikiwiki',
-    why: '两 wiki 分歧 kcwiki 75 / wikiwiki 77（+2，上方修正型），取勤快侧待印证' },
-  { formId: 649, name: '高波改二', key: 'los', end: 'max', value: 62, base: 60, via: 'wikiwiki',
-    why: '两 wiki 分歧 kcwiki 60 / wikiwiki 62（+2，上方修正型），取勤快侧待印证' },
-  { formId: 688, name: '早波改', key: 'asw', end: 'max', value: 70, base: 69, via: 'ledger',
-    why: '游戏报文一手 api_taisen[1]=70（观测 2026-08-06）；kcwiki 基座 69、wikiwiki 70' },
-  { formId: 703, name: '有明改', key: 'evasion', end: 'max', value: 89, base: 88, via: 'wikiwiki',
-    why: '两 wiki 分歧 kcwiki 88 / wikiwiki 89（+1，上方修正型），取勤快侧待印证' },
-  { formId: 724, name: 'Jean Bart改', key: 'evasion', end: 'max', value: 74, base: 73, via: 'ledger',
-    why: '游戏报文一手 api_kaihi[1]=74（观测 2026-08-06）；kcwiki 基座 73、wikiwiki 73' },
-  { formId: 732, name: 'Drum改', key: 'evasion', end: 'init', value: 18, base: null, via: 'wikiwiki',
-    why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 18' },
-  { formId: 732, name: 'Drum改', key: 'evasion', end: 'max', value: 59, base: null, via: 'ledger',
-    why: '游戏报文一手 api_kaihi[1]=59（观测 2026-08-06）；kcwiki 基座缺这一格、wikiwiki 59' },
-  { formId: 732, name: 'Drum改', key: 'los', end: 'init', value: 12, base: null, via: 'wikiwiki',
-    why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 12' },
-  { formId: 732, name: 'Drum改', key: 'los', end: 'max', value: 43, base: null, via: 'ledger',
-    why: '游戏报文一手 api_sakuteki[1]=43（观测 2026-08-06）；kcwiki 基座缺这一格、wikiwiki 43' },
   { formId: 736, name: '榧改', key: 'evasion', end: 'max', value: 85, base: 83, via: 'wikiwiki',
     why: '两 wiki 分歧 kcwiki 83 / wikiwiki 85（+2，上方修正型），取勤快侧待印证' },
   { formId: 736, name: '榧改', key: 'los', end: 'max', value: 48, base: 47, via: 'wikiwiki',
     why: '两 wiki 分歧 kcwiki 47 / wikiwiki 48（+1，上方修正型），取勤快侧待印证' },
-  { formId: 740, name: 'Glorious改', key: 'evasion', end: 'max', value: 66, base: null, via: 'wikiwiki',
-    why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 66' },
-  { formId: 740, name: 'Glorious改', key: 'asw', end: 'max', value: 0, base: null, via: 'wikiwiki',
-    why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 0' },
-  { formId: 740, name: 'Glorious改', key: 'los', end: 'max', value: 46, base: null, via: 'wikiwiki',
-    why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 46' },
-  { formId: 741, name: 'Glorious改', key: 'evasion', end: 'max', value: 66, base: null, via: 'wikiwiki',
-    why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 66' },
-  { formId: 741, name: 'Glorious改', key: 'asw', end: 'max', value: 0, base: null, via: 'wikiwiki',
-    why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 0' },
-  { formId: 741, name: 'Glorious改', key: 'los', end: 'max', value: 86, base: null, via: 'wikiwiki',
-    why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 86' },
-  { formId: 892, name: 'Drum', key: 'evasion', end: 'init', value: 17, base: null, via: 'wikiwiki',
-    why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 17' },
-  { formId: 892, name: 'Drum', key: 'evasion', end: 'max', value: 47, base: null, via: 'wikiwiki',
-    why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 47' },
-  { formId: 892, name: 'Drum', key: 'los', end: 'init', value: 11, base: null, via: 'wikiwiki',
-    why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 11' },
-  { formId: 892, name: 'Drum', key: 'los', end: 'max', value: 43, base: null, via: 'wikiwiki',
-    why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 43' },
-  { formId: 911, name: '大和改二', key: 'evasion', end: 'max', value: 68, base: 67, via: 'wikiwiki',
-    why: '两 wiki 分歧 kcwiki 67 / wikiwiki 68（+1，上方修正型），取勤快侧待印证' },
-  { formId: 916, name: '大和改二重', key: 'evasion', end: 'max', value: 62, base: 60, via: 'ledger',
-    why: '游戏报文一手 api_kaihi[1]=62（观测 2026-08-06）；kcwiki 基座 60、wikiwiki 62' },
-  { formId: 944, name: '平安丸', key: 'evasion', end: 'init', value: 14, base: null, via: 'wikiwiki',
-    why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 14' },
-  { formId: 944, name: '平安丸', key: 'evasion', end: 'max', value: 27, base: null, via: 'ledger',
-    why: '游戏报文一手 api_kaihi[1]=27（观测 2026-08-06）；kcwiki 基座缺这一格、wikiwiki 27' },
-  { formId: 944, name: '平安丸', key: 'los', end: 'init', value: 11, base: null, via: 'wikiwiki',
-    why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 11' },
-  { formId: 944, name: '平安丸', key: 'los', end: 'max', value: 30, base: null, via: 'ledger',
-    why: '游戏报文一手 api_sakuteki[1]=30（观测 2026-08-06）；kcwiki 基座缺这一格、wikiwiki 30' },
-  { formId: 949, name: '平安丸改', key: 'evasion', end: 'init', value: 16, base: null, via: 'wikiwiki',
-    why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 16' },
-  { formId: 949, name: '平安丸改', key: 'evasion', end: 'max', value: 37, base: null, via: 'wikiwiki',
-    why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 37' },
-  { formId: 949, name: '平安丸改', key: 'los', end: 'init', value: 18, base: null, via: 'wikiwiki',
-    why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 18' },
-  { formId: 949, name: '平安丸改', key: 'los', end: 'max', value: 39, base: null, via: 'wikiwiki',
-    why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 39' },
-  { formId: 1027, name: 'Glorious', key: 'evasion', end: 'init', value: 32, base: null, via: 'wikiwiki',
-    why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 32' },
-  { formId: 1027, name: 'Glorious', key: 'evasion', end: 'max', value: 56, base: null, via: 'ledger',
-    why: '游戏报文一手 api_kaihi[1]=56（观测 2026-08-06）；kcwiki 基座缺这一格、wikiwiki 56' },
-  { formId: 1027, name: 'Glorious', key: 'asw', end: 'init', value: 0, base: null, via: 'wikiwiki',
-    why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 0' },
-  { formId: 1027, name: 'Glorious', key: 'asw', end: 'max', value: 0, base: null, via: 'wikiwiki',
-    why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 0' },
-  { formId: 1027, name: 'Glorious', key: 'los', end: 'init', value: 12, base: null, via: 'wikiwiki',
-    why: 'kcwiki 基座缺这一格（本形态整条不在「模块:舰娘数据」里）；wikiwiki 舰页 12' },
-  { formId: 1027, name: 'Glorious', key: 'los', end: 'max', value: 65, base: null, via: 'ledger',
-    why: '游戏报文一手 api_sakuteki[1]=65（观测 2026-08-06）；kcwiki 基座缺这一格、wikiwiki 65' },
-  { formId: 1036, name: 'Independence Flight II', key: 'evasion', end: 'init', value: 33, base: 32, via: 'wikiwiki',
-    why: '两 wiki 分歧 kcwiki 32 / wikiwiki 33（+1，上方修正型），取勤快侧待印证' },
 ])
 
 /**
@@ -207,7 +113,19 @@ export const SHIP_STAT_SUSPECT_CELLS: readonly ShipStatSuspect[] = Object.freeze
     why: 'wikiwiki 与 kcwiki 差 -1（wikiwiki 偏低），不是上方修正的形状，按 §裁决二 取 kcwiki 并挂牌复核' },
   { formId: 1006, name: 'Киров改', key: 'evasion', end: 'max', kept: 78, wikiwiki: 39,
     why: 'wikiwiki 与 kcwiki 差 -39（wikiwiki 偏低），不是上方修正的形状，按 §裁决二 取 kcwiki 并挂牌复核' },
-  // 下面 6 条不是「按形状判」，是**游戏报文一手当场判死的**：该批形态已有核对结论，
+  { formId: 363, name: '春風改', key: 'asw', end: 'max', kept: 77, wikiwiki: 76,
+    why: '2026-12-18 官方上方修正点名（対潜 up），kcwiki 已跟到 77、wikiwiki 总表仍是修正前的 76，取 kcwiki 待印证' },
+  { formId: 476, name: '神風改', key: 'asw', end: 'max', kept: 79, wikiwiki: 77,
+    why: '2026-12-18 官方上方修正点名（対潜 up），kcwiki 已跟到 79、wikiwiki 总表仍是修正前的 77，取 kcwiki 待印证' },
+  { formId: 684, name: '平戸改', key: 'asw', end: 'max', kept: 82, wikiwiki: 81,
+    why: '2026-12-18 官方上方修正点名（対潜 up），kcwiki 已跟到 82、wikiwiki 总表仍是修正前的 81，取 kcwiki 待印证' },
+  { formId: 685, name: '福江改', key: 'asw', end: 'max', kept: 81, wikiwiki: 80,
+    why: '2026-12-18 官方上方修正点名（対潜 up），kcwiki 已跟到 81、wikiwiki 总表仍是修正前的 80，取 kcwiki 待印证' },
+  { formId: 647, name: '浦波改二', key: 'asw', end: 'max', kept: 68, wikiwiki: 66,
+    why: 'kcwiki 2026-12 由 66 改为 68，wikiwiki 仍是 66（wikiwiki 偏低），按 §裁决二 取 kcwiki 并挂牌复核' },
+  { formId: 666, name: '磯波改二', key: 'los', end: 'max', kept: 44, wikiwiki: 43,
+    why: 'kcwiki 2026-12 由 43 改为 44，wikiwiki 仍是 43（wikiwiki 偏低），按 §裁决二 取 kcwiki 并挂牌复核' },
+  // 下面 8 条不是「按形状判」，是**游戏报文一手当场判死的**：该批形态已有核对结论，
   // api_*[1] 与 kcwiki 逐格相同，与 wikiwiki 差得离谱。它们是 §裁决二 后半段
   // （「wikiwiki 那张总表解析/录入错」）最硬的证据，所以单独列在这里，
   // 而不是混进上面那批靠差值形状判的。
@@ -227,11 +145,17 @@ export const SHIP_STAT_SUSPECT_CELLS: readonly ShipStatSuspect[] = Object.freeze
       '连这一例算 5 中 4，且只在游戏报文裁不了时才生效。' },
   { formId: 970, name: 'Gloire改', key: 'evasion', end: 'max', kept: 83, wikiwiki: 38,
     why: '游戏报文一手 api_kaihi[1]=83（观测 2026-08-06）＝kcwiki；wikiwiki 38 是错值' },
+  { formId: 392, name: 'Richelieu改', key: 'evasion', end: 'max', kept: 74, wikiwiki: 73,
+    why: '游戏报文一手 api_kaihi[1]=74（观测 2026-08-06）＝kcwiki（2026-12 跟到）；wikiwiki 73 滞后' },
+  { formId: 724, name: 'Jean Bart改', key: 'evasion', end: 'max', kept: 74, wikiwiki: 73,
+    why: '游戏报文一手 api_kaihi[1]=74（观测 2026-12-23）＝kcwiki（2026-12 跟到）；wikiwiki 73 滞后' },
 ])
 
 /**
  * 三张票**都没有**的格。出包时这一格就是缺的，面板反推对该形态该项一律不启用
  *（`ship-stats.ts` 的 `noEndpoint`），界面如实说「缺成长端点」而不是摆个 0。
+ *
+ * 目前没有。最后 6 格是 Glorious改（740 / 741）的三项初期值，2026-12-23 kcwiki 补齐。
  */
 export interface ShipStatGap {
   formId: number
@@ -240,14 +164,7 @@ export interface ShipStatGap {
   end: ShipStatEnd
 }
 
-export const SHIP_STAT_GAPS: readonly ShipStatGap[] = Object.freeze([
-  { formId: 740, name: 'Glorious改', key: 'evasion', end: 'init' },
-  { formId: 740, name: 'Glorious改', key: 'asw', end: 'init' },
-  { formId: 740, name: 'Glorious改', key: 'los', end: 'init' },
-  { formId: 741, name: 'Glorious改', key: 'evasion', end: 'init' },
-  { formId: 741, name: 'Glorious改', key: 'asw', end: 'init' },
-  { formId: 741, name: 'Glorious改', key: 'los', end: 'init' },
-])
+export const SHIP_STAT_GAPS: readonly ShipStatGap[] = Object.freeze([])
 
 /**
  * 官方公告播种表（维护者 2026-08-22 定的口径）。
@@ -316,5 +233,29 @@ export const SHIP_GROWTH_NOTICES: readonly ShipGrowthNotice[] = Object.freeze([
       '火力max 走主数据自愈；対潜是服务端项。两舰尚无独立实测结论，' +
       '按 §裁决二 取 wikiwiki（磯風乙改 72 / 浜風乙改 74，kcwiki 分别 71 / 73），待印证。' +
       'wikiwiki 数值待独立验证（维护者核 2026-09-06）。',
+  },
+  {
+    at: '2026-12-18',
+    source: '官方 X @KanColle_STAFF 上方修正公告',
+    forms: [
+      { formId: 363, name: '春風改' },
+      { formId: 476, name: '神風改' },
+    ],
+    masterStats: ['運', '運max'],
+    serverStats: ['asw'],
+    note:
+      '対潜是服务端项。kcwiki 当日跟到 77 / 79（此前随包 76 / 77），两舰尚无独立实测结论，待印证。',
+  },
+  {
+    at: '2026-12-18',
+    source: '官方 X @KanColle_STAFF 上方修正公告',
+    forms: [
+      { formId: 684, name: '平戸改' },
+      { formId: 685, name: '福江改' },
+    ],
+    masterStats: ['運max'],
+    serverStats: ['asw'],
+    note:
+      '対潜是服务端项。kcwiki 当日跟到 82 / 81（此前随包 81 / 80），两舰尚无独立实测结论，待印证。',
   },
 ])

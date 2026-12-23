@@ -9,6 +9,7 @@ import test from 'node:test'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { buildSync } from 'esbuild'
+import { withStaleMurasame } from './fixtures/improve-table-stale-murasame.mjs'
 
 const require = createRequire(import.meta.url)
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
@@ -59,7 +60,7 @@ const loaded = require(outfile)
 fs.rmSync(dir, { recursive: true, force: true })
 
 const obs = require(path.join(ROOT, 'dist/shared/improve-observed.js'))
-const table = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/lodes/equip-improve.json'), 'utf8')).data
+const table = withStaleMurasame(JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/lodes/equip-improve.json'), 'utf8')).data)
 const MURASAME_K2 = 498
 const SAT = 6
 

@@ -4,7 +4,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 
-import { buildItemNameIndex, parseShipProfilePage } from '../scripts/lib/wikiwiki-ship-profile.mjs'
+import { bareProfilePageFits, buildItemNameIndex, parseShipProfilePage, shipProfileTitles } from '../scripts/lib/wikiwiki-ship-profile.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -58,6 +58,20 @@ test('舰页档案:装备名对不上主数据时整形态不发初期装备,不
   assert.equal(profile.cv, '倉西希奈')
 })
 
+// Glorious 改的两个形态同名：Courageous級2番艦(巡洋戦艦) 与 Glorious級1番艦(正規空母)
+test('舰页档案:同名两形态先找带舰种注记的页,落回裸名页时舰种不符就当缺', () => {
+  assert.deepEqual(shipProfileTitles('Glorious改', 8, true), ['Glorious改(巡洋戦艦)', 'Glorious改'])
+  assert.deepEqual(shipProfileTitles('Glorious改', 11, true), ['Glorious改(正規空母)', 'Glorious改'])
+  assert.deepEqual(shipProfileTitles('杉改', 2, false), ['杉改'])
+  const bare = PAGE.replace('松型 7番艦<br class="spacer">駆逐艦', 'Courageous級 2番艦<br class="spacer">巡洋戦艦')
+  const { profile } = parseShipProfilePage(bare, { itemByNorm })
+  assert.deepEqual(profile.shipClass, ['Courageous級', 2])
+  assert.equal(bareProfilePageFits(profile, '巡洋戦艦'), true)
+  assert.equal(bareProfilePageFits(profile, '正規空母'), false)
+  assert.equal(bareProfilePageFits({}, '正規空母'), false)
+  assert.equal(bareProfilePageFits(profile, ''), false)
+})
+
 // ---- 真包锚定(缺包时优雅跳过;test:lodes 有大声兜底) ----
 const packFile = path.join(root, 'assets', 'lodes', 'wikiwiki-ship-profile.json')
 test('wikiwiki-ship-profile 真包:补缺范围与同名形态消歧', { skip: !existsSync(packFile) }, () => {
@@ -66,13 +80,8 @@ test('wikiwiki-ship-profile 真包:补缺范围与同名形态消歧', { skip: !
   // 2026-08-21 kcwiki-ships 换源(GitHub 镜像 → zh.kcwiki「模块:舰娘数据」)之后,
   // 2023 霧島改二丙起停收的 89 个形态里有 84 个被上游补齐,本包**自动退役到剩 5 个**
   // ——「上游赶上后自补退役」正是补缺层的设计终局,别把它当成抓少了。
-  // 这里只锚定「非空 + 不与 kcwiki 重叠」,不再钉具体条数:上游继续补,它还会更小。
-  assert.ok(Object.keys(data).length > 0, '补缺包不该为空——真空了说明抓取整个失败')
-  // Glorious 同名两形态各归各页:Courageous級2番艦(巡洋戦艦) vs Glorious級1番艦(正規空母)。
-  // 两条 nameJp 完全相同,靠页面舰种注记消歧——这条性质与上游补到哪儿无关。
-  assert.equal(data['740']?.nameJp, data['741']?.nameJp)
-  assert.deepEqual(data['740']?.shipClass, ['Courageous級', 2])
-  assert.deepEqual(data['741']?.shipClass, ['Glorious級', 1])
+  // 2026-12-23 kcwiki 收齐最后三条(Glorious 链),这里归零;是不是抓取失败看下面:
+  // 主数据里凡有图鉴号的形态,kcwiki 与本包合起来必须一个不缺。
   // 只补 kcwiki 没有的实体:kcwiki 已收录的形态绝不该在本包出现
   const kcFile = path.join(root, 'assets', 'lodes', 'kcwiki-ships.json')
   if (existsSync(kcFile)) {
@@ -81,5 +90,8 @@ test('wikiwiki-ship-profile 真包:补缺范围与同名形态消歧', { skip: !
     )
     const overlap = Object.keys(data).filter((id) => kcIds.has(Number(id)))
     assert.deepEqual(overlap, [], 'kcwiki 已收录的形态不该进补缺包(实体级回退,不混拼)')
+    const names = JSON.parse(readFileSync(path.join(root, 'assets', 'lodes', 'kcwiki-localization.json'), 'utf8')).data.entities.ship
+    const uncovered = Object.keys(names).filter((id) => !kcIds.has(Number(id)) && !data[id])
+    assert.deepEqual(uncovered, [], '两边都没有的形态 = 抓取失败或上游真缺,先查清再放行')
   }
 })

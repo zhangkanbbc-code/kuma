@@ -40,6 +40,12 @@ export const MAINTAINER_QUEST_NO_CORRECTIONS = [
   { code: 'F144', id: 1172, basis: '游戏任务列表编号（2026-11-15 核）' },
   { code: '2611Cw3', id: 369, basis: '游戏任务列表编号（2026-11-25 核）' },
   { code: '2611F1', id: 1110, basis: '游戏任务列表编号（2026-11-26 核，12-02 复核仍在列表）' },
+  { code: '2612B1', id: 962, basis: '游戏任务列表编号（2026-12-18 核）' },
+  { code: '2612B2', id: 963, basis: '游戏任务列表编号（2026-12-18 核）' },
+  { code: '2612B3', id: 964, basis: 'poi 任务目标表编号（2026-12-20 版）；出击海域、次数与配备名单同「任务/最新任务」页逐项一致，未见游戏任务列表' },
+  { code: '2612B4', id: 965, basis: 'poi 任务目标表编号（2026-12-20 版）；出击海域、次数与配备名单同「任务/最新任务」页逐项一致，未见游戏任务列表' },
+  { code: 'B218', id: 1053, basis: 'poi 任务目标表编号（2026-10-25 版，标注 B218），未见游戏任务列表' },
+  { code: 'B219', id: 1054, basis: '游戏任务列表编号（2026-12-18 核）' },
 ]
 
 /** action=raw 取这两张页；顺序即合并顺序，后者覆盖前者的同号条目。 */
@@ -92,6 +98,18 @@ const templateSpans = (text, name) => {
     if (depth !== 0) continue // 未闭合：宁可丢这一条，也不把后半页吃进来
     out.push(text.slice(m.index, i + 1))
     re.lastIndex = i + 1
+  }
+  return out
+}
+
+// 奖励栏末尾的来源登记（{{装备获取途径/来源|装备=047|类型=任务|…}}），给装备页反查用，
+// 页面上不显示。2026-12 起整站补挂，不摘掉就会整段变成奖励文字。
+const HIDDEN_TEMPLATES = ['装备获取途径/来源']
+
+const dropHiddenTemplates = (text) => {
+  let out = text
+  for (const name of HIDDEN_TEMPLATES) {
+    for (const span of templateSpans(out, name)) out = out.split(span).join('')
   }
   return out
 }
@@ -199,7 +217,8 @@ export const parseKcwikiQuestPages = (pages, equipNames) => {
   const finalizedIds = new Set()
   const lastWrittenPage = new Map()
   for (const [pageIndex, page] of pages.entries()) {
-    for (const rawSpan of templateSpans(`${page}`, '任务表')) {
+    for (const taskSpan of templateSpans(`${page}`, '任务表')) {
+      const rawSpan = dropHiddenTemplates(taskSpan)
       const span = rawSpan.replace(HTML_TAG, ' ')
       templates++
       // api_id 藏在模板内的第一个 HTML 注释里（`| 编号 =A1|<!--101-->|`）。

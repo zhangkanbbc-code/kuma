@@ -125,6 +125,23 @@ test('改修表:对不上主数据的名字抛错,不静默丢', () => {
   assert.throws(() => parseKaishuHtml(bad, MASTERS, { minRows: 1 }), KaishuParseError)
 })
 
+test('改修表:拉丁字母少写了重音也对得上,假名的浊点照旧区分', () => {
+  const masters = {
+    ...MASTERS,
+    items: [
+      ...MASTERS.items.filter((item) => item.api_id !== 1),
+      { api_id: 579, api_name: '13.8cm単装砲 Modèle 1927' },
+      { api_id: 9001, api_name: 'ハリ' },
+      { api_id: 9002, api_name: 'バリ' },
+    ],
+  }
+  const parse = (name) =>
+    parseKaishuHtml(FIXTURE.replace('>12cm単装砲<', `>${name}<`), masters, { minRows: 1 }).rows.map((row) => row.eq_id)
+  assert.ok(parse('13.8cm単装砲 Modele 1927').includes(579))
+  assert.ok(parse('13.8cm単装砲 Modèle 1927').includes(579))
+  assert.ok(parse('バリ').includes(9002) && !parse('バリ').includes(9001))
+})
+
 test('改修表:行数低于熔断线时整包报废,不拿残缺结果顶替', () => {
   assert.throws(() => parseKaishuHtml(FIXTURE, MASTERS, { minRows: 500 }), /页面结构/)
 })

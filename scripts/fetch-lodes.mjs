@@ -19,7 +19,8 @@ import {
   stageMapIntelCandidate,
 } from './map-intel-review.mjs'
 import { fetchLocalization } from './localization.mjs'
-import { abyssVoiceMstIdFromKey } from './lib/kcwiki-voice.mjs'
+import { abyssVoiceMstIdFromKey, formOfMasterIdCode, kcwikiVoiceForms, uniqueShipIdsByName, yieldRowsWithoutJa } from './lib/kcwiki-voice.mjs'
+import { voiceSlotOfKey } from '../src/shared/voice-scene-slots.ts'
 import {
   buildSeasonalVoicePack,
   buildShipFormCodeMap,
@@ -31,7 +32,7 @@ import { parseKcwikiBgmList } from './lib/kcwiki-bgm.mjs'
 import { QUEST_PAGE_TITLES, parseKcwikiQuestPages, assertQuestScnCodes, questScnPendingLogLines } from './lib/kcwiki-quests-scn.mjs'
 import { loadStart2MasterArray as loadStart2Table } from './lib/start2.mjs'
 import { parseKcwikiQuestRequirements } from './lib/kcwiki-quest-req.mjs'
-import { parsePoiQuestGoalCson } from './lib/poi-quest-goal.mjs'
+import { parsePoiQuestGoalPayload } from './lib/poi-quest-goal.mjs'
 import { loadKcnavRoutingExport } from './lib/kcnav-routing.mjs'
 import { parseRoutingHtml } from './lib/kcwiki-routing.mjs'
 import { writeLodeReconciliation } from './lib/lode-reconcile.mjs'
@@ -63,12 +64,13 @@ import {
 } from './lib/wikiwiki-remodel.mjs'
 import { parseWikiwikiShipMaxTable, parseWikiwikiShipPageStats } from './lib/wikiwiki-ship-max.mjs'
 import { parseKaishuHtml } from './lib/wikiwiki-kaishu.mjs'
-import { buildItemNameIndex, parseShipProfilePage } from './lib/wikiwiki-ship-profile.mjs'
+import { bareProfilePageFits, buildItemNameIndex, parseShipProfilePage, shipProfileTitles } from './lib/wikiwiki-ship-profile.mjs'
 import {
   buildSmallDamageEvidence,
   normalizeWikiwikiShipName,
   normalizeWikiwikiVoiceRows,
   parseWikiwikiAbyssVoicePage,
+  carryForwardVoiceForms,
   parseWikiwikiVoicePage,
 } from './lib/wikiwiki-voice.mjs'
 import { parseWikiwikiQuestPage } from './lib/wikiwiki-quests.mjs'
@@ -330,32 +332,26 @@ const fetchEmbeddedPageTitles = async (templateTitle) => {
 // 「====时报====」段落下，段落名不是形态名——按标题分组会把整段时报丢掉
 // （实测时雨页 120 条里丢了 100 条）。页面顶部的 tabber 给出了
 // 「形态名 = {{舰娘资料改|编号=080a}}」，用它把档名前缀映回形态。
-//
-// 模板名有 `舰娘资料` 和 `舰娘资料改` 两种，**同一页里还会混用**
-// （实测春雨页：春雨/春雨改 = {{舰娘资料}}，春雨改二 = {{舰娘资料改}}）。
-// 旧版只认带「改」的那个，于是潮、吹雪那批老舰整页认不出形态；混用页更糟——
-// formOf 只剩一条，`size === 1` 的回退把整页台词都算到 改二 头上。两种都收。
-const parseVoicePage = (text, pageTitle) => {
-  // 编号 → 形态名（tabber 多形态；单形态页则回退页面标题）
-  const formOf = new Map()
-  const tab = /^\s*([^=\n<|{}]+?)\s*=\s*\{\{\s*舰娘资料改?\s*\|\s*编号\s*=\s*([^}|\s]+)\s*\}\}/gm
-  let t
-  while ((t = tab.exec(text))) formOf.set(t[2].trim(), t[1].trim())
-  if (!formOf.size) {
-    const solo = /\{\{\s*舰娘资料改?\s*\|\s*编号\s*=\s*([^}|\s]+)\s*\}\}/.exec(text)
-    if (solo) formOf.set(solo[1].trim(), pageTitle)
-  }
+// 模板名的几种写法与历次改名见 lib/kcwiki-voice.mjs 的 kcwikiVoiceForms。
+const parseVoicePage = (text, pageTitle, nameOfId) => {
+  const formOf = kcwikiVoiceForms(text, pageTitle)
 
   const byForm = new Map()
   for (const inner of templateCalls(text, '台词翻译表')) {
     const p = splitParams(inner)
-    const key = stripWiki(p['档名'] ?? '')
+    let key = stripWiki(p['档名'] ?? '')
     const scene = stripWiki(p['场合'] ?? '')
     const ja = stripWiki(p['日文台词'] ?? '')
     const zh = stripWiki(p['中文译文'] ?? '')
     if (!ja && !zh) continue
     // 档名形如 080a-0000 / 145-Intro：取首段作编号
-    const code = key.split('-')[0]?.trim()
+    let code = key.split('-')[0]?.trim()
+    const owner = formOfMasterIdCode(code, formOf, nameOfId)
+    if (owner) {
+      // 键也换成图鉴编号：运行时按档名编号认归属，286 会被读成图鉴 286 号（浦波）
+      key = owner[0] + key.slice(code.length)
+      code = owner[0]
+    }
     const form = formOf.get(code) ?? (formOf.size === 1 ? [...formOf.values()][0] : pageTitle)
     const list = byForm.get(form) ?? []
     list.push({ key, scene, ja, zh })
@@ -367,11 +363,8 @@ const parseVoicePage = (text, pageTitle) => {
 const parseKcwikiVoice = async () => {
   const shipsPack = JSON.parse(readFileSync(path.join(OUT_DIR, 'kcwiki-ships.json'), 'utf8'))
   const ships = Object.values(shipsPack.data)
-  const byName = new Map()
-  for (const s of ships) {
-    if (s.中文名) byName.set(s.中文名, s.ID)
-    if (s.日文名) byName.set(s.日文名, s.ID)
-  }
+  const byName = uniqueShipIdsByName(ships)
+  const nameOfId = new Map(ships.map((s) => [Number(s.ID), s.中文名]))
 
   // 深海页先取：它们也挂 {{台词翻译表}}，会混进下面的穷举清单里，
   // 但走的是另一套按档名定编号的解析，先拿到名单好把它们从舰娘那一趟里摘掉。
@@ -414,7 +407,7 @@ const parseKcwikiVoice = async () => {
     }
     for (const [title, text] of contents) {
       pages++
-      for (const g of parseVoicePage(text, title)) {
+      for (const g of parseVoicePage(text, title, nameOfId)) {
         const mstId = byName.get(g.form)
         if (!mstId) {
           if (g.form) unmatchedForms.add(g.form)
@@ -473,6 +466,9 @@ const parseKcwikiVoice = async () => {
     process.stdout.write(`\r[lodes]   深海台词页 ${abyssPages}/${abyssTitles.length}，命中 ${abyssIds.size} 个精确 ID`)
   }
   process.stdout.write('\n')
+
+  const yielded = yieldRowsWithoutJa(out, packData('kuma-voice')?.ships, voiceSlotOfKey)
+  if (yielded.length) console.log(`[lodes]   缺日文、让位给自译层的行 ${yielded.length} 条`)
 
   const total = Object.values(out).reduce((a, v) => a + v.length, 0)
   // 基线随清单换穷举一起抬：08-23 实测 765 个形态。留 700 的余量给上游正常增删，
@@ -833,6 +829,10 @@ const parseWikiwikiVoice = async () => {
       `命中 ${pages} 页、${Object.keys(out).length} 形态、${lineCount} 条` +
       `${missingPages ? ` / 无对应页面 ${missingPages} 个` : ''}`,
   )
+  const carried = carryForwardVoiceForms(out, packData('wikiwiki-voice'), shipById)
+  if (carried.forms || carried.slots) {
+    console.log(`[lodes]   沿用旧包：整份 ${carried.forms} 个形态、单格 ${carried.slots} 处`)
+  }
   return out
 }
 
@@ -1603,9 +1603,17 @@ const parseMapIntel = async () => {
     'kuma-map-intel-cache',
     new Date().toISOString().slice(0, 10),
   )
+  // 舰名解析：主数据权威、kcwiki 兜底（主数据取本机登录快照，比 loadMasterShipNames 读的
+  // 仓库上一级 s2.json 新）。此前这里漏传，
+  // 只剩 kcwiki 名——它把三个形态的宗谷写成「宗谷特務艦」这类带后缀的名字，
+  // wikiwiki 限定页上的「宗谷」就整列解析不出（2026-12-23）
+  const masterNames = loadStart2MasterArray('api_mst_ship')
+    .filter((ship) => ship?.api_sortno && ship?.api_name)
+    .map((ship) => [ship.api_name, ship.api_id])
   const data = await fetchMapIntel(shipsPack, {
     cacheDir,
     minIntervalMs: 10_500,
+    masterNames,
     mapLast: loadNormalMapLast(root),
   })
   if (existsSync(existing)) {
@@ -1759,6 +1767,7 @@ const parseMapEnemyComps = async () => {
   const { data, stats, conflicts, warnings } = buildMapEnemyComps({
     pages,
     legacy,
+    previous: packData('map-enemy-comps').maps,
     ledger,
     checkedAt: jstDate(),
     contentDates,
@@ -1948,7 +1957,7 @@ const parseQuestsScn = async () => {
 
 const parseKcwikiLocalization = async () => fetchLocalization(root)
 const parseKcwikiQuestReq = async (raw) => parseKcwikiQuestRequirements(raw)
-const parsePoiQuestGoal = async (raw) => parsePoiQuestGoalCson(raw)
+const parsePoiQuestGoal = async (raw) => parsePoiQuestGoalPayload(raw)
 
 // 活动倍卡：取 MediaWiki 的 wikitext 原文再结构化。
 // 走 api.php 而不是渲染后 HTML，也不经任何转述层——实测 WebFetch 那类摘要会把
@@ -2083,14 +2092,11 @@ const parseWikiwikiShipProfile = async () => {
   const itemByNorm = buildItemNameIndex(items)
   const cacheDir = sharedWikiwikiShipCache()
   mkdirSync(cacheDir, { recursive: true })
-  // 同名形态(Glorious改 ×2:巡洋戦艦/正規空母)的页面带舰种注记;
-  // 裸名页属于另一形态,同名多形态时绝不落回裸名——错档案比缺档案糟
   const nameCount = new Map()
   for (const ship of ships) {
     const key = `${ship.api_name}`.trim()
     nameCount.set(key, (nameCount.get(key) ?? 0) + 1)
   }
-  const STYPE_ANNOTATION = new Map([[8, '巡洋戦艦'], [11, '正規空母'], [18, '正規空母']])
   const out = {}
   let missing = 0
   const warned = []
@@ -2100,10 +2106,7 @@ const parseWikiwikiShipProfile = async () => {
   for (const form of targets) {
     const bare = `${form.api_name}`.trim()
     const ambiguous = (nameCount.get(bare) ?? 0) > 1
-    const annotation = STYPE_ANNOTATION.get(Number(form.api_stype))
-    // 同名形态:先试注记页;注记页不存在时裸名页只属于**初始形态**——
-    // 用页内「N番艦」后的舰种字样对主数据舰种核验,对不上就当缺
-    const titles = ambiguous && annotation ? [`${bare}(${annotation})`, bare] : [bare]
+    const titles = shipProfileTitles(bare, form.api_stype, ambiguous)
     let hit = false
     for (const [titleIndex, title] of titles.entries()) {
       const page = await fetchWikiwikiPage(title, cacheDir)
@@ -2111,7 +2114,7 @@ const parseWikiwikiShipProfile = async () => {
       const { profile, warnings } = parseShipProfilePage(page.html, { itemByNorm })
       warned.push(...warnings.map((w) => `${form.api_name}: ${w}`))
       const stypeName = stypeNames.get(Number(form.api_stype)) ?? ''
-      if (titleIndex > 0 && ambiguous && (!profile.stypeText || !profile.stypeText.includes(stypeName))) {
+      if (titleIndex > 0 && !bareProfilePageFits(profile, stypeName)) {
         warned.push(`${bare}: 裸名页舰种「${profile.stypeText ?? '?'}」与该形态(${stypeName})不符,不收`)
         continue
       }

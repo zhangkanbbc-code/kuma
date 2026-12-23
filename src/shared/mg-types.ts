@@ -114,7 +114,7 @@ export interface MasterShipUpgrade {
   aviationMatCount: number
   armsMatCount: number
   techCount: number
-  boilerCount: number // api_boiler_count：装备 87 新型高温高压锅炉
+  boilerCount?: number // api_boiler_count：装备 87 新型高温高压缶；主数据没发这个字段时缺省
 }
 
 export interface MgMaster {

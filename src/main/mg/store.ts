@@ -1421,7 +1421,7 @@ const patchBasicLevel = (body: any): boolean => {
 // 改造消耗的道具：主数据 api_mst_shipupgrade 的计数字段 → api_mst_useitem 编号。
 //
 // 58 与 100 有实测对账：本机账本 2026-08-28 23:39 那次 Richelieu改 → Richelieu Deux，
-// 改造表那一行是 drawing=1、tech=2，账上落的正是 58 −1 与 100 −2。其余四项按主数据
+// 改造表那一行是 drawing=1、tech=2，账上落的正是 58 −1 与 100 −2。armsMat 曾误填 75（炮熕），账本 11-03、12-02 两次改造对出是 94。其余三项按主数据
 // 自己的道具名对齐，与 shared/kcwiki-upgrade 的别名表逐条同号。
 //
 // **boilerCount 不在这张表里**：新型高温高圧缶是装备（slotitem 87）不是道具，
@@ -1431,7 +1431,7 @@ const REMODEL_USEITEM_COSTS: [keyof MasterShipUpgrade, number][] = [
   ['catapultCount', 65], // 試製甲板カタパルト
   ['reportCount', 78], // 戦闘詳報
   ['aviationMatCount', 77], // 新型航空兵装資材
-  ['armsMatCount', 75], // 新型砲熕兵装資材
+  ['armsMatCount', 94], // 新型兵装資材（75 新型砲熕兵装資材主数据不给字段）
   ['techCount', 100], // 海外艦最新技術
 ]
 
@@ -1658,7 +1658,8 @@ const reducers: Record<string, Reducer> = {
         aviationMatCount: Number(raw.api_aviation_mat_count) || 0,
         armsMatCount: Number(raw.api_arms_mat_count) || 0,
         techCount: Number(raw.api_tech_count) || 0,
-        boilerCount: Number(raw.api_boiler_count) || 0,
+        // 8 月的主数据还带这个字段，2026-12-23 的快照里一行都没有了（哪天撤的没查到）。没发不等于 0：记成 0 会盖掉百科写的「缶×2」（大和改二）
+        ...(raw.api_boiler_count == null ? {} : { boilerCount: Number(raw.api_boiler_count) || 0 }),
       })
     }
     const bgms: Record<number, string> = {}
@@ -2309,7 +2310,7 @@ const reducers: Record<string, Reducer> = {
     if (!upgrade) return []
     let changed = false
     for (const [field, itemId] of REMODEL_USEITEM_COSTS) {
-      const count = upgrade[field]
+      const count = upgrade[field] ?? 0
       if (count > 0 && incrementUseitem(itemId, -count, ts)) changed = true
     }
     return changed ? ['useitems'] : []

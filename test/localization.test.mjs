@@ -5,6 +5,7 @@ import test from 'node:test'
 import {
   EQUIPTYPE_ZH_FIXES,
   FIRST_PARTY_SHIP_ZH,
+  SHIP_ZH_FIXES,
   SHIPTYPE_ZH_FIXES,
   parseLuaNameTable,
   simplifyJapanese,
@@ -89,14 +90,28 @@ test('舰种台账只钉住换源前的既有用词，不趁机改界面文案',
 })
 
 test('舰娘译名的第一方增补只覆盖 kcwiki 尚未收录的形态', () => {
-  // 补缺层老规矩：只补缺、不覆盖、上游赶上就退役。现存 5 条是 Phoenix / Glorious 两条链。
-  assert.deepEqual(Object.keys(FIRST_PARTY_SHIP_ZH).map(Number).sort((a, b) => a - b), [734, 740, 741, 952, 1027])
+  // 补缺层老规矩：只补缺、不覆盖、上游赶上就退役。最后 5 条（Phoenix / Glorious 两条链）2026-12 退役。
+  assert.deepEqual(Object.keys(FIRST_PARTY_SHIP_ZH), [])
   const packUrl = new URL('../assets/lodes/kcwiki-localization.json', import.meta.url)
   if (!fs.existsSync(packUrl)) return
   const ships = JSON.parse(fs.readFileSync(packUrl, 'utf8')).data.entities.ship
   for (const id of Object.keys(FIRST_PARTY_SHIP_ZH)) {
     assert.equal(ships[id]?.source, 'kuma-supplement', `${id} 已被上游收录就该从增补表里删掉`)
   }
+  for (const [id, zh] of [[734, '凤凰城改'], [952, '凤凰城']]) {
+    assert.equal(ships[id]?.source, 'kcwiki-ship-module')
+    assert.equal(ships[id]?.zh, zh)
+  }
+})
+
+test('舰娘译名：不同舰不许同名（Gloire 与 Glorious 上游都译「光荣」）', () => {
+  const packUrl = new URL('../assets/lodes/kcwiki-localization.json', import.meta.url)
+  if (!fs.existsSync(packUrl)) return
+  const ships = JSON.parse(fs.readFileSync(packUrl, 'utf8')).data.entities.ship
+  for (const [id, zh] of Object.entries(SHIP_ZH_FIXES)) assert.equal(ships[id]?.zh, zh)
+  const byZh = Map.groupBy(Object.values(ships).filter((ship) => ship.zh), (ship) => ship.zh)
+  const clashes = [...byZh].filter(([, list]) => new Set(list.map((ship) => ship.ja)).size > 1)
+  assert.deepEqual(clashes.map(([zh, list]) => [zh, ...list.map((ship) => ship.ja)]), [])
 })
 
 test('the bilingual UI keeps Chinese primary and folds Japanese below it', () => {

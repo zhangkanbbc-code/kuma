@@ -493,7 +493,7 @@ test('66 补的两档取自上游矢矧行，用的是 wikiwiki 修订后的新�
   assert.equal(upstream.costs.p2.devmats, 5, '★6-9 不是 wikiwiki 修订后的新值了')
 })
 
-test('66 的两条分歧都只挂牌不裁', () => {
+test('66 的菜单名归属只挂牌不裁；二号舰名单与星期跟着上游走', (t) => {
   const entry = EQUIP_UPGRADE_CORRECTIONS.find((one) => one.eqId === HACHI)
   assert.ok(entry, '台账里没有 66')
   assert.match(entry.basis, /wikiwiki/, '没写清数值出自哪张表')
@@ -503,24 +503,48 @@ test('66 的两条分歧都只挂牌不裁', () => {
   assert.match(entry.basis, /10cm連装高角砲→8cm高角砲/, '推文说的那次素材变更没写清')
   // kcwiki 停在调整前，所以它只当结构票——这一点不许含糊
   assert.match(entry.basis, /调整前旧表/, '没说清 kcwiki 那张表是调整前的')
-  assert.ok(entry.pending?.length >= 2, '66 的待核项不齐')
-  assert.ok(
-    entry.pending.some((one) => /鈴谷航改二/.test(one)),
-    '鈴谷航改二那条待核项读不到',
-  )
+  assert.equal(entry.pending?.length, 1, '鈴谷航改二那条 2026-12-23 两家表已一致，只该剩菜单名归属一条')
   // 推文的菜单名对不上主数据（最近的是 220「8cm高角砲改+増設機銃」），归属存疑
   assert.ok(
     entry.pending.some((one) => /菜单名归属待核/.test(one) && /220/.test(one)),
     '推文菜单名归属那条待核项读不到——两件的前半素材现在都是 8cm高角砲，分不出指哪个',
   )
-  // 挂牌就是挂牌：名单里一个字都不许动
-  const ships = entry.improvement.flatMap((row) =>
-    row.helpers.flatMap((one) => one.ship_ids),
+  assert.ok(entry.improvement[0].helpers.some((one) => one.ship_ids.includes(SUZUYA_KOU_KAI_NI)))
+  const rows = packRows()
+  if (!rows) {
+    t.skip('本机没有 equip-upgrades 包')
+    return
+  }
+  assert.deepEqual(helperDays(entry), helperDays(rows.find((one) => Number(one.eq_id) === HACHI)))
+})
+
+// 二号舰 → 更新目标 → 星期，与分组和先后无关
+const helperDays = (item) =>
+  Object.fromEntries(
+    item.improvement
+      .flatMap((row) =>
+        row.helpers.flatMap((one) =>
+          one.ship_ids.map((id) => [`${row.convert?.id_after ?? 0}:${id}`, [...one.days].sort().join('')]),
+        ),
+      )
+      .sort(([left], [right]) => left.localeCompare(right)),
   )
-  assert.ok(
-    !ships.includes(SUZUYA_KOU_KAI_NI),
-    '鈴谷航改二被加进了二号舰名单——两家表分歧、无实测，这一格只该挂 pending',
-  )
+
+// 台账条目是整行替换：指纹对不上时本该停用，可只要有人把指纹改成新值、
+// 忘了重抄名单，旧星期就会盖住上游的新星期（66 在 2026-12-23 刷新时出过一次）。
+// 有意与上游不同的，在这里列明理由。
+const HELPER_DIFFERS_ON_PURPOSE = {}
+test('整行替换的条目，二号舰名单与星期逐艘等于上游', (t) => {
+  const rows = packRows()
+  if (!rows) {
+    t.skip('本机没有 equip-upgrades 包')
+    return
+  }
+  for (const entry of EQUIP_UPGRADE_CORRECTIONS) {
+    if (HELPER_DIFFERS_ON_PURPOSE[entry.eqId]) continue
+    const upstream = rows.find((one) => Number(one.eq_id) === entry.eqId)
+    assert.deepEqual(helperDays(entry), helperDays(upstream), `eq_id=${entry.eqId} ${entry.label}`)
+  }
 })
 
 test('A 档两件都结案了，清单清零——但清零必须是「查得到结案」', (t) => {

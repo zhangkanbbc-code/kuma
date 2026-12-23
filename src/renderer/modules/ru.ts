@@ -921,7 +921,7 @@ const procRateShipOf = (ship: PlayerShip, flagship: boolean): ProcRateShip | nul
  * 把她算进去等于给玩家看一支已经不存在的舰队）。
  */
 const procRateFleetOf = (deck: Deck) => {
-  const ships = engagedShips(scopeShips(deck))
+  const ships = engagedOfDeck(deck, scopeShips(deck))
   const equips = ships.map(procRateEquipsOf)
   const losScore = fleetLosScoreOf(
     ships.map((ship, index) => ({
@@ -1081,7 +1081,11 @@ const shipRow = (deck: Deck, ship: PlayerShip, isFlag: boolean) => {
   //
   // 「既沉又退避」是坏状态（退避舰之后不再参战，沉不了）。真撞上时以「沉了」为准，
   // 两套视觉不叠在同一张卡上——那会同时说两件互相否定的事。
-  const escaped = shattered ? null : escapedInSortie(ship.id)
+  //
+  // 沙盘是母港里的 what-if 编成，没有退避可言：抬头度量与发动率都照常算她
+  // （engagedOfDeck），这张卡也不演退场，否则卡说她不参战、数字却把她算进去。
+  const inSandbox = deck.id === SANDBOX_DECK_ID
+  const escaped = shattered || inSandbox ? null : escapedInSortie(ship.id)
   const sortieLevelUps = mg.sortie?.active
     ? mg.sortie.levelUps
     : Date.now() - (mg.lastSortieLevelUps?.endedAt ?? 0) < LVUP_HINT_MS
@@ -1100,7 +1104,9 @@ const shipRow = (deck: Deck, ship: PlayerShip, isFlag: boolean) => {
   // 离场动画只在**状态翻转的那一次**播，之后只剩静态的 .left。
   const leavingNow = !!escaped && !seenEscaped.has(ship.id)
   if (escaped) seenEscaped.add(ship.id)
-  else seenEscaped.delete(ship.id) // 返港后恢复正常，下一趟再退避会重新播
+  // 返港后恢复正常，下一趟再退避会重新播。沙盘页不碰这份记账：
+  // 她在沙盘里不算退避，删掉会让切回真实舰队时把离场动画重播一遍
+  else if (!inSandbox) seenEscaped.delete(ship.id)
   const tone = fleetStateToneEnabled() && !escaped && !isSunkInSortie(ship.id) ? shipStateTone(ship) : null
   const damageAttr = tone?.damage ? ` data-damage="${tone.damage}"` : ''
   const stateAttr = tone?.state ? ` data-state="${tone.state}"` : ''
@@ -1650,6 +1656,14 @@ const scopeFleets = (deck: Deck): PlayerShip[][] => {
 
 /** 度量与判定的作用范围：联合时覆盖两队，否则只此队 */
 const scopeShips = (deck: Deck): PlayerShip[] => scopeFleets(deck).flat()
+
+/**
+ * 这支队里还在场的人。沙盘是母港里的 what-if 编成，游戏里没有这支队，也就没有退避可扣——
+ * 出击途中打开沙盘，成员恰好是这次出击里退避掉的那艘，也照常算她
+ * （与图鉴海域预测 routingShipsForDeck 同一条）。
+ */
+const engagedOfDeck = (deck: Deck, ships: PlayerShip[]): PlayerShip[] =>
+  deck.id === SANDBOX_DECK_ID ? ships : engagedShips(ships)
 
 let lastSortieScreenCue = 0
 const warnSortieReadiness = (ts: number) => {
@@ -2515,7 +2529,7 @@ const metricsHtml = (deck: Deck) => {
   // 把她算进去等于给玩家看一支已经不存在的舰队的数（判据见 fleet-calc.engagedShips）。
   // 上面的构成 / 航速 / 平均 Lv 仍按整支编成算——那几项说的是「这支队是什么样」，
   // 不是「这一战能拿出多少」。
-  const engaged = engagedShips(ships)
+  const engaged = engagedOfDeck(deck, ships)
   const air = fleetAirPower(engaged)
   const admiralLv = mg.basic?.level ?? 0
   const slotCount = combined ? 12 : ships.length === 7 ? 7 : 6
@@ -2536,7 +2550,7 @@ const metricsHtml = (deck: Deck) => {
   //（拿通用口径去打那种图，数会大得离谱：62-5 那次通用给 205，游戏实际结算 171）。
   // 通用值退进悬停留底。输送段一结束 / 活动图不再在册，activeEventTpRuleOf 自然返回 null，
   // 芯片原样回落通用，零残留。
-  const tpFleets = scopeFleets(deck).map((fleet) => engagedShips(fleet))
+  const tpFleets = scopeFleets(deck).map((fleet) => engagedOfDeck(deck, fleet))
   const tpRule = activeEventTpRuleOf(mg.mapGauges)
   const tp = fleetTp(tpFleets, tpRule ? eventTpTableOf(tpRule) : undefined)
   // 有专用表时通用值退进悬停留底；没有时这一份就是 tp 本身（该分支用不到它）
@@ -2633,11 +2647,15 @@ const fleetTabsHtml = (activeId: number) =>
         }</div>`
     })()}`
 
-/** 沙盘抬头：说清它是什么，并给一键清空。 */
+/** 沙盘抬头：说清它是什么，摆这套编成的合计度量，并给一键清空。 */
 const sandboxHeaderHtml = (deck: Deck): string => {
   const n = deck.ships.length
-  return `<div class="fhead sandbox-head">
-    <div class="fh-name"><b>沙盘编成</b></div>
+  // 度量行与真实舰队抬头是同一个 metricsHtml——沙盘页签的悬停写着「临时编成指标」，
+  // 从前抬头里却只有名字和人数，合计的制空/索敌33/TP 一个都看不到。
+  // 骨架照基地航空队抬头（同样是「不是一支真实舰队、但摆度量芯片」）用 .fleet-head。
+  return `<div class="fleet-head sandbox-head">
+    <div class="fleet-ident"><b>沙盘编成</b></div>
+    ${metricsHtml(deck)}
     <div class="fh-right">
       <span class="sand-count">${n}/${SANDBOX_CAP}</span>
       ${n ? '<button class="pf-btn" data-sandbox-clear>清空</button>' : ''}

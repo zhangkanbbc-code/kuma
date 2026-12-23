@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import {
   SMALL_DAMAGE_EAR_TESTS,
   buildSmallDamageEvidence,
+  carryForwardVoiceForms,
   normalizeWikiwikiShipName,
   normalizeWikiwikiVoiceRows,
   parseWikiwikiAbyssVoicePage,
@@ -344,4 +345,29 @@ test('wikiwiki abyss voice parser also decodes HTML entities in Japanese lines',
     '深海测试舰',
   )
   assert.equal(parsed.lines[0].ja, 'Ça é ê')
+})
+
+test('旧包有而本轮没有的台词沿用:整份或单格,本轮抓到的以新的为准', () => {
+  const hourly = [{ key: '白雪改二#1-0', scene: '00', ja: 'ちょうど日付が変わりました。', voiceId: 30 }]
+  const out = { 9: [{ key: '吹雪改三#0-2', scene: '入手', ja: '新', voiceId: 1 }] }
+  const previous = {
+    9: [{ key: '吹雪改三#0-2', scene: '入手', ja: '旧', voiceId: 1 }, ...hourly, { key: '吹雪改三#9', scene: '冬', ja: '旧季节' }],
+    202: hourly,
+    203: [],
+    99999: hourly,
+  }
+  const carried = carryForwardVoiceForms(out, previous, new Map([[9, {}], [202, {}], [203, {}]]))
+  assert.deepEqual(carried, { forms: 1, slots: 1 })
+  assert.deepEqual(out[9].map((line) => line.ja), ['新', hourly[0].ja])
+  assert.deepEqual(out[202], hourly)
+  assert.deepEqual(Object.keys(out), ['9', '202'])
+  assert.deepEqual(carryForwardVoiceForms({}, undefined, new Map()), { forms: 0, slots: 0 })
+
+  // 上游把同一句改归到别的场合：不再沿用旧格，免得一句话占两格
+  const moved = { 9: [{ key: 'x#3', scene: '編成', ja: '抜錨！', voiceId: 13 }] }
+  assert.deepEqual(
+    carryForwardVoiceForms(moved, { 9: [{ key: 'x#4', scene: '出撃', ja: '抜錨！', voiceId: 14 }] }, new Map([[9, {}]])),
+    { forms: 0, slots: 0 },
+  )
+  assert.equal(moved[9].length, 1)
 })

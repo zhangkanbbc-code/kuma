@@ -5811,7 +5811,7 @@ test('native master and sortie fields stay connected to player-facing decisions'
   assert.match(catalog, /field: 'armsMatCount'/)
   assert.match(catalog, /\{ kind: 'useitem', id: 94, name: '新型兵装资材', field: 'armsMatCount' \}/)
   assert.match(catalog, /\{ kind: 'useitem', id: 100, name: '海外舰最新技术', field: 'techCount' \}/)
-  assert.match(catalog, /\{ kind: 'slotitem', id: 87, name: '新型高温高压锅炉', field: 'boilerCount' \}/)
+  assert.match(catalog, /\{ kind: 'slotitem', id: 87, name: '新型高温高压缶', field: 'boilerCount' \}/)
   // 别名表与串解析已提到 shared/kcwiki-upgrade.ts（编队卷的「下一改装」要共用同一套）
   const upgrade = fs.readFileSync(new URL('../src/shared/kcwiki-upgrade.ts', import.meta.url), 'utf8')
   assert.match(upgrade, /const KCWIKI_EQUIP_ALIAS: Record<string, number> = \{\s*新型高温高压锅炉: 87,/)
@@ -5820,8 +5820,7 @@ test('native master and sortie fields stay connected to player-facing decisions'
   // 反查改为复用真实 chip 消费，分档与别名不再另写一遍；行为护栏见 remodel-facts.test。
   assert.match(catalog, /const result = needChipsHtml\(kcwikiByMst.get\(mstId\)/)
   assert.doesNotMatch(catalog, /\{ id: 75,[^}]+field:/)
-  assert.match(types, /boilerCount: number/)
-  assert.match(store, /boilerCount: Number\(raw\.api_boiler_count\) \|\| 0/)
+  assert.match(types, /boilerCount\?: number/)
   assert.match(catalog, /queryLode\('remodel-facts'\)/)
   assert.match(catalog, /covered\.has\(key\)/)
   assert.match(catalog, /needChipsHtml\(wiki\?\.图纸, mstId, predecessorId, instances.length/)
@@ -8684,7 +8683,7 @@ test('玩家那份产物没有底座：37 图掉落/编成/限定期照样全量
   assert.equal(mapIntelEntries().length, 37, '玩家档只装出了这么几张图')
   assert.equal(nodes, 300)
   assert.equal(rawShips, 10_872)
-  assert.equal(comps, 1_312)
+  assert.equal(comps, 1_315)
   assert.equal(rawLimited, 200)
   // 隐去的是两批：那 10 条「上游不再列出、日子不明」的，加 2026-08-28 补进的
   // 34 条「上游指名说它终了」的，扣除 2026-10-18 重开的 5 条与 2026-11-18 重开的 2 条——其余

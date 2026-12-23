@@ -11,18 +11,24 @@ import { DatabaseSync } from 'node:sqlite'
 import { fileURLToPath } from 'node:url'
 import { buildSync } from 'esbuild'
 import { expandedOf, foldedOf, todayGroupsHtml, todayRows } from './fixtures/render-today-improve.mjs'
+import { withStaleMurasame } from './fixtures/improve-table-stale-murasame.mjs'
 
 const require = createRequire(import.meta.url)
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const obs = require(path.join(ROOT, 'dist/shared/improve-observed.js'))
-const table = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/lodes/equip-improve.json'), 'utf8')).data
+const bundled = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/lodes/equip-improve.json'), 'utf8')).data
+const table = withStaleMurasame(bundled)
 const SAT = 6
 const AKASHI = 182
 const MURASAME_K2 = 498
 
-test('随包事实表确实说周六村雨改二能改 22 号对水上电探（这条测试钉住「资料过时」这一前提，事实表刷新改对了就该改这里）', () => {
-  const entry = table.find((e) => e.eq_id === 28)
-  assert.ok(entry.improvement.some((imp) => imp.helpers.some((h) => h.ship_ids.includes(MURASAME_K2) && h.days.includes(SAT))))
+test('随包事实表：周六村雨改二已随资料更正（与实测一致）；夕云改二、日向改二仍写着能改，要靠实测压过', () => {
+  const saturday = (ship) => bundled.find((e) => e.eq_id === 28).improvement
+    .some((imp) => imp.helpers.some((h) => h.ship_ids.includes(ship) && h.days.includes(SAT)))
+  assert.equal(saturday(MURASAME_K2), false)
+  // 这两艘哪天也改对了，就把对应的维护者实测撤掉
+  assert.equal(saturday(542), true)
+  assert.equal(saturday(554), true)
 })
 
 test('维护者实测垫底：周六村雨改二、夕云改二、日向改二改不了 22 号；村雨改二周六能改 61cm 四连装鱼雷', () => {

@@ -274,26 +274,30 @@ test('真包上的四档分布：935 行一格不丢', (t) => {
   // 后再次重钉：重归属那一族基本在源头治掉了——旧清单只认 {{舰娘资料改}}，
   // 混用模板的页整页归到唯一认得出的那个形态头上，正是「档名与桶对不上」的最大来源。
   // 641 → 58。守恒式与分类闭合不随基线变。
-  assert.equal(stats.divergent, 496)
+  // 2026-12-23 百科模板换名后重抓（814 → 822 形态，17434 → 17621 行）：飛龍改三单独成表，
+  // 原先挂在飛龍名下的 8 行归位（重归属 58 → 50）；新收的 625 / 695 / 934 等形态字幕里没有同句，
+  // 计入「音轨文本不同」与「无字幕」。
+  assert.equal(stats.divergent, 513)
   assert.equal(
     stats.reattributed + stats.reanchored + stats.audioText + stats.seasonSlot + stats.noSubtitle,
     stats.divergent,
   )
-  assert.equal(stats.reattributed, 58)
+  assert.equal(stats.reattributed, 50)
   assert.equal(stats.reattributedConfirmed, 50)
-  assert.equal(stats.reanchored, 1)
+  assert.equal(stats.reanchored, 2)
   // 2026-12-07 v2 双通道（ja || zh）升级：除 100% 保住原 205 条外，额外捕获 7 条因
   // subtitle-zh 与 kcwiki-seasonal-voice.zh 译文差异原漏判为 audioText 的真实季节占槽，
   // 四档合计仍严格守恒于 divergent = 496。
-  assert.equal(stats.audioText, 144)
+  assert.equal(stats.audioText, 155)
   assert.equal(stats.seasonSlot, 212)
-  assert.equal(stats.noSubtitle, 81)
+  assert.equal(stats.noSubtitle, 94)
   // 重归属让 7 个原本 kcwiki 全空的形态第一次有了带场合的台词（旧清单下是 105 个：
   // 那时大批形态整卷空着，全靠重归属救；现在它们在抓取阶段就各归各位了）
   const gained = [...rowsByForm.keys()].filter(
     (formId) => rowsByForm.get(formId).length && !(voice.data?.[`${formId}`]?.length),
   )
-  assert.equal(gained.length, 7)
+  // 2026-12-23：飛龍改三有了自己的表，7 → 6
+  assert.equal(gained.length, 6)
   // 一行都不许凭空多出来或凭空消失
   const before = Object.values(voice.data).reduce((sum, rows) => sum + rows.length, 0)
   const after = [...rowsByForm.values()].reduce((sum, rows) => sum + rows.length, 0)

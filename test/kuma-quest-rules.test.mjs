@@ -20,12 +20,13 @@ const s2 = hasRuleFixtures
   ? JSON.parse(fs.readFileSync(s2Url, 'utf8'))
   : {}
 const baseMaster = s2.api_data ?? s2
-// 既有对账资料早于北上改三实装；补公开主数据字段（2026-09-15 核），不改外部资料。
+// 既有对账资料早于北上改三、時津風改二实装；补公开主数据字段（2026-09-15、12-23 核），不改外部资料。
 const masterRaw = {
   ...baseMaster,
   api_mst_ship: [
-    ...(baseMaster.api_mst_ship ?? []).filter((ship) => ship.api_id !== 1071),
+    ...(baseMaster.api_mst_ship ?? []).filter((ship) => ![980, 1071].includes(ship.api_id)),
     { api_id: 1071, api_name: '北上改三', api_stype: 4, api_ctype: 4, api_soku: 10, api_sort_id: 10057, api_sortno: 661, api_aftershipid: '0' },
+    { api_id: 980, api_name: '時津風改二', api_stype: 2, api_ctype: 30, api_soku: 10, api_sort_id: 16106, api_sortno: 580, api_aftershipid: '0' },
   ],
 }
 const fcdPack = hasRuleFixtures ? JSON.parse(fs.readFileSync(fcdUrl, 'utf8')) : null
@@ -55,7 +56,8 @@ test('kuma补充规则全部解析成功——名字解析失败会整条丢弃�
   // 同日全库编成门体检补 C57/B194/B204/F138/By14（+5），现共 69 条。
   // 2026-09-15 补 B217/F143 的编成门与准备条件（+2），现共 71 条。
   // 2026-11-26 补秋刀鱼捕捞 2611B1～B3 的持有条件（+3），现共 74 条。
-  assert.equal(rules.length, 74, `解析出 ${rules.length} 条`)
+  // 2026-12-23 补圣诞 2612B3、2612B4 与 B219 的编成门（+3），现共 77 条。
+  assert.equal(rules.length, 77, `解析出 ${rules.length} 条`)
   for (const rule of rules) {
     assert.ok(
       rule.tasks.length || rule.fleetGoal || rule.stateGoal || rule.stockGoals?.length,
@@ -435,4 +437,24 @@ test('工厂任务 F101 / F111 / F121 / F138：改二偵、改二補一并算；
   // 标签不变（玩家看到的还是点名的那几艘）
   assert.equal(fresh.get(1106).stateGoal.secretary.label, '由良改二')
   assert.equal(fresh.get(1117).stateGoal.secretary.label, '川内改二/由良改二')
+})
+
+test('964/2612B3：名单任取两艘且其一当旗舰；只有一艘、或旗舰不在名单里都不算', () => {
+  assert.equal(gatePasses(964, ['Norge', '平戸改', '島風', '雪風改二']), true)
+  assert.equal(gatePasses(964, ['第四号海防艦改', '野埼', '島風']), true, '丁型海防舰按舰级认')
+  assert.equal(gatePasses(964, ['Norge', '島風', '雪風改二']), false, '名单里只有一艘')
+  assert.equal(gatePasses(964, ['島風', 'Norge', '平戸改']), false, '旗舰不在名单里')
+})
+
+test('965/2612B4：连旗舰共三艘', () => {
+  assert.equal(gatePasses(965, ['翔鶴改二', '瑞鶴改二甲', 'Johnston改', '島風']), true)
+  assert.equal(gatePasses(965, ['翔鶴改二', '瑞鶴改二甲', '島風']), false, '只有两艘')
+  assert.equal(gatePasses(965, ['島風', '翔鶴改二', '瑞鶴改二甲', 'Johnston改']), false, '旗舰不在名单里')
+})
+
+test('1054/B219：時津風改二旗舰，天津風改二或雪風改二必须在二号位', () => {
+  assert.equal(gatePasses(1054, ['時津風改二', '雪風改二', '島風']), true)
+  assert.equal(gatePasses(1054, ['時津風改二', '天津風改二']), true)
+  assert.equal(gatePasses(1054, ['時津風改二', '島風', '雪風改二']), false, '在三号位不算')
+  assert.equal(gatePasses(1054, ['雪風改二', '時津風改二']), false, '旗舰反了')
 })

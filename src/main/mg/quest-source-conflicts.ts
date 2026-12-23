@@ -29,7 +29,8 @@
 // **缺口 C：poi/kcwiki 把「具名装备」读成「该装备的类别」**（2026-08-21 EO 退场时暴露）。
 // EO 退场前这几条由 EO 供给，上游的编码从没上过线；EO 一走它们才落到 kcwiki/poi 身上。
 // 日文原文写的是加了引号的具体装备名（「91式高射装置」x4）或加了「系」的族级
-// （「魚雷」**系**装備x3），两种都不是裸类别——逐条见下方 677 / 1103 / 1138。
+// （「魚雷」**系**装備x3），两种都不是裸类别——逐条见下方 677 / 1103。
+// 1138 同病，poi 2026-12 已改成按装备号 120 计（现由自研规则供给，判定相同），那条台账撤掉。
 import type { QpTask, QpTrackerSource } from '../../shared/qp-types'
 
 export interface QuestSourceConflict {
@@ -227,21 +228,6 @@ export const KNOWN_QUEST_SOURCE_CONFLICTS: readonly QuestSourceConflict[] = Obje
       '这是**误涨**——废弃任意一件鱼雷都会 +1，三件杂鱼雷就报达成。' +
       '中文 desc 也逐字写着「废弃「61cm三联装（酸素）鱼雷」×3」',
     tasks: [{ kind: 'scrapEquip', equipId: 125, count: 3, slot: 0 }],
-  },
-  {
-    questId: 1138,
-    code: 'Fy11',
-    source: 'poi',
-    upstream: [{ kind: 'scrapCategory', category: 17, count: 4, slot: 0 }],
-    jp: '旗艦に秋月型駆逐艦を配備し、「91式高射装置」x4を廃棄。ボーキサイト1,300、鋼材480、高速建造材x4、開発資材x16を準備せよ！(任務達成後、準備した資源・資材は消費します)',
-    third: null,
-    why:
-      '同 1103 的具名装备被读成类别，但 poi 这条**连类别都串了**：它写 `slotitemType2:[17]`，' +
-      '而 `api_type[2]=17` 是「機関部強化」（改良型艦本式タービン/強化型艦本式缶/新型高温高圧缶），' +
-      '不是高射装置（91式高射装置 mstId 120 的 `api_type[2]` 是 36）。' +
-      '照这个编码跑，废弃再多高射装置也永远不涨，废弃锅炉倒会涨——两头都错。' +
-      '中文 desc/memo2 同样逐字写着「废弃“91式高射装置”×4」',
-    tasks: [{ kind: 'scrapEquip', equipId: 120, count: 4, slot: 0 }],
   },
 ])
 

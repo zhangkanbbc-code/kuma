@@ -162,11 +162,12 @@ const skipMissing = (...names) => {
 // 2026-08-25 实测的命中率：改之前 = 只算 exact 那一列。
 //   map-enemy-comps 6660 位：3485 → 6660（47.7% 落空 → 0）
 //   map-intel      14690 位：8425 → 14600（42.6% 落空 → 0.6%）
+// 2026-12-23：百科 5-5 页改版后带上了标注，11 套编成 66 位从「只有编号」变成「有标注」，6660 → 6726。
 // map-intel 仍落空的 90 位是同一族：词条名自带 `バカンスmode`（如 1805
 // `潜水新棲姫 バカンスmode`），而包里的标注只写了基名——**是词条比标注长**，
 // 不是标注带了标注。这一族属「基名真的对不上词条」，如实保原文，不硬凑。
 const EXPECTED = {
-  'map-enemy-comps.json': { positions: 6660, exactBefore: 3485, maxMiss: 0 },
+  'map-enemy-comps.json': { positions: 6726, exactBefore: 3528, maxMiss: 0 },
   'map-intel.json': { positions: 14690, exactBefore: 8425, maxMiss: 90 },
 }
 
@@ -305,7 +306,7 @@ test('渲染层护栏:localizedLinkLabel 跑真包,敌舰位命中率与切分�
       }
     }
   }
-  assert.equal(total, 21_350, '敌舰位数变了')
+  assert.equal(total, 21_416, '敌舰位数变了')
   assert.equal(stillJa.size, 13, '仍落空的条目数与切分出口那边对不上')
   assert.ok(hit / total > 0.99, `渲染层命中率只有 ${((hit / total) * 100).toFixed(1)}%`)
 })
@@ -346,7 +347,7 @@ test('等级不许说两遍:用户报出的那两格', async () => {
   assert.equal(localization.localizedLabelText('abyssShip', 1528, '空母ヲ級flagship'), '空母WO级flagship')
 })
 
-test('等级不许说两遍:真包 21350 个敌舰位全量零连拼', {
+test('等级不许说两遍:真包 21416 个敌舰位全量零连拼', {
   skip: skipMissing(...Object.keys(EXPECTED)),
 }, async () => {
   await localization.initLocalization()
@@ -363,7 +364,7 @@ test('等级不许说两遍:真包 21350 个敌舰位全量零连拼', {
       if (RANK_SAID_TWICE.test(plain)) offenders.set(`纯文本 ${id}|${label}|${plain}`, true)
     }
   }
-  assert.equal(positions, 21_350, '敌舰位数变了')
+  assert.equal(positions, 21_416, '敌舰位数变了')
   assert.equal(
     offenders.size,
     0,
@@ -438,23 +439,29 @@ test('等级不许说两遍:等级对不上时不硬凑,矛盾照原样露出来
 test('译名包没收的形态退到 kcwiki-ships 的中文名；译名包已有的形态一个不换', {
   skip: skipMissing('kcwiki-localization.json', 'kcwiki-ships.json'),
 }, async () => {
-  await localization.initLocalization()
-  const pack = lode('kcwiki-localization.json').data.entities.ship
-  const ships = Object.values(lode('kcwiki-ships.json').data)
-  const added = ships.filter((row) => row.ID > 0 && row['中文名'] && !pack[row.ID])
-  assert.ok(added.length >= 8, `kcwiki-ships 里译名包没收的形态只有 ${added.length} 个`)
-  for (const row of added) {
-    const entry = localization.localizedEntry('ship', row.ID, row['日文名'])
-    assert.equal(entry.source, 'kcwiki-ships', `${row.ID} 没走到 kcwiki-ships 补缺，仍是主数据日文原名`)
-    assert.equal(entry.ja, row['日文名'])
+  // 2026-12-23 译名包重抓后形态收齐，两边写法也已一致；补缺规则改用「旧译名包」的形状验：
+  // 抽掉两个后实装的形态，并把 86 的译名换回旧写法「比睿」。
+  const real = globalThis.__lode
+  const stale = lode('kcwiki-localization.json')
+  for (const id of [750, 1071]) delete stale.data.entities.ship[id]
+  stale.data.entities.ship[86].zh = '比睿'
+  globalThis.__lode = (id) => (id === 'kcwiki-localization' ? stale : real(id))
+  try {
+    await localization.initLocalization()
+    for (const [id, ja, zh] of [[750, '由良改二偵', '由良改二侦'], [1071, '北上改三', '北上改三']]) {
+      const entry = localization.localizedEntry('ship', id, ja)
+      assert.equal(entry.source, 'kcwiki-ships', `${id} 没走到 kcwiki-ships 补缺，仍是主数据日文原名`)
+      assert.equal(entry.ja, ja)
+      assert.equal(localization.entityNamePlain('ship', id, ja), zh)
+    }
+    assert.equal(localization.entityNamePlain('ship', 86, '比叡'), '比睿')
+    assert.notEqual(localization.localizedEntry('ship', 86).source, 'kcwiki-ships', '86 被补缺层覆盖了')
+  } finally {
+    globalThis.__lode = real
+    await localization.initLocalization()
   }
-  assert.equal(localization.entityNamePlain('ship', 750, '由良改二偵'), '由良改二侦')
-  assert.equal(localization.entityNamePlain('ship', 1071, '北上改三'), '北上改三')
-  // 两边都有、写法不同的形态（86：译名包「比睿」，kcwiki-ships 12-02 版「比叡」）照旧取译名包
-  const both = ships.filter((row) => pack[row.ID]?.zh && row['中文名'] && pack[row.ID].zh !== row['中文名'])
-  assert.ok(both.some((row) => row.ID === 86), '找不到写法分歧的对照样本')
-  for (const row of both) {
-    assert.equal(localization.entityNamePlain('ship', row.ID, row['日文名']), localization.localizedEntry('ship', row.ID).zh)
-    assert.notEqual(localization.localizedEntry('ship', row.ID).source, 'kcwiki-ships', `${row.ID} 被补缺层覆盖了`)
-  }
+  // 真包：主数据里有图鉴号的形态，译名包一个不缺
+  const ship = lode('kcwiki-localization.json').data.entities.ship
+  const missing = Object.values(lode('kcwiki-ships.json').data).filter((row) => row.ID > 0 && row['中文名'] && !ship[row.ID])
+  assert.deepEqual(missing.map((row) => row.ID), [])
 })

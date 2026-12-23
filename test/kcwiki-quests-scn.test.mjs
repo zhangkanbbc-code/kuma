@@ -124,7 +124,7 @@ test('kcwiki 任务页:跨页改码只记信息,同页改码和跨页同码不�
   assert.equal(quests['314'].code, 'Cs2')
 })
 
-test('kcwiki 任务页:维护者二十三条定号只记录公开游戏编号与核对日期', () => {
+test('kcwiki 任务页:维护者二十九条定号只记录公开编号来源与核对日期', () => {
   assert.deepEqual(MAINTAINER_QUEST_NO_CORRECTIONS, [
     { code: '2609Cw1', id: 384, basis: '游戏任务列表编号（2026-09-11 核）' },
     { code: '2609Cw2', id: 385, basis: '游戏任务列表编号（2026-09-11 核）' },
@@ -149,6 +149,12 @@ test('kcwiki 任务页:维护者二十三条定号只记录公开游戏编号与
     { code: 'F144', id: 1172, basis: '游戏任务列表编号（2026-11-15 核）' },
     { code: '2611Cw3', id: 369, basis: '游戏任务列表编号（2026-11-25 核）' },
     { code: '2611F1', id: 1110, basis: '游戏任务列表编号（2026-11-26 核，12-02 复核仍在列表）' },
+    { code: '2612B1', id: 962, basis: '游戏任务列表编号（2026-12-18 核）' },
+    { code: '2612B2', id: 963, basis: '游戏任务列表编号（2026-12-18 核）' },
+    { code: '2612B3', id: 964, basis: 'poi 任务目标表编号（2026-12-20 版）；出击海域、次数与配备名单同「任务/最新任务」页逐项一致，未见游戏任务列表' },
+    { code: '2612B4', id: 965, basis: 'poi 任务目标表编号（2026-12-20 版）；出击海域、次数与配备名单同「任务/最新任务」页逐项一致，未见游戏任务列表' },
+    { code: 'B218', id: 1053, basis: 'poi 任务目标表编号（2026-10-25 版，标注 B218），未见游戏任务列表' },
+    { code: 'B219', id: 1054, basis: '游戏任务列表编号（2026-12-18 核）' },
   ])
 })
 
@@ -179,16 +185,22 @@ test('kcwiki 任务页:定号表优先于错号或空注释,归一码并替换�
 {{任务表|编号=F144|<!---->|中文任务名字=夜战突击装备的强化I}}
 {{任务表|编号=2611Cw3|<!---->|中文任务名字=盐烤秋刀鱼演习}}
 {{任务表|编号=2611F1|<!---->|中文任务名字=把新秋刀鱼做成美味料理}}
+{{任务表|编号=2612B1|<!---->|中文任务名字=2612B1任务}}
+{{任务表|编号=2612B2|<!---->|中文任务名字=2612B2任务}}
+{{任务表|编号=2612B3|<!---->|中文任务名字=2612B3任务}}
+{{任务表|编号=2612B4|<!---->|中文任务名字=2612B4任务}}
+{{任务表|编号=B218|<!---->|中文任务名字=B218任务}}
+{{任务表|编号=B219|<!---->|中文任务名字=B219任务}}
 `], equipNames)
-  assert.deepEqual(Object.keys(quests), ['313', '359', '369', '381', '384', '385', '984', '985', '986', '987', '1002', '1019', '1038', '1039', '1040', '1050', '1051', '1052', '1110', '1119', '1170', '1171', '1172'])
-  assert.deepEqual(Object.values(quests).map(({ code }) => code), ['Cs1', '2610Cw1', '2611Cw3', '2611Cw1', '2609Cw1', '2609Cw2', '2610B1', '2610Bw1', '2610B2', '2610Bm1', '2610B4', 'B205', '2610B3', '2610Bw2', '2610Bm2', 'By17', 'By18', 'B217', '2611F1', '2610Fm1', 'F143', '2610F1', 'F144'])
+  assert.deepEqual(Object.keys(quests), ['313', '359', '369', '381', '384', '385', '962', '963', '964', '965', '984', '985', '986', '987', '1002', '1019', '1038', '1039', '1040', '1050', '1051', '1052', '1053', '1054', '1110', '1119', '1170', '1171', '1172'])
+  assert.deepEqual(Object.values(quests).map(({ code }) => code), ['Cs1', '2610Cw1', '2611Cw3', '2611Cw1', '2609Cw1', '2609Cw2', '2612B1', '2612B2', '2612B3', '2612B4', '2610B1', '2610Bw1', '2610B2', '2610Bm1', '2610B4', 'B205', '2610B3', '2610Bw2', '2610Bm2', 'By17', 'By18', 'B217', 'B218', 'B219', '2611F1', '2610Fm1', 'F143', '2610F1', 'F144'])
   assert.equal(quests['313'].memo, '奖励:工厂资源×1')
   assert.equal(quests['384'].name, '与提督的秋祭演习')
   assert.equal(stats.withoutId, 0)
   assert.deepEqual(stats.withoutIdRows, [])
   assert.equal(stats.duplicates, 2)
   assert.equal(stats.conflicts, 0)
-  assert.equal(stats.maintainerHits.length, 23)
+  assert.equal(stats.maintainerHits.length, 29)
   assert.deepEqual(stats.maintainerHits, MAINTAINER_QUEST_NO_CORRECTIONS.map(({ code, id }) => ({ code, id })))
   for (const quest of Object.values(quests)) {
     assert.deepEqual(Object.keys(quest).sort(), ['code', 'desc', 'memo', 'memo2', 'name', 'pre'])
@@ -206,7 +218,7 @@ test('kcwiki 定号替换并挡住同号旧码，未核编号的三条保留在�
       assert.equal(quests[id].name, '本年任务')
     }
   }
-  const codes = ['SF1', '2611Cw2', 'B218']
+  const codes = ['SF1', '2611Cw2', '2611F2']
   const { quests, unnumbered, stats } = parseKcwikiQuestPages([
     codes.map((code) => `{{任务表|编号=${code}|<!---->}}`).join('\n'),
   ], equipNames)
@@ -222,7 +234,7 @@ test('维护者裁决 2026-11-15：秋月型演习与夜战工厂定号后保留
     ['2611Cw1', '【期間限定任務】秋月型演習任務2026'],
     ['2611Cw2', '未解锁任务'],
     ['F144', '【雷装強化工廠任務】夜戦突撃装備の強化【I】'],
-    ['B218', '未定号任务'],
+    ['2611F2', '未定号任务'],
   ]
   const { quests: data, unnumbered, stats } = parseKcwikiQuestPages([
     rows.map(([code, title]) => `{{任务表|编号=${code}|<!---->|日文任务名字=${title}|中文任务名字=${code}任务|中文任务说明=任务说明|奖励=资源×1|备注=任务备注|前置任务=B1}}`).join('\n'),
@@ -235,8 +247,8 @@ test('维护者裁决 2026-11-15：秋月型演习与夜战工厂定号后保留
   }
   assert.deepEqual(stats.maintainerHits, [{ code: '2611Cw1', id: 381 }, { code: 'F144', id: 1172 }])
   assert.equal(stats.withoutId, 3)
-  assert.deepEqual(Object.keys(unnumbered), ['SF1', '2611Cw2', 'B218'])
-  assert.deepEqual(stats.withoutIdRows.map(({ code }) => code), ['SF1', '2611Cw2', 'B218'])
+  assert.deepEqual(Object.keys(unnumbered), ['SF1', '2611Cw2', '2611F2'])
+  assert.deepEqual(stats.withoutIdRows.map(({ code }) => code), ['SF1', '2611Cw2', '2611F2'])
 })
 
 test('B205 错注 1018 在同页任一顺序都归 1019，By15 的 1018 原样保留', () => {
@@ -327,25 +339,24 @@ test('quests-scn 真包:换源后的锚定事实', { skip: !existsSync(packFile)
   }
   assert.equal(data[1019]?.code, 'B205')
   assert.equal(data[1018]?.code, 'By15')
-  // 舰娘百科「任务/最新任务」2026-11-25 修订补齐秋刀鱼任务文本：主线 2611B1～B3 带编号 866～868 入定号区。
-  // 拡張 2611F1 由游戏任务列表核出编号 1110（2026-11-26 起在列，12-02 复核），经定号表进入定号区（+1）。
-  assert.equal(Object.keys(data).length, 649)
-  assert.deepEqual([866, 867, 868].map((id) => data[id]?.code), ['2611B1', '2611B2', '2611B3'])
-  assert.equal(data[381]?.code, '2611Cw1')
+  // 舰娘百科「任务/最新任务」2026-12-20 修订：秋刀鱼祭与秋月型演习 7 条退场，圣诞 4 条与 B219 补入，
+  // B218 由 poi 任务目标表核出 1053。定号表保留退场任务的编号。
+  assert.equal(Object.keys(data).length, 648)
+  for (const [code, id] of [['2611Cw1', 381], ['2611Cw2', 386], ['2611Cw3', 369], ['2611B1', 866], ['2611B2', 867], ['2611B3', 868], ['2611F1', 1110]]) {
+    assert.equal(data[id], undefined, `${code} 已退场`)
+  }
   assert.equal(data[1172]?.code, 'F144')
-  // 舰娘百科任务页 2026-11-17 修订给出 2611Cw2 的游戏编号 386。
-  assert.equal(data[386]?.code, '2611Cw2')
-  // 周常演习 2611Cw3 由游戏任务列表核出编号 369（2026-11-25），经维护者定号表进入定号区。
-  assert.equal(data[369]?.code, '2611Cw3')
-  assert.equal(data[1110]?.code, '2611F1')
-  // 拡張 2611F2 与 SF1、B218 仍无编号，留在未定号区等游戏任务列表核出编号。
-  for (const code of ['SF1', 'B218', '2611F2']) {
+  for (const [id, code] of [[962, '2612B1'], [963, '2612B2'], [964, '2612B3'], [965, '2612B4'], [1053, 'B218'], [1054, 'B219']]) {
+    assert.equal(data[id]?.code, code)
+  }
+  // SF1 仍无编号，留在未定号区等游戏任务列表核出编号。
+  for (const code of ['SF1']) {
     assert.ok(!Object.values(data).some((quest) => quest.code === code), `${code} 不应进入定号区`)
     assert.equal(pack.unnumbered[code]?.code, code)
     assert.ok(pack.unnumbered[code]?.titleJa.trim(), `${code} 带日文标题`)
     assert.deepEqual(Object.keys(pack.unnumbered[code]).sort(), ['code', 'desc', 'memo', 'memo2', 'name', 'pre', 'titleJa'])
   }
-  assert.deepEqual(Object.keys(pack.unnumbered).sort(), ['2611F2', 'B218', 'SF1'])
+  assert.deepEqual(Object.keys(pack.unnumbered).sort(), ['SF1'])
 })
 
 // 舰娘百科改条件后会把旧条件留在同一栏，以「▼ 2026/11/24维护前 ▼」隔开（2611Cw2 / 386 首见）。
@@ -360,7 +371,26 @@ test('quests-scn 真包:维护前的旧条件不留在任何一栏', { skip: !ex
       }
     }
   }
-  const q386 = pack.data[386]
-  assert.match(q386.desc, /岛根丸/)
-  assert.doesNotMatch(`${q386.desc}${q386.memo2}`, /Ranger|突击者|Heywood|海伍德|第四号海防舰/)
+  // 386 已随秋刀鱼祭退场，剥离本身改用同形的构造条目验
+  const { quests } = parseKcwikiQuestPages(['{{任务表|编号=C1|<!--386-->|中文任务说明=以“岛根丸”为旗舰▼ 2026/11/24维护前 ▼以“突击者”为旗舰|备注=岛根丸等 4 艘▼维护前▼突击者等 4 艘}}'], equipNames)
+  assert.equal(quests[386].desc, '以“岛根丸”为旗舰')
+  assert.equal(quests[386].memo2, '岛根丸等 4 艘')
+})
+
+test('奖励栏里的来源登记模板整段摘掉，前后的奖励照旧', () => {
+  const source = '{{装备获取途径/来源|装备=047|类型=任务|周期=单次|途经=[[任务/最新任务#2612B3|出击任务：【扩张作战】]]|说明=三选一：<br>{{三式水中探信仪|25px}}★+9×2|数量=2|改修=★+9|备注=2612B3}}'
+  const { quests } = parseKcwikiQuestPages([
+    `{{任务表|编号=X1|<!--201-->|奖励 =${source}'''[[三式水中探信仪]]★+9×2<br/>{{改装设计图}}×1'''${source}${source}|备注=出击1-5}}`,
+  ], equipNames)
+  assert.equal(quests[201].memo, '奖励:「三式水中探信仪」★+9×2 改装设计图×1')
+  assert.equal(quests[201].memo2, '出击1-5')
+})
+
+test('quests-scn 真包:没有任何一栏带着来源登记模板的参数', { skip: !existsSync(packFile) }, () => {
+  const pack = JSON.parse(readFileSync(packFile, 'utf8'))
+  for (const [id, quest] of Object.entries({ ...pack.data, ...pack.unnumbered })) {
+    for (const field of ['name', 'desc', 'memo', 'memo2']) {
+      assert.doesNotMatch(`${quest[field] ?? ''}`, /装备获取途径|\|(?:类型|周期|途经|数量|改修)=/, `${id}.${field}`)
+    }
+  }
 })

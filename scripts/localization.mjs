@@ -97,12 +97,15 @@ export const SHIPTYPE_ZH_FIXES = {
 
 // 舰娘中文名的第一方增补：zh.kcwiki「模块:舰娘数据」尚未收录的形态。
 // 上游补上之后这里就该删（补缺层的老规矩：只补缺、不覆盖、上游赶上就退役）。
-// 现存这 5 条是 Phoenix / Glorious 两条链，用的是换源前界面上一直显示的写法。
-export const FIRST_PARTY_SHIP_ZH = {
-  734: '凤凰城改',
+// 目前没有：最后 5 条（Phoenix / Glorious 两条链）2026-12 上游收录，已撤。
+export const FIRST_PARTY_SHIP_ZH = {}
+
+// 舰娘译名的消歧：上游把 Gloire（法国）和 Glorious（英国）都译作「光荣」，在界面上分不出。
+// Glorious 三个形态换源前就显示带原名的写法，照旧；1022 是她的初始形态，一并统一。
+export const SHIP_ZH_FIXES = {
   740: '光荣(Glorious)改',
   741: '光荣(Glorious)改',
-  952: '凤凰城',
+  1022: '光荣(Glorious)',
   1027: '光荣(Glorious)',
 }
 
@@ -346,13 +349,13 @@ export const fetchLocalization = async (root) => {
   for (const ship of master.ships) {
     const id = Number(ship?.api_id)
     if (!(id > 0) || id >= 1500 || !(Number(ship?.api_sortno) > 0)) continue
-    const zh = shipZh.get(id) ?? FIRST_PARTY_SHIP_ZH[id] ?? ''
+    const zh = SHIP_ZH_FIXES[id] ?? shipZh.get(id) ?? FIRST_PARTY_SHIP_ZH[id] ?? ''
     put(
       entities.ship,
       id,
       ship.api_name,
       zh,
-      shipZh.has(id) ? 'kcwiki-ship-module' : zh ? 'kuma-supplement' : 'derived',
+      SHIP_ZH_FIXES[id] ? 'kuma-fix' : shipZh.has(id) ? 'kcwiki-ship-module' : zh ? 'kuma-supplement' : 'derived',
     )
   }
 

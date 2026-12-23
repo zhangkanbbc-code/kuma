@@ -66,10 +66,11 @@ test('插值公式 base + ⌊(max−base)×Lv÷99⌋：真面板逐格零残差'
 })
 
 test('端点：持有形态一律以游戏一手的 Lv99 上限为准，包里那一格只兜未持有形态', () => {
-  // 大和改二重（916）：包里 max 62（账本一手裁的），kcwiki 基座当时还是 60。
+  // 大和改二重（916）：包里 max 62；没有一手值时，印证档照抄包里那一格，不自行抬档
   const fromPack = growthEndpoints(pack, 916, 'evasion', null)
   assert.equal(fromPack.max, 62)
-  assert.equal(fromPack.maxState, 'ledger')
+  assert.equal(fromPack.maxState, pack.forms['916'].evasion.maxState)
+  assert.notEqual(fromPack.maxState, 'ledger')
   // 传了一手值就压过包，且印证档改判 ledger——哪怕一手与包不同
   const live = growthEndpoints(pack, 916, 'evasion', 63)
   assert.equal(live.max, 63, '一手没压过包里那一格')
@@ -114,10 +115,14 @@ test('干净样本零残差 → pass；`对潜`要先扣掉近代化改修 kyouk
   assert.equal(wrong.get(growthGateKey(668, 'evasion')).state, 'fail')
 })
 
+// 账本 423 舰全量扫描里曾经唯一的残差：第三〇号海防艦（638）Lv1 回避 kcwiki 初始 39、
+// 实测 38 —— 是 kcwiki 那一格错，不是公式错。kcwiki 2026-12 改成了 38，残差随之消失；
+// 闸门仍要拦得住这类错值，所以把那一格改回当年的 39 来验。
+const packWithWrongInit = structuredClone(pack)
+packWithWrongInit.forms['638'].evasion.init = 39
+
 test('残差非零 → fail：禁用反推，并把台账那几栏原样带出来', () => {
-  // 账本 423 舰全量扫描里唯一的残差，一年多没变：第三〇号海防艦（638）Lv1
-  // 回避 kcwiki 初始 39、实测 38 —— 是 kcwiki 那一格错，不是公式错。
-  const verdicts = calibrateGrowth(pack, [
+  const verdicts = calibrateGrowth(packWithWrongInit, [
     // 面板/上限全部照抄账本：kaihi[38,77] taisen[30,65] sakuteki[2,11]，改修全 0
     sample({ rosterId: 7572, formId: 638, name: '第三〇号海防艦', lv: 1,
       panel: { evasion: 38, asw: 30, los: 2 },
@@ -138,10 +143,16 @@ test('残差非零 → fail：禁用反推，并把台账那几栏原样带出�
   assert.equal(growthReverseEnabled('noEndpoint'), false)
   // 同一形态别的项不连坐
   assert.notEqual(verdicts.get(growthGateKey(638, 'asw')).state, 'fail')
+  // 随包的那一格已经改对：同一艘舰现在零残差
+  const fixed = calibrateGrowth(pack, [
+    sample({ rosterId: 7572, formId: 638, name: '第三〇号海防艦', lv: 1,
+      panel: { evasion: 38 }, liveMax: { evasion: 77 } }),
+  ])
+  assert.equal(fixed.get(growthGateKey(638, 'evasion')).state, 'pass')
 })
 
 test('同一形态多艘：任一艘干净样本 fail 就整格 fail，后来的 pass 不许翻案', () => {
-  const order = (samples) => calibrateGrowth(pack, samples).get(growthGateKey(638, 'evasion')).state
+  const order = (samples) => calibrateGrowth(packWithWrongInit, samples).get(growthGateKey(638, 'evasion')).state
   const good = sample({ rosterId: 1, formId: 638, name: 'a', lv: 1,
     panel: { evasion: 39 }, liveMax: { evasion: 77 } })
   const bad = sample({ rosterId: 2, formId: 638, name: 'b', lv: 1,
@@ -167,11 +178,22 @@ test('没有干净样本 → unverified：照常出数，但界面必须标出�
 })
 
 test('端点缺一头 → noEndpoint：整项不出，不摆 0', () => {
-  // Glorious改（740/741）三项 init 三张票都没有，是包里仅有的 6 个缺口
-  assert.ok(SHIP_STAT_GAPS.some((gap) => gap.formId === 740 && gap.end === 'init'))
-  assert.equal(pack.forms['740'].evasion.init, null)
-  assert.equal(pack.forms['740'].evasion.initState, null, '值缺了却还报着印证档 = 空口白话')
-  const verdicts = calibrateGrowth(pack, [
+  // 包里缺值的格与缺口清单逐格对应；值缺了却还报着印证档 = 空口白话
+  const missing = []
+  for (const [formId, form] of Object.entries(pack.forms)) {
+    for (const key of SHIP_GROWTH_KEYS) {
+      for (const end of ['init', 'max']) {
+        if (form[key][end] != null) continue
+        missing.push(`${formId}|${key}|${end}`)
+        assert.equal(form[key][`${end}State`], null)
+      }
+    }
+  }
+  assert.deepEqual(missing.sort(), SHIP_STAT_GAPS.map((gap) => `${gap.formId}|${gap.key}|${gap.end}`).sort())
+  // 最后 6 个缺口（Glorious改）2026-12-23 上游补齐，这条规则改用挖掉一头的副本来验
+  const holed = structuredClone(pack)
+  Object.assign(holed.forms['740'].evasion, { init: null, initState: null })
+  const verdicts = calibrateGrowth(holed, [
     sample({ rosterId: 5, formId: 740, name: 'Glorious改', lv: 60,
       panel: { evasion: 50 }, liveMax: { evasion: 80 } }),
   ])
@@ -197,24 +219,41 @@ test('4/7 公告点名的四艘：三项的裁决与印证档逐格钉死', () =
   assert.deepEqual(serverStatsOf.get(558), ['asw'])
 
   // 逐舰的出包值与它凭什么：
-  //   大和改二重 回避 62 —— 账本一手 api_kaihi[1]（kcwiki 60 确认过时，wikiwiki 已跟到 62）
-  assert.deepEqual(pack.forms['916'].evasion.max, 62)
-  assert.equal(pack.forms['916'].evasion.maxState, 'ledger')
-  //   其余三艘都不在籍，闸门裁不了 → §裁决二 取 wikiwiki，标 patched（待印证）
-  for (const [formId, key, value, base] of [
-    [911, 'evasion', 68, 67],
-    [557, 'asw', 72, 71],
-    [558, 'asw', 74, 73],
+  //   2026-12 kcwiki 四格都跟到了补丁裁的值（大和改二重 62 原是账本一手 api_kaihi[1]），
+  //   补丁撤掉，出包值必须一格不变，来源落回基座
+  for (const [formId, key, value] of [
+    [916, 'evasion', 62],
+    [911, 'evasion', 68],
+    [557, 'asw', 72],
+    [558, 'asw', 74],
   ]) {
     assert.equal(pack.forms[`${formId}`][key].max, value)
-    assert.equal(pack.forms[`${formId}`][key].maxState, 'patched', `${formId} 的印证档说过头了`)
-    const patch = SHIP_STAT_PATCHES.find(
-      (one) => one.formId === formId && one.key === key && one.end === 'max',
+    assert.ok(
+      ['single', 'multi'].includes(pack.forms[`${formId}`][key].maxState),
+      `${formId} 的补丁已撤，不该还报着补丁或账本的印证档`,
     )
-    assert.ok(patch, `${formId} ${key} 没有补丁台账`)
-    assert.equal(patch.value, value)
-    assert.equal(patch.base, base, '补丁没钉住写下时 kcwiki 基座那一格 = 上游改了也不会自失效')
-    assert.equal(patch.via, 'wikiwiki')
+    assert.ok(!SHIP_STAT_PATCHES.some((one) => one.formId === formId && one.key === key))
+  }
+})
+
+test('12/18 公告点名的四艘：対潜跟到上修后的值，且登记成服务端项', () => {
+  const notices = SHIP_GROWTH_NOTICES.filter((one) => one.at === '2026-12-18')
+  assert.deepEqual(
+    notices.flatMap((one) => one.forms.map((form) => form.formId)).sort((a, b) => a - b),
+    [363, 476, 684, 685],
+  )
+  for (const one of notices) assert.deepEqual(one.serverStats, ['asw'])
+  for (const [formId, value] of [[363, 77], [476, 79], [684, 82], [685, 81]]) {
+    assert.equal(pack.forms[`${formId}`].asw.max, value)
+  }
+})
+
+test('补丁台账里每一条都还生效：出包值就是补丁值，印证档不是基座档', () => {
+  assert.ok(SHIP_STAT_PATCHES.length > 0)
+  for (const patch of SHIP_STAT_PATCHES) {
+    const slot = pack.forms[`${patch.formId}`][patch.key]
+    assert.equal(slot[patch.end], patch.value, `${patch.name} ${patch.key}.${patch.end} 的补丁已失效，重核后撤掉`)
+    assert.equal(slot[`${patch.end}State`], patch.via === 'ledger' ? 'ledger' : 'patched')
   }
 })
 

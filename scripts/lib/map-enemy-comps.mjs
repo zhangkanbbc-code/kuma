@@ -146,12 +146,14 @@ export const loadLedgerCompVotes = ({ dbPath = null } = {}) => {
  *
  * @param pages     Map<code, { html, title }>，由 fetchKcwikiMapPages 取得
  * @param legacy    现行 map-intel.json 的 `data.maps`（第二张票；只认已定号的编成）
+ * @param previous  上一版 map-enemy-comps.json 的 `data.maps`：只在两边都没写经验时补经验，不算票
  * @param ledger    Map<`${code}|${compKey}`, { samples, formations: Map<号, 次数> }>（第三张票，可缺）
  * @param checkedAt YYYY-MM-DD
  */
 export const buildMapEnemyComps = ({
   pages,
   legacy = {},
+  previous = {},
   ledger = new Map(),
   checkedAt,
   contentDates = new Map(),
@@ -160,6 +162,7 @@ export const buildMapEnemyComps = ({
   const maps = {}
   const conflicts = []
   const warnings = []
+  const previousComps = (code, node) => Map.groupBy(previous[code]?.nodes?.[node] ?? [], (comp) => compKey(comp.ships))
   const stats = {
     maps: 0,
     nodes: 0,
@@ -259,12 +262,23 @@ export const buildMapEnemyComps = ({
         }
         const seen = ledger.get(`${code}|${key}`)
         if (seen) votes.push('ledger')
+        // 百科那一栏没写经验时（5-5 页 2026-12 改版后整页不再写）依次取：对上的那一票、
+        // 上一版包里同一套编成。两者都要求阵形有交集——同一套舰换个阵形，经验可以不同（1-6 C）
+        const sharesFormation = (one) =>
+          formationIdsOf(one?.formation).some((id) => formationIdsOf(comp.formation).includes(id))
+        const exp = Number.isInteger(comp.exp)
+          ? comp.exp
+          : [twin, ...(previousComps(code, node).get(key) ?? [])].find(
+              (one) => Number.isInteger(one?.exp) && sharesFormation(one),
+            )?.exp
+        const phase = comp.phase ?? (sharesFormation(twin) ? twin.phase : undefined)
         out.push({
           formation: comp.formation,
           ships: comp.ships,
           labels: comp.labels,
-          ...(Number.isInteger(comp.exp) ? { exp: comp.exp } : {}),
-          ...(comp.phase ? { phase: comp.phase } : {}),
+          ...(Number.isInteger(exp) ? { exp } : {}),
+          // 「通关后」只有 wikiwiki 标；百科补录同一套编成时别把标记弄丢
+          ...(phase ? { phase } : {}),
           votes,
           ...(conflict ? { conflict } : {}),
         })

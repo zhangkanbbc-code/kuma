@@ -82,12 +82,15 @@ test(
   // 维护者裁决 2026-11-15：九道万圣节门退场，两道新演习门假设认领后进入审计。
   // 舰娘百科「任务/最新任务」2026-11-25 修订：秋刀鱼 2611Cw3、2611F1、2611F2 尚无编号，假设认领后进入审计，
   // 自研规则新增两道编成门（kuma 138 → 140）。
-  assert.equal(result.summary.total, 401)
-  assert.deepEqual(result.summary.sources, { kcwiki: 261, kuma: 140 })
+  // 舰娘百科「任务/最新任务」2026-12-20 修订：秋刀鱼祭与秋月型演习的门退场，圣诞四条与 B219 的门进入审计，
+  // B218 定号 1053（kuma 140 → 141）。
+  assert.equal(result.summary.total, 402)
+  assert.deepEqual(result.summary.sources, { kcwiki: 261, kuma: 141 })
   // 舰娘百科任务页 2026-11-17 修订：2611Cw2 定号 386，移出假设认领。
   // 2026-11-25 游戏任务列表核出 2611Cw3＝369，经定号表移出假设认领。
   // 2026-12-02 游戏任务列表核出 2611F1＝1110，经定号表移出假设认领。
-  assert.equal(result.unnumbered.length, 2)
+  // 2026-12-23 B218 核出 1053，2611F2 退场，不再有假设认领。
+  assert.equal(result.unnumbered.length, 0)
   // F144 的旗舰装备槽要求由准备项表达；机械体检按‘旗舰’将其列为缺编成门。
   // 维护者裁决 2026-11-15：F144 已定号，不再计入未定号缺门清单。
   // 2611F1 的旗舰（野埼或已结婚的长波）与第 1 格战斗粮食要求同属准备项；2026-12-02 定号 1110 后
@@ -98,11 +101,10 @@ test(
     assert.equal(result.rows.find((row) => row.code === code)?.status, 'clear', code)
   }
   assert.equal(result.rows.find((row) => row.code === 'By14')?.requiredShips, 2)
-  // 11-24 维护后 2611Cw2（386）换了对象舰名单；舰娘百科把旧名单留在「▼ 维护前 ▼」之后，
-  // 生成任务库时已去掉，编成门只认新名单的 4 艘（曾误解成新旧两组共 8 艘）。
-  const q386 = result.rows.find((row) => row.code === '2611Cw2')
-  assert.equal(q386?.requiredShips, 4)
-  assert.equal(q386?.groups.length, 1)
-  assert.match(q386?.groups[0].label ?? '', /岛根丸/)
-  assert.doesNotMatch(q386?.groups[0].label ?? '', /突击者|第四号海防舰/)
+  // 圣诞第三条：11 项名单任取 2 艘且旗舰在内（自研推导曾读成 11 艘全要）；第四条 3 艘且旗舰在内
+  for (const [code, requiredShips] of [['2612B1', 4], ['2612B2', 2], ['2612B3', 2], ['2612B4', 3], ['B219', 2]]) {
+    const row = result.rows.find((one) => one.code === code)
+    assert.equal(row?.requiredShips, requiredShips, code)
+    assert.equal(row?.source, 'kuma', code)
+  }
 })

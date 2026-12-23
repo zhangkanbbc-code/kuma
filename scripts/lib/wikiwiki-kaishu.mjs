@@ -78,6 +78,11 @@ export { parseTable as parseWikiwikiTable }
 // 仅大小写不同的名字,加载时有断言兜着)
 const norm = (s) =>
   `${s}`
+    // 去掉拉丁字母的附加符号：wikiwiki 改修表把「13.8cm単装砲 Modèle 1927」写成 Modele（2026-12-23），
+    // 主数据是 Modèle。先拆再合回去，假名的浊点不在 U+0300–036F 里，原样保留
+    .normalize('NFD')
+    .replace(/([A-Za-z])[\u0300-\u036f]+/g, '$1')
+    .normalize('NFC')
     .replace(/\s+/g, '')
     .replace(/＋/g, '+')
     .replace(/（/g, '(')

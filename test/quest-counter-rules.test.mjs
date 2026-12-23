@@ -378,7 +378,9 @@ test('quest counter reports the audited synthetic-master coverage split', () => 
     // 它供的那 164 条现在按优先级落回 kcwiki / poi / 自研三层，
     // 所以 kcwiki 与 kuma 两栏都涨了，总数则因为「合成主数据解不出的整条弃用」而下降。
     // 2026-11-25 游戏任务列表核出 2611Cw3＝369，定号后由自研演习规则接住，总数 +1。
-    assert.equal(Object.keys(state.trackers).length, 248)
+    // 2026-12-20 任务页修订：369/381/386 三条限时演习退场 −3；1138 的 poi 写法改对后由自研规则
+    // 供给，这份合成主数据里没有 91 式高射装置，整条弃用 −1（真机照常在位）。
+    assert.equal(Object.keys(state.trackers).length, 244)
     // 2026-08-20 第二批文案清扫：逐源拆分与源站名号撤出 packCredit（那是发布侧悬停），
     // 审计本身改从 trackers 直接算——覆盖数字仍要逐源钉死，只是不再摆给玩家。
     const split = {}
@@ -394,7 +396,9 @@ test('quest counter reports the audited synthetic-master coverage split', () => 
     // 2026-09-11 定号补入四条任务，合成主数据下可解析的自研规则增加两条。
     // 2026-10-16 季节页移出旧任务；本次六条在此合成主数据下仅演习可推导。
     // 2026-11-25 2611Cw3 定号 369，此合成主数据下自研演习规则 +1。
-    assert.deepEqual(split, { kcwiki: 148, poi: 25, text: 15, kuma: 60 })
+    // 2026-12-20 poi 换读合并后的全量表：313/314 由自研、601/602/618/701/704 由文本兜底改由 poi
+    // 供给，判定内容不变（poi +7 −1138，text −5，kuma −2 −3）。
+    assert.deepEqual(split, { kcwiki: 148, poi: 31, text: 10, kuma: 55 })
     // 2026-09-15 新增 B217/F143；合成主数据不含北上改三，覆盖数不变，目录增至 650。
     // 2026-10-21 六条定号使目录增至 654，合成主数据下可计数覆盖仍为 247。
     // 维护者裁决 2026-11-15：退场 13 条；此主数据仅失去 359、382 两条演习。
@@ -404,7 +408,8 @@ test('quest counter reports the audited synthetic-master coverage split', () => 
     // 三条都是持有秋刀鱼的条件，此合成主数据下不增可计数覆盖。
     // 2026-11-25 2611Cw3 定号 369：目录 +1，此合成主数据可解析演习 +1。
     // 2026-12-02 2611F1 定号 1110（游戏任务列表核出）：目录 +1，持有秋刀鱼的条件，此合成主数据下不增可计数覆盖。
-    assert.match(state.packCredit, /精确计数覆盖 248 \/ 649 条/)
+    // 2026-12-20 任务页修订：7 条退场、4 条圣诞与 B219 补入，B218 定号，目录 649 → 648。
+    assert.match(state.packCredit, /精确计数覆盖 244 \/ 648 条/)
     assert.match(state.packCredit, / · 规则更新 \d{4}-\d{2}-\d{2}$/)
     assert.doesNotMatch(state.packCredit, /EO|KCWiki|poi/, '发布侧署名不该回潮')
     return
@@ -418,9 +423,10 @@ test('quest rule sources keep KCWiki, poi, kuma, and text in strict priority ord
   assert.equal(state.trackers[410].source, 'kcwiki')
   assert.equal(state.trackers[605].source, 'poi')
   // kuma自研排在两个上游之后、文本兜底之前：342/Cq4 两个上游都没有，落到自研；
-  // 601/F1「「建造」舰船1次」自研这套也解不出（不是演习/远征/废弃），继续由文本兜底。
+  // 601/F1「「建造」舰船1次」2026-12-20 起 poi 收录；文本兜底的样本改取 679/F71。
   assert.equal(state.trackers[342].source, 'kuma')
-  assert.equal(state.trackers[601].source, 'text')
+  assert.equal(state.trackers[601].source, 'poi')
+  assert.equal(state.trackers[679].source, 'text')
   // 上游有的，自研一条都不许抢——410 是 kcwiki 的远征任务，正是自研这批的射程之内
   assert.equal(state.trackers[433].source, 'kuma')
   assert.equal(state.trackers[402].source, 'kcwiki')

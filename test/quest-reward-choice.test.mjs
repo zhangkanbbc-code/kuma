@@ -11,6 +11,7 @@
 // 这份护栏钉的是**面板上摆出来的东西**：几组、每组几项、每项是哪件东西、
 // 数量多少、有没有空芯片。解析住在 shared/quest-reward（纯文本 + 注入的名字表），
 // 渲染仍在钦——这里连真任务库与真译名表一起跑，避免拿自己编的串自证。
+import retiredPack from './fixtures/quests-scn-retired-20261223.json' with { type: 'json' }
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -348,7 +349,8 @@ const shipContext = () => ({
 })
 
 test('#866 两组选一里的舰娘认成 ship 芯片，不落原文', skip, () => {
-  const groups = questRewardChoiceGroups(memoOf('2611B1'), shipContext()).map((group) => group.map(chip))
+  // 2611B1 已随秋刀鱼祭退场，奖励原文取自退场夹具
+  const groups = questRewardChoiceGroups(retiredPack.data[866].memo, shipContext()).map((group) => group.map(chip))
   assert.equal(groups.length, 2)
   assert.ok(groups[0].includes('ship:895:昭南×1'), JSON.stringify(groups[0]))
   assert.ok(groups[1].includes('ship:182:明石×1'), JSON.stringify(groups[1]))

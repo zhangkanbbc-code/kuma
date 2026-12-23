@@ -6,7 +6,8 @@
 // · 64 補強増設 → api_req_kaisou/open_exslot
 // · 91 緊急修理資材 → api_req_map/anchorage_repair
 // · 105 格納庫増設 → api_req_kaisou/hangar_expand
-// · 58/65/75/77/78/100 → api_mst_shipupgrade 各计数字段 / api_req_kaisou/remodeling
+// · 58/65/77/78/94/100 → api_mst_shipupgrade 各计数字段 / api_req_kaisou/remodeling；
+//   75 主数据不给字段（大和改二等），改造当场不扣，靠下一次全量作差落账，同一端点
 // · 改修的 57/70/71/75/77/78/92/94/95/100/104 → 随包 equip-improve.json
 //   所有非空 consumable 的实际编号集合 / api_req_kousyou/remodel_slot
 //
@@ -61,7 +62,7 @@ export const USEITEM_CAUSE_RULES: Readonly<Record<string, UseitemCauseRule>> = {
   },
   '/kcsapi/api_req_kaisou/remodeling': {
     sign: '-',
-    items: [58, 65, 75, 77, 78, 100],
+    items: [58, 65, 75, 77, 78, 94, 100],
   },
   '/kcsapi/api_req_kousyou/remodel_slot': {
     sign: '-',

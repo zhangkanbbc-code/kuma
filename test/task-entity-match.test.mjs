@@ -246,6 +246,26 @@ test('F116 完整炮名命中 502、普通炮 ×5 命中 7，长者先占位且�
   assert.equal(runtime.normalizeTaskEntityText('（炫光迷彩规格）'), runtime.normalizeTaskEntityText('(炫光迷彩规格)'))
 })
 
+const DRUM_UNQUOTED = new Map([['鼓筒(运输用)', 'F118'], ['鼓桶(输送用)', 'F89']])
+test('任务正文里运输桶的每一种写法都指向 75 号装备', () => {
+  const drum = /(?:鼓筒|鼓桶|桶)[（(](?:运输|输送)用[）)]/g
+  const seen = new Set()
+  for (const quest of Object.values(quests)) {
+    for (const field of ['desc', 'memo2', 'memo']) {
+      const { text } = runtime.cleanQuestText(quest[field] ?? '')
+      const marks = runtime.mergeQuestMarks(runtime.taskEntityRawMarks(indexes, text, quest.code, []))
+      for (const hit of text.matchAll(drum)) {
+        seen.add(`${runtime.normalizeTaskEntityText(hit[0])} ${quest.code}`)
+        assert.ok(
+          marks.some((mark) => mark.kind === 'equip' && mark.ref === 75 && mark.start <= hit.index && mark.start + mark.length >= hit.index + hit[0].length),
+          `${quest.code} ${field}: ${hit[0]}`,
+        )
+      }
+    }
+  }
+  for (const [alias, code] of DRUM_UNQUOTED) assert.ok(seen.has(`${runtime.normalizeTaskEntityText(alias)} ${code}`), `${code} 不再写「${alias}」，别名可以撤了`)
+})
+
 test('全库前后对拍：新增别名来自异常词条；原有整词命中不变，新增覆盖只落在明确别名处', () => {
   const beforeIndexes = { ...indexes }
   for (const [, key, table] of aliasTables) {
@@ -258,7 +278,8 @@ test('全库前后对拍：新增别名来自异常词条；原有整词命中�
     for (const [id, aliases] of Object.entries(table)) {
       // 75 是任务书明确点名的无引号例外，下面另外核全部三处上下文。
       if (kind === 'item' && Number(id) === 75) continue
-      for (const alias of aliases) assert.ok(anomalies.includes(runtime.normalizeTaskEntityText(alias)), alias)
+      // 运输桶的另两种写法不在「」里（F118 没加引号、F89 用的是“”），下一条测试逐处核。
+      for (const alias of aliases) if (!DRUM_UNQUOTED.has(alias)) assert.ok(anomalies.includes(runtime.normalizeTaskEntityText(alias)), alias)
     }
   }
   for (let i = 0; i < before.occurrences.length; i += 1) {
@@ -292,8 +313,10 @@ test('全库前后对拍：新增别名来自异常词条；原有整词命中�
   // 舰娘百科任务页 2026-11-17 修订：2611Cw2 定号后增加 3 处整词。
   // 舰娘百科「任务/最新任务」2026-11-25 修订：秋刀鱼主线 866～868 入库，加上 11-21 批量排版，出现位置 2076 → 2267。
   // 2026-12-02 2611F1 定号 1110 入库：奖励栏「熟练见张员」整词 +1、「战斗粮食(特制饭团)」部分命中 +1，出现位置 2267 → 2269。
-  assert.deepEqual(before.summary, { total: 2269, matched: 1987, unmatched: 222, partial: 60 })
-  assert.deepEqual(after.summary, { total: 2269, matched: 2011, unmatched: 203, partial: 55 })
+  // 2026-12-20 任务页修订与装备译名统一：秋刀鱼祭 7 条退场、圣诞 4 条与 B218、B219 入库，出现位置 2269 → 2266；
+  // B218 的「天雾改二/丁」「狭雾改二」只算部分命中，是这份固定主数据没有这两个形态。
+  assert.deepEqual(before.summary, { total: 2266, matched: 1997, unmatched: 213, partial: 56 })
+  assert.deepEqual(after.summary, { total: 2266, matched: 2013, unmatched: 202, partial: 51 })
 })
 
 test('任务舰种新增的七处审计覆盖：六处整词；改装特务空母只标部分命中', () => {
@@ -399,8 +422,10 @@ test('全库短名规则前后对拍：仅新增九个两字词条 42 处，已�
   const after = auditQuestEntities(quests, indexes, runtime)
   // 舰娘百科 2026-11-21 排版与 11-25 秋刀鱼任务入库后的全库计数
   // 2026-12-02 2611F1 定号 1110 入库：奖励栏「熟练见张员」整词 +1、「战斗粮食(特制饭团)」部分命中 +1，出现位置 2267 → 2269。
-  assert.deepEqual(before.summary, { total: 2269, matched: 1969, unmatched: 245, partial: 55 })
-  assert.deepEqual(after.summary, { total: 2269, matched: 2011, unmatched: 203, partial: 55 })
+  // 2026-12-20 任务页修订与装备译名统一：秋刀鱼祭 7 条退场、圣诞 4 条与 B218、B219 入库，出现位置 2269 → 2266；
+  // B218 的「天雾改二/丁」「狭雾改二」只算部分命中，是这份固定主数据没有这两个形态。
+  assert.deepEqual(before.summary, { total: 2266, matched: 1971, unmatched: 244, partial: 51 })
+  assert.deepEqual(after.summary, { total: 2266, matched: 2013, unmatched: 202, partial: 51 })
   const added = []
   for (let i = 0; i < before.occurrences.length; i += 1) {
     const old = before.occurrences[i]
@@ -473,8 +498,10 @@ test('烈风别名前后全库对拍：仅 F15 desc、F47 memo2 两处新增命�
   const after = auditQuestEntities(quests, indexes, runtime)
   // 舰娘百科 2026-11-21 排版与 11-25 秋刀鱼任务入库后的全库计数；新增命中仍只有 F15、F47 两处
   // 2026-12-02 2611F1 定号 1110 入库：奖励栏「熟练见张员」整词 +1、「战斗粮食(特制饭团)」部分命中 +1，出现位置 2267 → 2269。
-  assert.deepEqual(before.summary, { total: 2269, matched: 2009, unmatched: 205, partial: 55 })
-  assert.deepEqual(after.summary, { total: 2269, matched: 2011, unmatched: 203, partial: 55 })
+  // 2026-12-20 任务页修订与装备译名统一：秋刀鱼祭 7 条退场、圣诞 4 条与 B218、B219 入库，出现位置 2269 → 2266；
+  // B218 的「天雾改二/丁」「狭雾改二」只算部分命中，是这份固定主数据没有这两个形态。
+  assert.deepEqual(before.summary, { total: 2266, matched: 2011, unmatched: 204, partial: 51 })
+  assert.deepEqual(after.summary, { total: 2266, matched: 2013, unmatched: 202, partial: 51 })
   assert.equal(after.occurrences.length, before.occurrences.length)
   const added = []
   for (let i = 0; i < before.occurrences.length; i += 1) {

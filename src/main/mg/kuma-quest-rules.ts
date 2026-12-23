@@ -1022,6 +1022,60 @@ const DRAFTS: RuleDraft[] = [
       },
     }),
   },
+  // ---- 圣诞 2026 ----
+  {
+    // 日文原文：旗艦及び同僚艦に「Norge」「Eidsvold」「Vautour」「平戸」「福江」「佐渡」「択捉」
+    // 「朝雲」「山雲」「野埼」及び丁型海防艦を配備した哨戒隊で…反復哨戒を実施せよ！
+    // memo2：名单中 2 名，并以其一作为旗舰。正文没写数量，自研推导把 11 项各立一门，
+    // 等于要一支 6 人队同时带 11 艘，永远不合格。
+    questId: 964,
+    code: '2612B3',
+    build: (h) => ({
+      tasks: [boss(1, 5, S, 3), boss(2, 1, S, 3)],
+      fleetGoal: {
+        groups: [
+          group('Norge/Eidsvold/Vautour/平户/福江/佐渡/择捉/朝云/山云/野埼/丁型海防舰', 2, {
+            ships: h.chain('Norge', 'Eidsvold', 'Vautour', '平戸', '福江', '佐渡', '択捉', '朝雲', '山雲', '野埼'),
+            ctypes: [h.ctype('第四号海防艦')],
+            flagship: true,
+          }),
+        ],
+      },
+    }),
+  },
+  {
+    // 日文原文：「Béarn」「Ranger」「Langley」「翔鶴」「瑞鶴」「Commandant Teste」「Johnston」を
+    // 旗艦含む3隻以上配備した艦隊で…反復制圧せよ！
+    // 「旗艦含む」= 旗舰也在这 3 艘里。自研推导只认出 3 艘，漏了旗舰。
+    questId: 965,
+    code: '2612B4',
+    build: (h) => ({
+      tasks: [boss(2, 5, S, 2), boss(3, 5, S, 2), boss(4, 5, S, 2)],
+      fleetGoal: {
+        groups: [
+          group('Béarn/Ranger/Langley/翔鹤/瑞鹤/Commandant Teste/Johnston', 3, {
+            ships: h.chain('Béarn', 'Ranger', 'Langley', '翔鶴', '瑞鶴', 'Commandant Teste', 'Johnston'),
+            flagship: true,
+          }),
+        ],
+      },
+    }),
+  },
+  {
+    // 日文原文：旗艦に改装駆逐艦「時津風改二」、随伴二番艦に「天津風改二」または「雪風改二」を配備！
+    // 自研推导不做「二番艦」，那一艘放在哪都算。
+    questId: 1054,
+    code: 'B219',
+    build: (h) => ({
+      tasks: [boss(1, 4, S, 1), boss(2, 5, S, 1), boss(5, 3, S, 1), boss(5, 4, S, 1), boss(7, 4, S, 1)],
+      fleetGoal: {
+        groups: [
+          group('时津风改二', 1, { ships: h.ships('時津風改二'), flagship: true }),
+          group('天津风改二/雪风改二', 1, { ships: h.ships('天津風改二', '雪風改二'), position: 2 }),
+        ],
+      },
+    }),
+  },
   // ---- 秋刀鱼祭 2026：秋刀鱼捕捞（2611B1～B3）----
   // memo2「需要持有N条秋刀鱼（完成后不会消耗秋刀鱼）」：游戏只看持有数，
   // 捕捞本身没有可计数的报文，所以整条只有持有条件，持有条件满足即整条满足（不标 partial）。

@@ -6971,7 +6971,12 @@
     .fleet-skin .pr-pill.pr-folded { display: none; }
     /* 沙盘：试搭编成 */
     .fleet-skin .ftab.sandbox .d.sand { background: var(--sandbox-marker); }
-    .fleet-skin .sandbox-head { display: flex; align-items: center; gap: 10px; }
+    /* 沙盘抬头的骨架是 .fleet-head（同基地航空队抬头），这里只管人数与清空：
+       宽档排在度量行之后、靠右；窄档度量行独占一行时把它排到最后，名字与人数清空留在第一行 */
+    .fleet-skin .sandbox-head .fh-right { flex: none; }
+    .fleet-skin.narrow .sandbox-head .metrics { order: 1; }
+    /* 窄档的 .fleet-ident 默认撑满一行（真实舰队那边下一行是裁决框）；沙盘这里要让人数与清空并排 */
+    .fleet-skin.narrow .sandbox-head .fleet-ident { width: auto; }
     .fleet-skin .sand-note { margin-left: 8px; font-size: 10.5px; color: var(--dim); font-weight: 400; }
     .fleet-skin .fh-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
     .fleet-skin .sand-count { font: 11px var(--mono); color: var(--sub); }

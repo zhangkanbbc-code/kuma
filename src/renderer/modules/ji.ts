@@ -11503,7 +11503,7 @@ const NATIVE_UPGRADE_NEEDS = [
   // 吹雪改三护（六式）api_tech_count=5 与 wikiwiki 的海外舰最新技术×5 对齐。
   { kind: 'useitem', id: 100, name: '海外舰最新技术', field: 'techCount' },
   // api_boiler_count 对应装备 87；不能按 useitem 87 渲染，否则会链接到“海苔”。
-  { kind: 'slotitem', id: 87, name: '新型高温高压锅炉', field: 'boilerCount' },
+  { kind: 'slotitem', id: 87, name: '新型高温高压缶', field: 'boilerCount' },
   // 75 新型砲熕兵装資材不在本表：大和改二等需要它，但原生字段均为 0；
   // 必须保留 wikiwiki/kcwiki 项，不能放进 nativeCoveredIds 后误吞。
   // 104 工厂资源同样只在 wikiwiki 改造表中出现，不进入 nativeCoveredIds。
@@ -11744,7 +11744,7 @@ const isFormSwitch = (currentId: number, targetId: number): boolean => {
 
 // useitem id → 哪些改造要用它；rawName 未对齐时归到 -1 桶
 let remodelNeeds = new Map<number, RemodelNeed[]>()
-// slotitem id → 哪些改造会消耗它（例如大和改二需要装备 87 新型高温高压锅炉）
+// slotitem id → 哪些改造会消耗它（例如大和改二需要装备 87 新型高温高压缶）
 let remodelEquipNeeds = new Map<number, RemodelNeed[]>()
 
 const buildRemodelNeeds = () => {

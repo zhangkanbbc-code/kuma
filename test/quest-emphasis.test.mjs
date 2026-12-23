@@ -1,3 +1,4 @@
+import retiredPack from './fixtures/quests-scn-retired-20261223.json' with { type: 'json' }
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -272,7 +273,8 @@ test('every quest in the real library survives cleaning and marking', { skip: !q
 test('台词里点到的舰名不进「涉及舰娘」：2611B2/B3 的飞龙不列，By16 另有引号原文的吹雪照列', () => {
   // 2026-11-26 他报：867 的涉及舰娘列了飞龙，可这条任务跟飞龙没关系（正文是飞龙在说话）
   assert.ok(quests, '缺任务库')
-  const byCode = new Map(quests.map((quest) => [quest.code, quest]))
+  // 2611B2/B3 已随秋刀鱼祭退场，正文取自退场夹具
+  const byCode = new Map([...Object.values(retiredPack.data), ...quests].map((quest) => [quest.code, quest]))
   const entries = [
     { id: 1, name: '飛龍', simple: '飞龙', aliases: ['飞龙', '飛龍', '飞龙改', '飞龙改二'].map(normalizeTaskEntityText) },
     { id: 2, name: '吹雪', simple: '吹雪', aliases: ['吹雪', '吹雪改', '吹雪改二', '吹雪改三'].map(normalizeTaskEntityText) },

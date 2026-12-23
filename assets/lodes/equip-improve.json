@@ -2,9 +2,9 @@
  "meta": {
   "id": "equip-improve",
   "name": "装备改修事实表（第一方）",
-  "version": "2026.08.25",
+  "version": "2026.12.23",
   "source": "kuma 改修事实表（第一方整理）",
-  "fetchedAt": "2026-08-25T10:03:31.760Z",
+  "fetchedAt": "2026-12-23T16:11:49.455Z",
   "upstreamUpdatedAt": null,
   "license": "第一方事实表：记的是游戏机制的客观事实（消耗/二号舰/星期/更新链），随源码分发",
   "note": "改修消耗、二号舰、开放星期与更新链",
@@ -270,6 +270,21 @@
         3,
         4,
         5
+       ]
+      },
+      {
+       "ship_ids": [
+        1041,
+        1046
+       ],
+       "days": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
        ]
       }
      ],
@@ -538,7 +553,8 @@
       {
        "ship_ids": [
         61,
-        264
+        264,
+        753
        ],
        "days": [
         0,
@@ -620,26 +636,22 @@
       {
        "ship_ids": [
         26,
+        27,
         286,
-        411
+        287,
+        411,
+        412,
+        748,
+        749
        ],
        "days": [
         0,
-        5,
-        6
-       ]
-      },
-      {
-       "ship_ids": [
-        27,
-        287,
-        412
-       ],
-       "days": [
+        1,
         2,
         3,
         4,
-        5
+        5,
+        6
        ]
       }
      ],
@@ -882,7 +894,8 @@
       },
       {
        "ship_ids": [
-        488
+        488,
+        750
        ],
        "days": [
         1,
@@ -984,7 +997,8 @@
        "ship_ids": [
         27,
         287,
-        412
+        412,
+        749
        ],
        "days": [
         1,
@@ -1329,12 +1343,15 @@
         58,
         118,
         119,
+        323,
         484,
         674,
         680,
         718,
+        975,
         983,
-        1033
+        1033,
+        1071
        ],
        "days": [
         0,
@@ -2214,9 +2231,9 @@
       },
       "conv": {
        "devmats": 4,
-       "devmats_sli": 7,
+       "devmats_sli": 6,
        "screws": 3,
-       "screws_sli": 5,
+       "screws_sli": 4,
        "equips": [
         {
          "id": 25,
@@ -2514,6 +2531,81 @@
       }
      },
      "basis": "整理参照·交叉核对"
+    },
+    {
+     "convert": {
+      "id_after": 238,
+      "lvl_after": 0
+     },
+     "helpers": [
+      {
+       "ship_ids": [
+        750
+       ],
+       "days": [
+        0,
+        1,
+        4,
+        5,
+        6
+       ]
+      }
+     ],
+     "costs": {
+      "fuel": 90,
+      "ammo": 20,
+      "steel": 0,
+      "baux": 300,
+      "p1": {
+       "devmats": 4,
+       "devmats_sli": 6,
+       "screws": 2,
+       "screws_sli": 3,
+       "equips": [
+        {
+         "id": 25,
+         "eq_count": 1
+        }
+       ],
+       "consumable": []
+      },
+      "p2": {
+       "devmats": 5,
+       "devmats_sli": 8,
+       "screws": 3,
+       "screws_sli": 5,
+       "equips": [
+        {
+         "id": 25,
+         "eq_count": 2
+        }
+       ],
+       "consumable": []
+      },
+      "conv": {
+       "devmats": 15,
+       "devmats_sli": 24,
+       "screws": 10,
+       "screws_sli": 16,
+       "equips": [
+        {
+         "id": 102,
+         "eq_count": 1
+        }
+       ],
+       "consumable": [
+        {
+         "id": 77,
+         "eq_count": 1
+        },
+        {
+         "id": 104,
+         "eq_count": 3
+        }
+       ]
+      }
+     },
+     "basis": "整理参照·交叉核对"
     }
    ]
   },
@@ -2711,6 +2803,18 @@
       },
       {
        "ship_ids": [
+        346,
+        422,
+        498
+       ],
+       "days": [
+        1,
+        2,
+        3
+       ]
+      },
+      {
+       "ship_ids": [
         330,
         421,
         963
@@ -2719,17 +2823,6 @@
         2,
         3,
         4
-       ]
-      },
-      {
-       "ship_ids": [
-        346,
-        422
-       ],
-       "days": [
-        1,
-        2,
-        3
        ]
       }
      ],
@@ -2793,7 +2886,6 @@
         554
        ],
        "days": [
-        0,
         1,
         5,
         6
@@ -2818,6 +2910,8 @@
         229
        ],
        "days": [
+        0,
+        3,
         4,
         5,
         6
@@ -2828,10 +2922,10 @@
         498
        ],
        "days": [
-        0,
-        4,
-        5,
-        6
+        1,
+        2,
+        3,
+        4
        ]
       },
       {
@@ -3055,6 +3149,19 @@
      "helpers": [
       {
        "ship_ids": [
+        264,
+        753
+       ],
+       "days": [
+        1,
+        2,
+        3,
+        4,
+        5
+       ]
+      },
+      {
+       "ship_ids": [
         70,
         73,
         501,
@@ -3213,7 +3320,8 @@
         58,
         119,
         140,
-        314
+        314,
+        1071
        ],
        "days": [
         0,
@@ -3289,8 +3397,8 @@
         229
        ],
        "days": [
-        2,
-        3
+        1,
+        2
        ]
       }
      ],
@@ -4916,12 +5024,10 @@
      "helpers": [
       {
        "ship_ids": [
-        196,
-        663,
-        668
+        196
        ],
        "days": [
-        0,
+        1,
         5,
         6
        ]
@@ -4956,6 +5062,17 @@
         2,
         3,
         4
+       ]
+      },
+      {
+       "ship_ids": [
+        663,
+        668
+       ],
+       "days": [
+        0,
+        5,
+        6
        ]
       },
       {
@@ -5134,6 +5251,18 @@
        "days": [
         3,
         4
+       ]
+      },
+      {
+       "ship_ids": [
+        1071
+       ],
+       "days": [
+        1,
+        2,
+        3,
+        4,
+        5
        ]
       }
      ],
@@ -5483,6 +5612,79 @@
       }
      },
      "basis": "整理参照·交叉核对"
+    },
+    {
+     "convert": {
+      "id_after": 296,
+      "lvl_after": 0
+     },
+     "helpers": [
+      {
+       "ship_ids": [
+        391,
+        902
+       ],
+       "days": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+       ]
+      }
+     ],
+     "costs": {
+      "fuel": 10,
+      "ammo": 40,
+      "steel": 70,
+      "baux": 0,
+      "p1": {
+       "devmats": 2,
+       "devmats_sli": 2,
+       "screws": 2,
+       "screws_sli": 3,
+       "equips": [],
+       "consumable": []
+      },
+      "p2": {
+       "devmats": 2,
+       "devmats_sli": 3,
+       "screws": 2,
+       "screws_sli": 4,
+       "equips": [
+        {
+         "id": 63,
+         "eq_count": 1
+        }
+       ],
+       "consumable": []
+      },
+      "conv": {
+       "devmats": 55,
+       "devmats_sli": 75,
+       "screws": 11,
+       "screws_sli": 15,
+       "equips": [
+        {
+         "id": 3,
+         "eq_count": 8
+        }
+       ],
+       "consumable": [
+        {
+         "id": 94,
+         "eq_count": 4
+        },
+        {
+         "id": 104,
+         "eq_count": 6
+        }
+       ]
+      }
+     },
+     "basis": "整理参照·交叉核对"
     }
    ]
   },
@@ -5672,6 +5874,7 @@
      "helpers": [
       {
        "ship_ids": [
+        503,
         509
        ],
        "days": [
@@ -5682,22 +5885,21 @@
       },
       {
        "ship_ids": [
-        503
-       ],
-       "days": [
-        2,
-        3,
-        4
-       ]
-      },
-      {
-       "ship_ids": [
         504
        ],
        "days": [
         1,
         2,
         3
+       ]
+      },
+      {
+       "ship_ids": [
+        508
+       ],
+       "days": [
+        5,
+        6
        ]
       },
       {
@@ -5824,7 +6026,6 @@
     }
    ],
    "pending": [
-    "鈴谷航改二能不能当这件的二号舰待核：两份公开资料在这一格不一致，等游戏内实测",
     "官方公告里那次前半素材变更，写的菜单名与游戏内装备名对不上（近似的另有一件），所以这条公告到底说的是哪一件待核；两件的前半素材现在都是同一件装备，从数据上分不出"
    ]
   },
@@ -6358,7 +6559,8 @@
        "ship_ids": [
         345,
         424,
-        649
+        649,
+        752
        ],
        "days": [
         3,
@@ -6600,7 +6802,8 @@
         61,
         195,
         207,
-        264
+        264,
+        753
        ],
        "days": [
         1,
@@ -7015,7 +7218,8 @@
      "helpers": [
       {
        "ship_ids": [
-        412
+        412,
+        749
        ],
        "days": [
         0,
@@ -7590,7 +7794,8 @@
       {
        "ship_ids": [
         141,
-        488
+        488,
+        750
        ],
        "days": [
         2,
@@ -8290,11 +8495,74 @@
    "eq_id": 102,
    "improvement": [
     {
+     "convert": {
+      "id_after": 238,
+      "lvl_after": 0
+     },
+     "helpers": [
+      {
+       "ship_ids": [
+        751
+       ],
+       "days": [
+        0,
+        1,
+        4,
+        5,
+        6
+       ]
+      }
+     ],
+     "costs": {
+      "fuel": 100,
+      "ammo": 30,
+      "steel": 0,
+      "baux": 480,
+      "p2": {
+       "devmats": 5,
+       "devmats_sli": 9,
+       "screws": 4,
+       "screws_sli": 8,
+       "equips": [
+        {
+         "id": 25,
+         "eq_count": 2
+        }
+       ],
+       "consumable": []
+      },
+      "conv": {
+       "devmats": 15,
+       "devmats_sli": 24,
+       "screws": 6,
+       "screws_sli": 12,
+       "equips": [
+        {
+         "id": 25,
+         "eq_count": 4
+        }
+       ],
+       "consumable": [
+        {
+         "id": 77,
+         "eq_count": 1
+        },
+        {
+         "id": 104,
+         "eq_count": 3
+        }
+       ]
+      }
+     },
+     "basis": "整理参照·交叉核对"
+    },
+    {
      "convert": null,
      "helpers": [
       {
        "ship_ids": [
-        158
+        158,
+        751
        ],
        "days": [
         0,
@@ -8337,7 +8605,7 @@
        "consumable": []
       }
      },
-     "basis": "整理参照·交叉核对"
+     "basis": "机制通则推定 · 2026-08-25"
     }
    ]
   },
@@ -8503,9 +8771,13 @@
       },
       {
        "ship_ids": [
-        411
+        411,
+        748
        ],
        "days": [
+        0,
+        1,
+        2,
         3,
         4,
         5,
@@ -8517,6 +8789,18 @@
         412
        ],
        "days": [
+        2,
+        3,
+        4,
+        5
+       ]
+      },
+      {
+       "ship_ids": [
+        749
+       ],
+       "days": [
+        1,
         2,
         3,
         4,
@@ -8672,6 +8956,17 @@
        "days": [
         2,
         3,
+        5,
+        6
+       ]
+      },
+      {
+       "ship_ids": [
+        748,
+        749
+       ],
+       "days": [
+        4,
         5,
         6
        ]
@@ -9592,7 +9887,9 @@
         346,
         421,
         422,
-        963
+        963,
+        1041,
+        1046
        ],
        "days": [
         0,
@@ -9778,7 +10075,9 @@
      "helpers": [
       {
        "ship_ids": [
-        968
+        968,
+        1041,
+        1046
        ],
        "days": [
         0,
@@ -9814,9 +10113,30 @@
          "eq_count": 4
         }
        ]
+      },
+      "p1": {
+       "devmats": 6,
+       "devmats_sli": 7,
+       "screws": 3,
+       "screws_sli": 4,
+       "equips": [],
+       "consumable": []
+      },
+      "p2": {
+       "devmats": 5,
+       "devmats_sli": 8,
+       "screws": 4,
+       "screws_sli": 7,
+       "equips": [
+        {
+         "id": 3,
+         "eq_count": 2
+        }
+       ],
+       "consumable": []
       }
      },
-     "basis": "整理参照·交叉核对"
+     "basis": "机制通则推定 · 2026-08-25"
     },
     {
      "convert": null,
@@ -10270,7 +10590,8 @@
        "ship_ids": [
         345,
         424,
-        649
+        649,
+        752
        ],
        "days": [
         3,
@@ -10410,7 +10731,8 @@
       },
       {
        "ship_ids": [
-        983
+        983,
+        1071
        ],
        "days": [
         0,
@@ -10427,7 +10749,7 @@
        "devmats": 3,
        "devmats_sli": 5,
        "screws": 3,
-       "screws_sli": 5,
+       "screws_sli": 4,
        "equips": [
         {
          "id": 40,
@@ -10439,8 +10761,8 @@
       "p2": {
        "devmats": 6,
        "devmats_sli": 9,
-       "screws": 6,
-       "screws_sli": 9,
+       "screws": 4,
+       "screws_sli": 7,
        "equips": [
         {
          "id": 40,
@@ -12450,7 +12772,8 @@
       {
        "ship_ids": [
         127,
-        399
+        399,
+        754
        ],
        "days": [
         0,
@@ -12520,13 +12843,13 @@
        "ship_ids": [
         26,
         286,
-        411
+        411,
+        748
        ],
        "days": [
-        0,
-        4,
-        5,
-        6
+        1,
+        2,
+        3
        ]
       }
      ],
@@ -12592,7 +12915,8 @@
        "ship_ids": [
         27,
         287,
-        412
+        412,
+        749
        ],
        "days": [
         0,
@@ -14952,6 +15276,7 @@
       {
        "ship_ids": [
         399,
+        754,
         971,
         976
        ],
@@ -15207,8 +15532,7 @@
        "days": [
         1,
         2,
-        3,
-        4
+        3
        ]
       },
       {
@@ -15216,10 +15540,9 @@
         509
        ],
        "days": [
-        2,
-        3,
-        4,
-        5
+        0,
+        5,
+        6
        ]
       }
      ],
@@ -15267,7 +15590,7 @@
      "helpers": [
       {
        "ship_ids": [
-        508
+        503
        ],
        "days": [
         0,
@@ -15281,7 +15604,6 @@
         140,
         307,
         314,
-        503,
         663,
         668
        ],
@@ -15822,7 +16144,8 @@
      "helpers": [
       {
        "ship_ids": [
-        488
+        488,
+        750
        ],
        "days": [
         0,
@@ -16620,13 +16943,23 @@
      "helpers": [
       {
        "ship_ids": [
-        488
+        488,
+        750
        ],
        "days": [
         0,
         4,
         5,
         6
+       ]
+      },
+      {
+       "ship_ids": [
+        751
+       ],
+       "days": [
+        2,
+        3
        ]
       }
      ],
@@ -17738,8 +18071,18 @@
      "helpers": [
       {
        "ship_ids": [
-        490,
         498
+       ],
+       "days": [
+        0,
+        4,
+        5,
+        6
+       ]
+      },
+      {
+       "ship_ids": [
+        490
        ],
        "days": [
         3,
@@ -17980,49 +18323,13 @@
       },
       {
        "ship_ids": [
-        981
+        752
        ],
        "days": [
         0,
         1,
         2,
-        3,
-        5,
-        6
-       ]
-      },
-      {
-       "ship_ids": [
-        578,
-        744,
-        955,
-        960
-       ],
-       "days": [
-        3,
-        4,
-        5,
-        6
-       ]
-      },
-      {
-       "ship_ids": [
-        956
-       ],
-       "days": [
-        0,
-        5,
-        6
-       ]
-      },
-      {
-       "ship_ids": [
-        982
-       ],
-       "days": [
-        0,
-        1,
-        2
+        3
        ]
       },
       {
@@ -18043,6 +18350,53 @@
        ],
        "days": [
         0,
+        4,
+        5,
+        6
+       ]
+      },
+      {
+       "ship_ids": [
+        981
+       ],
+       "days": [
+        0,
+        1,
+        2,
+        3,
+        5,
+        6
+       ]
+      },
+      {
+       "ship_ids": [
+        982
+       ],
+       "days": [
+        0,
+        1,
+        2
+       ]
+      },
+      {
+       "ship_ids": [
+        956
+       ],
+       "days": [
+        0,
+        5,
+        6
+       ]
+      },
+      {
+       "ship_ids": [
+        578,
+        744,
+        955,
+        960
+       ],
+       "days": [
+        3,
         4,
         5,
         6
@@ -19883,6 +20237,17 @@
         0,
         6
        ]
+      },
+      {
+       "ship_ids": [
+        902
+       ],
+       "days": [
+        1,
+        2,
+        3,
+        4
+       ]
       }
      ],
      "costs": {
@@ -19893,8 +20258,8 @@
       "p1": {
        "devmats": 10,
        "devmats_sli": 12,
-       "screws": 6,
-       "screws_sli": 6,
+       "screws": 5,
+       "screws_sli": 5,
        "equips": [
         {
          "id": 63,
@@ -19904,10 +20269,10 @@
        "consumable": []
       },
       "p2": {
-       "devmats": 15,
-       "devmats_sli": 30,
-       "screws": 7,
-       "screws_sli": 9,
+       "devmats": 14,
+       "devmats_sli": 28,
+       "screws": 6,
+       "screws_sli": 7,
        "equips": [
         {
          "id": 121,
@@ -20419,6 +20784,69 @@
          "eq_count": 1
         }
        ]
+      }
+     },
+     "basis": "整理参照·交叉核对"
+    }
+   ]
+  },
+  {
+   "eq_id": 305,
+   "improvement": [
+    {
+     "convert": null,
+     "helpers": [
+      {
+       "ship_ids": [
+        521
+       ],
+       "days": [
+        0,
+        5,
+        6
+       ]
+      },
+      {
+       "ship_ids": [
+        522
+       ],
+       "days": [
+        1,
+        2,
+        3
+       ]
+      },
+      {
+       "ship_ids": [
+        381,
+        534,
+        536
+       ],
+       "days": [
+        3,
+        4,
+        5,
+        6
+       ]
+      }
+     ],
+     "costs": {
+      "fuel": 220,
+      "ammo": 300,
+      "steel": 0,
+      "baux": 370,
+      "p1": {
+       "devmats": 8,
+       "devmats_sli": 9,
+       "screws": 4,
+       "screws_sli": 5,
+       "equips": [
+        {
+         "id": 391,
+         "eq_count": 1
+        }
+       ],
+       "consumable": []
       }
      },
      "basis": "整理参照·交叉核对"
@@ -22568,6 +22996,46 @@
    ]
   },
   {
+   "eq_id": 366,
+   "improvement": [
+    {
+     "convert": null,
+     "helpers": [
+      {
+       "ship_ids": [
+        743
+       ],
+       "days": [
+        2,
+        3,
+        4
+       ]
+      }
+     ],
+     "costs": {
+      "fuel": 30,
+      "ammo": 80,
+      "steel": 100,
+      "baux": 50,
+      "p1": {
+       "devmats": 7,
+       "devmats_sli": 8,
+       "screws": 6,
+       "screws_sli": 7,
+       "equips": [
+        {
+         "id": 553,
+         "eq_count": 1
+        }
+       ],
+       "consumable": []
+      }
+     },
+     "basis": "整理参照·交叉核对"
+    }
+   ]
+  },
+  {
    "eq_id": 367,
    "improvement": [
     {
@@ -22951,6 +23419,59 @@
    ]
   },
   {
+   "eq_id": 373,
+   "improvement": [
+    {
+     "convert": null,
+     "helpers": [
+      {
+       "ship_ids": [
+        508
+       ],
+       "days": [
+        2,
+        3,
+        4
+       ]
+      }
+     ],
+     "costs": {
+      "fuel": 340,
+      "ammo": 440,
+      "steel": 0,
+      "baux": 490,
+      "p1": {
+       "devmats": 8,
+       "devmats_sli": 9,
+       "screws": 5,
+       "screws_sli": 5,
+       "equips": [
+        {
+         "id": 16,
+         "eq_count": 3
+        }
+       ],
+       "consumable": []
+      },
+      "p2": {
+       "devmats": 10,
+       "devmats_sli": 15,
+       "screws": 6,
+       "screws_sli": 8,
+       "equips": [
+        {
+         "id": 17,
+         "eq_count": 3
+        }
+       ],
+       "consumable": []
+      }
+     },
+     "basis": "整理参照·交叉核对"
+    }
+   ]
+  },
+  {
    "eq_id": 379,
    "improvement": [
     {
@@ -22978,6 +23499,21 @@
        ],
        "days": [
         0,
+        4,
+        5,
+        6
+       ]
+      },
+      {
+       "ship_ids": [
+        746,
+        1044
+       ],
+       "days": [
+        0,
+        1,
+        2,
+        3,
         4,
         5,
         6
@@ -23674,6 +24210,8 @@
       },
       {
        "ship_ids": [
+        116,
+        117,
         555,
         560
        ],
@@ -24589,6 +25127,58 @@
         {
          "id": 32,
          "eq_count": 1
+        }
+       ],
+       "consumable": []
+      }
+     },
+     "basis": "整理参照·交叉核对"
+    }
+   ]
+  },
+  {
+   "eq_id": 412,
+   "improvement": [
+    {
+     "convert": null,
+     "helpers": [
+      {
+       "ship_ids": [
+        752
+       ],
+       "days": [
+        0,
+        1,
+        2,
+        3
+       ]
+      },
+      {
+       "ship_ids": [
+        751
+       ],
+       "days": [
+        2,
+        3,
+        4,
+        5
+       ]
+      }
+     ],
+     "costs": {
+      "fuel": 80,
+      "ammo": 80,
+      "steel": 80,
+      "baux": 80,
+      "p1": {
+       "devmats": 12,
+       "devmats_sli": 16,
+       "screws": 5,
+       "screws_sli": 8,
+       "equips": [
+        {
+         "id": 129,
+         "eq_count": 6
         }
        ],
        "consumable": []
@@ -26256,6 +26846,15 @@
         2,
         3
        ]
+      },
+      {
+       "ship_ids": [
+        1071
+       ],
+       "days": [
+        4,
+        5
+       ]
       }
      ],
      "costs": {
@@ -26613,6 +27212,55 @@
    ]
   },
   {
+   "eq_id": 466,
+   "improvement": [
+    {
+     "convert": null,
+     "helpers": [
+      {
+       "ship_ids": [
+        508
+       ],
+       "days": [
+        4,
+        5
+       ]
+      },
+      {
+       "ship_ids": [
+        509
+       ],
+       "days": [
+        2,
+        3,
+        4
+       ]
+      }
+     ],
+     "costs": {
+      "fuel": 420,
+      "ammo": 460,
+      "steel": 0,
+      "baux": 500,
+      "p1": {
+       "devmats": 9,
+       "devmats_sli": 11,
+       "screws": 6,
+       "screws_sli": 7,
+       "equips": [
+        {
+         "id": 52,
+         "eq_count": 1
+        }
+       ],
+       "consumable": []
+      }
+     },
+     "basis": "整理参照·交叉核对"
+    }
+   ]
+  },
+  {
    "eq_id": 468,
    "improvement": [
     {
@@ -26667,6 +27315,56 @@
         {
          "id": 246,
          "eq_count": 1
+        }
+       ],
+       "consumable": []
+      }
+     },
+     "basis": "整理参照·交叉核对"
+    }
+   ]
+  },
+  {
+   "eq_id": 469,
+   "improvement": [
+    {
+     "convert": null,
+     "helpers": [
+      {
+       "ship_ids": [
+        750
+       ],
+       "days": [
+        2,
+        3,
+        4
+       ]
+      },
+      {
+       "ship_ids": [
+        753
+       ],
+       "days": [
+        1,
+        2,
+        3
+       ]
+      }
+     ],
+     "costs": {
+      "fuel": 220,
+      "ammo": 160,
+      "steel": 0,
+      "baux": 390,
+      "p1": {
+       "devmats": 6,
+       "devmats_sli": 7,
+       "screws": 4,
+       "screws_sli": 5,
+       "equips": [
+        {
+         "id": 25,
+         "eq_count": 9
         }
        ],
        "consumable": []
@@ -28263,6 +28961,17 @@
         4,
         5,
         6
+       ]
+      },
+      {
+       "ship_ids": [
+        503
+       ],
+       "days": [
+        1,
+        2,
+        3,
+        4
        ]
       }
      ],
@@ -30063,6 +30772,18 @@
         5,
         6
        ]
+      },
+      {
+       "ship_ids": [
+        1071
+       ],
+       "days": [
+        1,
+        2,
+        3,
+        4,
+        5
+       ]
       }
      ],
      "costs": {
@@ -30286,6 +31007,292 @@
         {
          "id": 129,
          "eq_count": 3
+        }
+       ],
+       "consumable": []
+      }
+     },
+     "basis": "整理参照·交叉核对"
+    }
+   ]
+  },
+  {
+   "eq_id": 579,
+   "improvement": [
+    {
+     "convert": null,
+     "helpers": [
+      {
+       "ship_ids": [
+        1053,
+        1058
+       ],
+       "days": [
+        1,
+        2,
+        3,
+        4,
+        5
+       ]
+      }
+     ],
+     "costs": {
+      "fuel": 10,
+      "ammo": 40,
+      "steel": 70,
+      "baux": 10,
+      "p1": {
+       "devmats": 3,
+       "devmats_sli": 4,
+       "screws": 1,
+       "screws_sli": 2,
+       "equips": [
+        {
+         "id": 2,
+         "eq_count": 3
+        }
+       ],
+       "consumable": []
+      }
+     },
+     "basis": "整理参照·交叉核对"
+    }
+   ]
+  },
+  {
+   "eq_id": 580,
+   "improvement": [
+    {
+     "convert": null,
+     "helpers": [
+      {
+       "ship_ids": [
+        1053,
+        1058
+       ],
+       "days": [
+        1,
+        2,
+        3,
+        4,
+        5
+       ]
+      }
+     ],
+     "costs": {
+      "fuel": 60,
+      "ammo": 60,
+      "steel": 80,
+      "baux": 30,
+      "p1": {
+       "devmats": 2,
+       "devmats_sli": 3,
+       "screws": 1,
+       "screws_sli": 1,
+       "equips": [],
+       "consumable": []
+      },
+      "p2": {
+       "devmats": 3,
+       "devmats_sli": 4,
+       "screws": 1,
+       "screws_sli": 3,
+       "equips": [
+        {
+         "id": 13,
+         "eq_count": 2
+        }
+       ],
+       "consumable": []
+      }
+     },
+     "basis": "整理参照·交叉核对"
+    }
+   ]
+  },
+  {
+   "eq_id": 584,
+   "improvement": [
+    {
+     "convert": null,
+     "helpers": [
+      {
+       "ship_ids": [
+        1062,
+        1067
+       ],
+       "days": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+       ]
+      }
+     ],
+     "costs": {
+      "fuel": 20,
+      "ammo": 60,
+      "steel": 120,
+      "baux": 60,
+      "p1": {
+       "devmats": 4,
+       "devmats_sli": 6,
+       "screws": 3,
+       "screws_sli": 3,
+       "equips": [
+        {
+         "id": 1,
+         "eq_count": 3
+        }
+       ],
+       "consumable": []
+      },
+      "p2": {
+       "devmats": 6,
+       "devmats_sli": 9,
+       "screws": 3,
+       "screws_sli": 5,
+       "equips": [
+        {
+         "id": 229,
+         "eq_count": 1
+        }
+       ],
+       "consumable": []
+      }
+     },
+     "basis": "整理参照·交叉核对"
+    }
+   ]
+  },
+  {
+   "eq_id": 585,
+   "improvement": [
+    {
+     "convert": {
+      "id_after": 586,
+      "lvl_after": 0
+     },
+     "helpers": [
+      {
+       "ship_ids": [
+        1055,
+        1060,
+        1061
+       ],
+       "days": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+       ]
+      }
+     ],
+     "costs": {
+      "fuel": 30,
+      "ammo": 10,
+      "steel": 0,
+      "baux": 20,
+      "p1": {
+       "devmats": 2,
+       "devmats_sli": 2,
+       "screws": 1,
+       "screws_sli": 2,
+       "equips": [
+        {
+         "id": 25,
+         "eq_count": 1
+        }
+       ],
+       "consumable": []
+      },
+      "p2": {
+       "devmats": 2,
+       "devmats_sli": 3,
+       "screws": 1,
+       "screws_sli": 2,
+       "equips": [
+        {
+         "id": 19,
+         "eq_count": 1
+        }
+       ],
+       "consumable": []
+      },
+      "conv": {
+       "devmats": 2,
+       "devmats_sli": 3,
+       "screws": 1,
+       "screws_sli": 2,
+       "equips": [
+        {
+         "id": 19,
+         "eq_count": 2
+        }
+       ],
+       "consumable": []
+      }
+     },
+     "basis": "整理参照·交叉核对"
+    }
+   ]
+  },
+  {
+   "eq_id": 586,
+   "improvement": [
+    {
+     "convert": null,
+     "helpers": [
+      {
+       "ship_ids": [
+        1055,
+        1060,
+        1061
+       ],
+       "days": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+       ]
+      }
+     ],
+     "costs": {
+      "fuel": 30,
+      "ammo": 30,
+      "steel": 0,
+      "baux": 20,
+      "p1": {
+       "devmats": 2,
+       "devmats_sli": 3,
+       "screws": 1,
+       "screws_sli": 2,
+       "equips": [
+        {
+         "id": 23,
+         "eq_count": 1
+        }
+       ],
+       "consumable": []
+      },
+      "p2": {
+       "devmats": 2,
+       "devmats_sli": 3,
+       "screws": 1,
+       "screws_sli": 3,
+       "equips": [
+        {
+         "id": 19,
+         "eq_count": 2
         }
        ],
        "consumable": []

@@ -239,15 +239,16 @@ test('改造行反查认的是 api_current_ship_id，不是目标形态', () => 
   assert.deepEqual(Object.keys(upgrades()), ['969'])
 })
 
-// 消耗字段 → 道具编号。58/100 有实测对账（08-28 那次改造），其余四项与
-// shared/kcwiki-upgrade 的别名表同号；写串一个号就是从玩家账上扣错东西。
+// 消耗字段 → 道具编号。58/100 有实测对账（08-28 那次改造），94 也有：账本 2026-11-03 与 12-02
+// 两次改造，当场按 75 扣掉的 2 个、3 个在下一次全量都加了回来，同时 94 少了同样的数。
+// 其余三项与 shared/kcwiki-upgrade 的别名表同号；写串一个号就是从玩家账上扣错东西。
 test('消耗字段对应的道具编号', () => {
   assert.deepEqual(costTable(), [
     ['drawingCount', 58],
     ['catapultCount', 65],
     ['reportCount', 78],
     ['aviationMatCount', 77],
-    ['armsMatCount', 75],
+    ['armsMatCount', 94],
     ['techCount', 100],
   ])
 })

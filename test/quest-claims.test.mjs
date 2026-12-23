@@ -1,4 +1,5 @@
 import retiredPack from './fixtures/quests-scn-retired-20261115.json' with { type: 'json' }
+import laterRetiredPack from './fixtures/quests-scn-retired-20261223.json' with { type: 'json' }
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -241,7 +242,7 @@ test('包校验接受可选未定号区，拒绝坏标题和坏奖励字段，�
   const legacy = structuredClone(source); delete legacy.unnumbered
   assert.equal(runtime.validateLodePack(legacy).ok, true)
   for (const [field, value] of [['titleJa', 123], ['memo', {}], ['pre', [123]], ['code', 'B0']]) {
-    const bad = structuredClone(source); bad.unnumbered.B218[field] = value
+    const bad = structuredClone(source); bad.unnumbered.SF1[field] = value
     assert.equal(runtime.validateLodePack(bad).ok, false, field)
   }
 })
@@ -269,6 +270,8 @@ for (const [code, category, id, titleJa] of [
 ]) {
   test(`${code}：11-15 未定号形态按游戏列表日文标题与类别认领`, () => {
     const source = structuredClone(lodes['quests-scn'])
+    // 2611Cw1、2611Cw2 已随活动退场，正文取自退场夹具
+    source.data[id] ??= structuredClone(laterRetiredPack.data[id])
     // 维护者裁决 2026-11-15 已定号的两条与舰娘百科 2026-11-17 定号的 2611Cw2 恢复为历史未定号形态，继续验证认领路径。
     if (id) {
       source.unnumbered[code] = { ...source.data[id], titleJa }

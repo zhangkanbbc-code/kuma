@@ -3,6 +3,8 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
+
+import { costTable } from './fixtures/store-remodel-cost.mjs'
 import { createRequire } from 'node:module'
 
 import useitemCause from '../dist/shared/useitem-cause.js'
@@ -29,6 +31,17 @@ test('按符号与可消耗道具过滤后取最近动作，不再把返港负�
   assert.equal(resolveUseitemCause({ itemId: 75, delta: -1 }, actions), REMODEL_SLOT)
   assert.equal(resolveUseitemCause({ itemId: 78, delta: 2 }, actions), BATTLE)
   assert.equal(resolveUseitemCause({ itemId: 64, delta: -1 }, actions), null)
+})
+
+// 自扣表与归因表是两份名单：只改一份，道具扣对了，流水却写「未识别对应操作」
+test('改造当场自扣的每一种道具，归因都落到改造上', () => {
+  const REMODEL = '/kcsapi/api_req_kaisou/remodeling'
+  const actions = [{ ts: 10, path: REMODEL_SLOT }, { ts: 20, path: REMODEL }]
+  for (const [field, itemId] of costTable()) {
+    assert.equal(resolveUseitemCause({ itemId, delta: -1 }, actions), REMODEL, field)
+  }
+  // 75 主数据不给字段，靠全量作差落账，同样归改造
+  assert.equal(resolveUseitemCause({ itemId: 75, delta: -3 }, actions), REMODEL)
 })
 
 test('开孔只消费补强增设；改修消费集合来自事实表的实际 11 种', () => {

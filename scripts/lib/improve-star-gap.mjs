@@ -346,6 +346,19 @@ export const PENDING_IMPROVE_STAR_GAPS = Object.freeze([
     upstreamRef: 'absent',
     recheckedAt: '2026-08-24',
   }),
+  // 2026-12-23 新登记：akashi-list 12-19 版起给出逐星表；改修表仍没有它的改修行
+  Object.freeze({
+    equipId: 214,
+    equipName: '熟練聴音員＋後期型艦首魚雷(6門)',
+    akashiStarTable:
+      '夜戦命中[+1.30/+1.83/+2.25/+2.60/+2.90/+3.18/+3.43/+3.67/+3.90/+4.11];' +
+      '夜戦火力[+0.2/+0.4/+0.6/+0.8/+1.0/+1.2/+1.4/+1.6/+1.8/+2.0];' +
+      '雷撃[+0.2/+0.4/+0.6/+0.8/+1.0/+1.2/+1.4/+1.6/+1.8/+2.0]',
+    improveLedger: null,
+    withinImproveCoverage: true,
+    upstreamRef: 'absent',
+    recheckedAt: '2026-12-23',
+  }),
   Object.freeze({
     equipId: 218,
     equipName: '四式戦 疾風',
@@ -360,17 +373,10 @@ export const PENDING_IMPROVE_STAR_GAPS = Object.freeze([
   // akashi-list 12-02 版新给出这 10 张逐星表；改修表（equip-upgrades 2026-08-17 版，收到第 575 号）里它们都没有改修方案。
   // 305 / 373 / 466 / 469 在覆盖内（按那份资料的口径是「不可改修」，其中 373、466 在别人的行上出现过）；
   // 579 / 580 / 584 / 585 / 586 / 589 在覆盖外，是改修表还没收录到这个号，回答不了。入手方法这一列没有逐页去看
-  Object.freeze({
-    equipId: 305,
-    equipName: 'Ju87C改二(KMX搭載機)',
-    akashiStarTable:
-      '対潜[+0.2/+0.4/+0.6/+0.8/+1.0/+1.2/+1.4/+1.6/+1.8/+2.0];' +
-      '爆装[+0.2/+0.4/+0.6/+0.8/+1.0/+1.2/+1.4/+1.6/+1.8/+2.0]',
-    improveLedger: null,
-    withinImproveCoverage: true,
-    upstreamRef: 'absent',
-    recheckedAt: '2026-12-02',
-  }),
+  //
+  // ---- 2026-12-23 对照表重抓：11 条收敛 ----
+  // 改修表收到第 586 号，给 305 / 366 / 373 / 412 / 466 / 469 / 579 / 580 / 584 / 585 / 586 列出了改修方案，
+  // 这 11 条按「改修表收录了就删」撤掉；577 从覆盖外变成覆盖内（仍没有它的行），余下只有 589 在覆盖外
   Object.freeze({
     equipId: 320,
     equipName: '彗星一二型(三一号光電管爆弾搭載機)',
@@ -440,32 +446,6 @@ export const PENDING_IMPROVE_STAR_GAPS = Object.freeze([
     recheckedAt: '2026-08-24',
   }),
   Object.freeze({
-    equipId: 366,
-    equipName: '12.7cm連装砲D型改三',
-    akashiStarTable:
-      '命中[+1.00/+1.41/+1.73/+2.00/+2.23/+2.44/+2.64/+2.82/+3.00/+3.16];' +
-      '夜戦命中[+1.30/+1.83/+2.25/+2.60/+2.90/+3.18/+3.43/+3.67/+3.90/+4.11];' +
-      '夜戦火力[+1.00/+1.41/+1.73/+2.00/+2.23/+2.44/+2.64/+2.82/+3.00/+3.16];' +
-      '火力[+1.00/+1.41/+1.73/+2.00/+2.23/+2.44/+2.64/+2.82/+3.00/+3.16]',
-    improveLedger: null,
-    withinImproveCoverage: true,
-    upstreamRef: 'absent',
-    recheckedAt: '2026-08-24',
-  }),
-  // 2026-12-02 新登记（见 305 前的说明）
-  Object.freeze({
-    equipId: 373,
-    equipName: '天山一二型甲改(空六号電探改装備機)',
-    akashiStarTable:
-      '夜戦火力[+1.00/+1.41/+1.73/+2.00/+2.23/+2.44/+2.64/+2.82/+3.00/+3.16];' +
-      '対潜[+0.2/+0.4/+0.6/+0.8/+1.0/+1.2/+1.4/+1.6/+1.8/+2.0];' +
-      '雷装[+0.2/+0.4/+0.6/+0.8/+1.0/+1.2/+1.4/+1.6/+1.8/+2.0]',
-    improveLedger: null,
-    withinImproveCoverage: true,
-    upstreamRef: 'convert',
-    recheckedAt: '2026-12-02',
-  }),
-  Object.freeze({
     equipId: 388,
     equipName: '銀河(江草隊)',
     akashiStarTable:
@@ -501,41 +481,6 @@ export const PENDING_IMPROVE_STAR_GAPS = Object.freeze([
     withinImproveCoverage: true,
     upstreamRef: 'absent',
     recheckedAt: '2026-08-24',
-  }),
-  Object.freeze({
-    equipId: 412,
-    equipName: '水雷戦隊 熟練見張員',
-    akashiStarTable:
-      '命中[+1.00/+1.41/+1.73/+2.00/+2.23/+2.44/+2.64/+2.82/+3.00/+3.16];' +
-      '夜戦火力[+1.00/+1.41/+1.73/+2.00/+2.23/+2.44/+2.64/+2.82/+3.00/+3.16];' +
-      '火力[+1.00/+1.41/+1.73/+2.00/+2.23/+2.44/+2.64/+2.82/+3.00/+3.16]',
-    improveLedger: null,
-    withinImproveCoverage: true,
-    upstreamRef: 'absent',
-    recheckedAt: '2026-08-24',
-  }),
-  // 2026-12-02 新登记（见 305 前的说明）
-  Object.freeze({
-    equipId: 466,
-    equipName: '流星改(熟練)',
-    akashiStarTable:
-      '対潜[+0.2/+0.4/+0.6/+0.8/+1.0/+1.2/+1.4/+1.6/+1.8/+2.0];' +
-      '雷装[+0.2/+0.4/+0.6/+0.8/+1.0/+1.2/+1.4/+1.6/+1.8/+2.0]',
-    improveLedger: null,
-    withinImproveCoverage: true,
-    upstreamRef: 'convert+consume',
-    recheckedAt: '2026-12-02',
-  }),
-  // 2026-12-02 新登记（见 305 前的说明）
-  Object.freeze({
-    equipId: 469,
-    equipName: '零式水上偵察機11型乙改(夜偵)',
-    akashiStarTable:
-      '索敵値[+1.20/+1.69/+2.07/+2.40/+2.68/+2.93/+3.17/+3.39/+3.60/+3.79]',
-    improveLedger: null,
-    withinImproveCoverage: true,
-    upstreamRef: 'absent',
-    recheckedAt: '2026-12-02',
   }),
   Object.freeze({
     equipId: 498,
@@ -594,81 +539,11 @@ export const PENDING_IMPROVE_STAR_GAPS = Object.freeze([
       '雷撃[+1.20/+1.69/+2.07/+2.40/+2.68/+2.93/+3.17/+3.39/+3.60/+3.79];' +
       '雷撃命中[+2.00/+2.82/+3.46/+4.00/+4.47/+4.89/+5.29/+5.65/+6.00/+6.32]',
     improveLedger: null,
-    withinImproveCoverage: false,
+    withinImproveCoverage: true,
     upstreamRef: 'absent',
-    recheckedAt: '2026-08-24',
+    recheckedAt: '2026-12-23',
   }),
-  // 2026-12-02 新登记（见 305 前的说明）
-  Object.freeze({
-    equipId: 579,
-    equipName: '13.8cm単装砲 Modèle 1927',
-    akashiStarTable:
-      '命中[+1.00/+1.41/+1.73/+2.00/+2.23/+2.44/+2.64/+2.82/+3.00/+3.16];' +
-      '夜戦命中[+1.30/+1.83/+2.25/+2.60/+2.90/+3.18/+3.43/+3.67/+3.90/+4.11];' +
-      '夜戦火力[+1.00/+1.41/+1.73/+2.00/+2.23/+2.44/+2.64/+2.82/+3.00/+3.16];' +
-      '火力[+1.00/+1.41/+1.73/+2.00/+2.23/+2.44/+2.64/+2.82/+3.00/+3.16]',
-    improveLedger: null,
-    withinImproveCoverage: false,
-    upstreamRef: 'absent',
-    recheckedAt: '2026-12-02',
-  }),
-  // 2026-12-02 新登记（见 305 前的说明）
-  Object.freeze({
-    equipId: 580,
-    equipName: '55cm三連装魚雷 Modèle 1924',
-    akashiStarTable:
-      '夜戦命中[+1.30/+1.83/+2.25/+2.60/+2.90/+3.18/+3.43/+3.67/+3.90/+4.11];' +
-      '夜戦火力[+1.00/+1.41/+1.73/+2.00/+2.23/+2.44/+2.64/+2.82/+3.00/+3.16];' +
-      '雷撃[+1.20/+1.69/+2.07/+2.40/+2.68/+2.93/+3.17/+3.39/+3.60/+3.79];' +
-      '雷撃命中[+2.00/+2.82/+3.46/+4.00/+4.47/+4.89/+5.29/+5.65/+6.00/+6.32]',
-    improveLedger: null,
-    withinImproveCoverage: false,
-    upstreamRef: 'absent',
-    recheckedAt: '2026-12-02',
-  }),
-  // 2026-12-02 新登记（见 305 前的说明）
-  Object.freeze({
-    equipId: 584,
-    equipName: 'Bofors 12cm単装両用砲',
-    akashiStarTable:
-      '命中[+1.00/+1.41/+1.73/+2.00/+2.23/+2.44/+2.64/+2.82/+3.00/+3.16];' +
-      '夜戦命中[+1.30/+1.83/+2.25/+2.60/+2.90/+3.18/+3.43/+3.67/+3.90/+4.11];' +
-      '夜戦火力[+1.00/+1.41/+1.73/+2.00/+2.23/+2.44/+2.64/+2.82/+3.00/+3.16];' +
-      '火力[+1.00/+1.41/+1.73/+2.00/+2.23/+2.44/+2.64/+2.82/+3.00/+3.16]',
-    improveLedger: null,
-    withinImproveCoverage: false,
-    upstreamRef: 'absent',
-    recheckedAt: '2026-12-02',
-  }),
-  // 2026-12-02 新登记（见 305 前的说明）
-  Object.freeze({
-    equipId: 585,
-    equipName: 'PL101(偵察)',
-    akashiStarTable:
-      'Bearn鳳翔[-/索敵+1/索敵+1/火力+1 索敵+1/火力+1 索敵+1/火力+2 索敵+3回避+1 命中+1/火力+2 索敵+3回避+1 命中+1/火力+2 索敵+4回避+1 命中+1/火力+2 索敵+4回避+1 命中+1/火力+3 索敵+5回避+1 命中+2];' +
-      '全空母伊勢型改二[-/索敵+1/索敵+1/火力+1 索敵+1/火力+1 索敵+1/火力+2 索敵+3回避+1 命中+1/火力+2 索敵+3回避+1 命中+1/火力+2 索敵+3回避+1 命中+1/火力+2 索敵+3回避+1 命中+1/火力+3 索敵+4回避+1 命中+1];' +
-      '索敵値[+1.20/+1.69/+2.07/+2.40/+2.68/+2.93/+3.17/+3.39/+3.60/+3.79]',
-    improveLedger: null,
-    withinImproveCoverage: false,
-    upstreamRef: 'absent',
-    recheckedAt: '2026-12-02',
-  }),
-  // 2026-12-02 新登记（见 305 前的说明）
-  Object.freeze({
-    equipId: 586,
-    equipName: 'PL101(爆装)',
-    akashiStarTable:
-      'Bearn改[-/-/-/-/-/火力+1 対空+1回避+1 命中+1/火力+2 対空+1回避+1 命中+1/火力+2 対空+1回避+1 命中+1/火力+2 対空+2回避+1 命中+1/火力+2 対空+2回避+1 命中+2 索敵+1];' +
-      'Bearn鳳翔[-/-/-/-/-/火力+1 対空+1回避+1 命中+1/火力+2 対空+1回避+1 命中+1/火力+2 対空+1回避+1 命中+1/火力+2 対空+2回避+1 命中+1/火力+2 対空+2回避+1 命中+2];' +
-      '対潜[+0.2/+0.4/+0.6/+0.8/+1.0/+1.2/+1.4/+1.6/+1.8/+2.0];' +
-      '爆装[+0.2/+0.4/+0.6/+0.8/+1.0/+1.2/+1.4/+1.6/+1.8/+2.0];' +
-      '装備可能艦[-/-/-/-/-/-/-/-/-/火力+1 対空+1回避+1 命中+1]',
-    improveLedger: null,
-    withinImproveCoverage: false,
-    upstreamRef: 'absent',
-    recheckedAt: '2026-12-02',
-  }),
-  // 2026-12-02 新登记（见 305 前的说明）
+  // 2026-12-02 新登记（见 320 前的说明）
   Object.freeze({
     equipId: 589,
     equipName: 'XF6F-6',

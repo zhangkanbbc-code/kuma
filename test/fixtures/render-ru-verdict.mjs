@@ -50,6 +50,16 @@ const TAIHA_VERDICT = path.join(ROOT, 'src', 'shared', 'taiha-verdict.ts').repla
 const METRICS = cut('const metricsHtml = ', '// ---- 舰队面板构件 ----', '编队抬头度量')
 const EQUIP = cut('const equipChips = ', '// 展开区的度量行（06 稿）', '装备格')
 const FOLD_ORDER = source.match(/const FLEET_METRIC_FOLD_ORDER = [^\n]+/)[0]
+// 沙盘抬头与它认人的两个常量：常量取 sandbox-fleet.ts 的原文（整个文件顶层要 kernel，载不进来）
+const SANDBOX_HEAD = cut('/** 沙盘抬头', '/**\n * 选人条', '沙盘抬头 sandboxHeaderHtml')
+const sandboxSource = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'sandbox-fleet.ts'), 'utf8')
+const SANDBOX_CONSTS = ['SANDBOX_DECK_ID', 'SANDBOX_CAP']
+  .map((name) => {
+    const line = sandboxSource.match(new RegExp(`export const ${name} = [^\\n]+`))
+    assert.ok(line, `sandbox-fleet.ts 里找不到 ${name}，这条守卫的锚点要跟着改`)
+    return line[0].replace(/^export /, '')
+  })
+  .join('\n')
 
 const HARNESS = `
 import {
@@ -75,7 +85,8 @@ export const mg: any = {
 const ENT: any = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
 const esc = (v: unknown): string => String(v ?? '').replace(/[&<>"']/g, (c: string) => ENT[c])
 
-// 退避判据在这份护栏里不是被钉的对象（既有剔除本单不动），给一个由用例摆布的名单。
+// 退避判据本身（谁算退避、返港解除）不是这份护栏钉的对象，给一个由用例摆布的名单；
+// 这里钉的是度量行**用不用**它（真实舰队扣掉、沙盘不扣）。
 export let escapedIds: number[] = []
 export const setEscaped = (ids: number[]) => { escapedIds = ids }
 const engagedShips = <T extends { id: number }>(ships: readonly T[]): T[] =>
@@ -98,19 +109,25 @@ const fmtCountdownShort = (_ts: number) => '00:00'
 // 札芯片不是这条护栏的事，给空串（裁决框只是把它原样挂上去）。
 const sallyFlagHtml = (_ships: any) => ''
 
+${SANDBOX_CONSTS}
 ${FLEET_SHIPS}
 ${VERDICT}
 
 const STYPE_CODE = {}
 const entityNamePlain = (_kind: string, _id: number, name: string) => name
 const fleetAirPower = () => ({ min: 0, max: 0, basic: 0 })
-const fleetLos33 = () => ({ total: 0 })
+// 索敌33 的桩按「算进来几艘」给总值：数值本身不是这里钉的对象，
+// 但「退避的那艘算没算」要能从产物里读出来（沙盘不扣退避那条护栏靠它）。
+const fleetLos33 = (ships: readonly unknown[]) => ({ total: ships.length })
 const activeEventTpRuleOf = () => null
 const eventTpTableOf = () => undefined
-const fleetTp = () => ({ s: 0, a: 0, excludedShips: 0 })
+// TP 的桩同理：S 给「算进来几艘」，好看出输送量那一路有没有扣退避
+const fleetTp = (fleets: readonly (readonly unknown[])[]) => ({ s: fleets.flat().length, a: 0, excludedShips: 0 })
 ${FOLD_ORDER}
-const metricsRowHtml = (_row: string, _order: string[], chips: string[]) => chips.join('')
+// 收纳与右键菜单认的是行号（'fleet' / 'airbase'），桩把它原样挂出来，好钉住沙盘用的是哪一行
+const metricsRowHtml = (row: string, _order: string[], chips: string[]) => '<div data-mrow="' + row + '">' + chips.join('') + '</div>'
 ${METRICS}
+${SANDBOX_HEAD}
 const hangarExpansionOf = () => 0
 const isAviationEquipType = () => false
 const planeLoadBand = () => null
@@ -120,7 +137,7 @@ const equipTypeIconHtml = (_id: number, options: any = {}) =>
 const equipPeekIconHtml = (_id: number, icon: number, _name: string, options: any) => equipTypeIconHtml(icon, options)
 ${EQUIP}
 
-export { verdictHtml, sortieTaihaTier, inCombined, scopeShips, metricsHtml, equipChips, FLEET_METRIC_FOLD_ORDER }
+export { verdictHtml, sortieTaihaTier, inCombined, scopeShips, metricsHtml, sandboxHeaderHtml, equipChips, FLEET_METRIC_FOLD_ORDER, SANDBOX_DECK_ID }
 `
 
 const bundle = (() => {
@@ -190,6 +207,8 @@ export const deckById = (id) => loaded.mg.decks.find((deck) => deck.id === id)
 export const renderVerdict = (deckId = 1) => loaded.verdictHtml(deckById(deckId))
 export const taihaTier = (deckId = 1) => loaded.sortieTaihaTier(deckById(deckId))
 export const renderMetrics = (deckId = 1) => loaded.metricsHtml(deckById(deckId))
+export const renderSandboxHeader = () => loaded.sandboxHeaderHtml(deckById(loaded.SANDBOX_DECK_ID))
+export const SANDBOX_DECK_ID = loaded.SANDBOX_DECK_ID
 export const renderEquip = (rosterId) => loaded.equipChips(loaded.mg.ships[rosterId])
 export const setMaster = (master) => { Object.assign(loaded.mg.master, master) }
 export const setSortie = (sortie) => { loaded.mg.sortie = sortie }

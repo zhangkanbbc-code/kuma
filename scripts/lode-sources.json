@@ -186,13 +186,14 @@
     "license": "MIT",
     "licenseId": "MIT",
     "bundle": true,
-    "url": "https://raw.githubusercontent.com/poooi/poi/master/assets/data/quest_goal.cson",
+    "url": "https://raw.githubusercontent.com/poooi/poi/master/assets/data/fcd/questgoal.json",
     "format": "text",
     "parser": "poi-quest-goal",
     "upstreamUpdatedAt": "2026-07-22T00:00:00Z",
     "note": "较新任务进度目标",
     "maintainerNote": [
-      "KCWiki 规则之后的新任务补充源；抓取时把 CSON 安全转换为有界 JSON，运行时不解析或执行 CSON"
+      "KCWiki 规则之后的新任务补充源；抓取时把上游 JSON 按有界规则复制一遍，运行时只读惰性 JSON",
+      "2026-09-15 上游把 quest_goal.cson 拆成 assets/data/quest_goal/*.cson，目录 README 指定外部工具读 fcd/questgoal.json（同一份数据合并成单个 JSON）；2026-12-23 改读它"
     ]
   },
   {
@@ -737,7 +738,7 @@
     "selfFetch": false,
     "note": "部分装备的开发投入与秘书舰类别参考",
     "maintainerNote": [
-      "2026-09-06 页面修订 184269；scripts/build-development-facts.mjs 从页面快照读取明确七列表，须与对照资料 dev-recipes 同秘书舰及主数据推导参考投料相等。复杂秘书舰条件和概率列不收。"
+      "2026-12-24 取 2026-11-01 的页面修订；scripts/build-development-facts.mjs 从页面快照读取明确七列表，须与对照资料 dev-recipes 同秘书舰及主数据推导参考投料相等。复杂秘书舰条件和概率列不收。"
     ]
   },
   {

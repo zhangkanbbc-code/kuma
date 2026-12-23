@@ -385,13 +385,13 @@ export const EQUIP_UPGRADE_CORRECTIONS: readonly EquipUpgradeCorrection[] = Obje
   {
     eqId: 66,
     label: '8cm高角砲',
-    fingerprint: '220#4/5:2/3#5/7:2/4#-#139.307.663.668|503|504|509;0#-#-#-#137.305|138.306.662',
+    fingerprint: '220#4/5:2/3#5/7:2/4#-#139.307.663.668|503.509|504|508;0#-#-#-#137.305|138.306.662',
     basis:
       '官方推文 2026-03-13 前半改修素材变更（10cm連装高角砲→8cm高角砲）' +
       '+ wikiwiki 修订后数值 + kcwiki 对照（调整前旧表，仅结构/名单）' +
-      '+ 维护者机制通则一 · 2026-08-25；未游戏实测',
+      '+ 维护者机制通则一 · 2026-08-25；未游戏实测' +
+      '；二号舰名单与星期 2026-12-23 照 wikiwiki 新版重抄（鈴谷改二改为日金土，新增鈴谷航改二 金土，kcwiki 同列她）',
     pending: [
-      '鈴谷航改二是否为 8cm高角砲 二号舰：kcwiki 有 / wikiwiki 无，待游戏实测',
       '推文菜单名归属待核：推文写【8cm高角砲+増設機銃】，主数据里没有这个名字——' +
         '最接近的是 220「8cm高角砲改+増設機銃」（差一个「改」），本件是 66「8cm高角砲」。' +
         '两件的前半素材现在都已是 8cm高角砲，包数据分不出推文指的是哪个菜单',
@@ -401,9 +401,9 @@ export const EQUIP_UPGRADE_CORRECTIONS: readonly EquipUpgradeCorrection[] = Obje
         // 矢矧行：两档上游本来就有（wikiwiki 修订后的新值），**缺的是更新消耗段**
         convert: { id_after: 220, lvl_after: 0 }, // 8cm高角砲改+増設機銃
         helpers: [
-          { ship_ids: [509], days: [0, 5, 6] }, // 熊野航改二 · 日金土
-          { ship_ids: [503], days: [2, 3, 4] }, // 鈴谷改二 · 火水木
+          { ship_ids: [503, 509], days: [0, 5, 6] }, // 鈴谷改二/熊野航改二 · 日金土
           { ship_ids: [504], days: [1, 2, 3] }, // 熊野改二 · 月火水
+          { ship_ids: [508], days: [5, 6] }, // 鈴谷航改二 · 金土
           { ship_ids: [139, 307, 663, 668], days: [0, 1, 2] }, // 矢矧/改/改二/改二乙 · 日月火
         ],
         costs: { ...HACHI_BASE, p1: HACHI_P1, p2: HACHI_P2, conv: HACHI_CONV },
@@ -484,6 +484,13 @@ export const EQUIP_UPGRADE_LADDER_FILLS: readonly EquipUpgradeLadderFill[] = Obj
     note: '无缺：更新行那位（早波改二）在带档位行里已经全档露面',
   },
   {
+    eqId: 102,
+    label: '九八式水上偵察機(夜偵)',
+    fingerprint: '238#-#5/9:4/8#15/24:6/12#751;0#4/7:3/4#-#-#158.751',
+    basis: TRUE_BY_RULE,
+    note: '2026-12 川内改二偵实装后拆成两行：共用行只剩 ★0-5，更新行（川内改二偵）只有 ★6-9，互补',
+  },
+  {
     eqId: 119,
     label: '14cm連装砲',
     fingerprint: '310#-#2/4:2/3#14/48:8/14#356.465.622.623.624;0#2/2:1/2#-#-#115.293.622.623.624',
@@ -493,9 +500,9 @@ export const EQUIP_UPGRADE_LADDER_FILLS: readonly EquipUpgradeLadderFill[] = Obj
   {
     eqId: 122,
     label: '10cm連装高角砲+高射装置',
-    fingerprint: '533#-#-#10/16:7/10#968;0#6/7:3/4#5/8:4/7#-#330.421.963|346.422|357.423.968|532.537|533.538',
+    fingerprint: '533#-#-#10/16:7/10#968.1041.1046;0#6/7:3/4#5/8:4/7#-#330.421.963|346.422|357.423.968|532.537|533.538',
     basis: TRUE_BY_RULE,
-    note: '无缺：更新行那位（初月改二）在带档位行里已经全档露面（那边日程不同，档位是齐的）',
+    note: '初月改二在带档位行里已经全档露面；2026-12 新增的花月/花月改只在更新行露面，补全两档',
   },
   {
     eqId: 128,
@@ -514,9 +521,9 @@ export const EQUIP_UPGRADE_LADDER_FILLS: readonly EquipUpgradeLadderFill[] = Obj
   {
     eqId: 379,
     label: '12.7cm単装高角砲改二',
-    fingerprint: '572#-#6/9:4/5#12/24:7/14#702|997.1035.1040;0#4/5:3/4#6/9:4/5#-#641.702',
+    fingerprint: '572#-#6/9:4/5#12/24:7/14#702|746.1044|997.1035.1040;0#4/5:3/4#6/9:4/5#-#641.702',
     basis: TRUE_BY_RULE,
-    note: '更新行的 杉改 / 吹雪改三 / 吹雪改三護(六式) 只剩 ★6-9，补 ★0-5（松改在另一行已全档）',
+    note: '更新行的 杉改 / 桐 / 桐改 / 吹雪改三 / 吹雪改三護(六式) 只剩 ★6-9，补 ★0-5（松改在另一行已全档）',
   },
   // ---- 与 322 同形：整段档位落在别的二号舰名下 ----
   {
@@ -559,7 +566,7 @@ export const EQUIP_UPGRADE_LADDER_FILLS: readonly EquipUpgradeLadderFill[] = Obj
   {
     eqId: 103,
     label: '試製35.6cm三連装砲',
-    fingerprint: '328#-#-#35/40:12/15#150.592;289#-#-#7/10:6/9#151.593.954;0#4/6:3/4#6/9:4/7#-#149.591|411|412',
+    fingerprint: '328#-#-#35/40:12/15#150.592;289#-#-#7/10:6/9#151.593.954;0#4/6:3/4#6/9:4/7#-#149.591|411.748|412|749',
     basis: TRUE_BY_RULE_TWO,
     note: '两个更新行的二号舰都只在更新行露面，两行各补全两档',
   },
@@ -580,7 +587,7 @@ export const EQUIP_UPGRADE_LADDER_FILLS: readonly EquipUpgradeLadderFill[] = Obj
   {
     eqId: 167,
     label: '特二式内火艇',
-    fingerprint: '525#-#-#41/68:9/17#971.976;0#5/8:3/4#8/12:4/6#-#127.399|128.400|155.403',
+    fingerprint: '525#-#-#41/68:9/17#971.976;0#5/8:3/4#8/12:4/6#-#127.399.754|128.400|155.403',
     basis: TRUE_BY_RULE_TWO,
     note: '更新行那几位只在更新行露面，补全两档',
   },

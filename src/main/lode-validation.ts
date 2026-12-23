@@ -1512,7 +1512,8 @@ const validatePoiQuestGoal = (data: unknown): string | null => {
     if (
       !SAFE_NUMERIC_ID.test(questId) ||
       !isRecord(rawQuest) ||
-      !isInteger(rawQuest.type, 0, 999) ||
+      // 上游 2026-09 起：单次任务不会重置，不写 type
+      (rawQuest.type !== undefined && !isInteger(rawQuest.type, 0, 999)) ||
       (rawQuest.fuzzy !== undefined && typeof rawQuest.fuzzy !== 'boolean') ||
       (rawQuest.resetInterval !== undefined && !isInteger(rawQuest.resetInterval, 0, 1_000))
     ) {

@@ -393,3 +393,36 @@ export const parseWikiwikiAbyssVoicePage = (html, pageName) => {
 
   return { ids, lines }
 }
+
+/**
+ * 旧包里有、本轮没有的台词并回 `out`（就地改）：整个形态没抓到的整份沿用，
+ * 抓到了但某个音轨编号一行都没有的只补那一格。本轮有的一律以新的为准。
+ *
+ * 待补名单只看「别的源有没有这个形态」：舰娘百科补上几句，它就退出名单，2026-12-23 一次
+ * 掉了 87 个形态。这份包不随发行版走，但它是自译台词（kuma-voice）的日文对账底本，
+ * 缩水就等于把已核过的行变成「对不上底本」。单格的例子是 Glorious（1027）的 24 格时报：
+ * wikiwiki 把它们记在改型那一列，1027 这 24 行是维护者裁决后手工补录的，重抓时不在页面里。
+ * 同一句话本轮已经挂在这个形态的别的格上（上游改了归类）就不带，主数据里已经没有的号也不带。
+ */
+export const carryForwardVoiceForms = (out, previous, knownShips) => {
+  const carried = { forms: 0, slots: 0 }
+  for (const [id, lines] of Object.entries(previous ?? {})) {
+    if (!Array.isArray(lines) || !lines.length || !knownShips.has(Number(id))) continue
+    if (!out[id]?.length) {
+      out[id] = lines
+      carried.forms++
+      continue
+    }
+    const present = new Set(out[id].map((line) => line.voiceId))
+    const spoken = new Set(out[id].map((line) => line.ja))
+    const missing = lines.filter(
+      (line) => line.voiceId != null && !present.has(line.voiceId) && !spoken.has(line.ja),
+    )
+    if (!missing.length) continue
+    carried.slots += new Set(missing.map((line) => line.voiceId)).size
+    out[id] = [...out[id], ...missing].sort(
+      (left, right) => (left.voiceId ?? 9_999) - (right.voiceId ?? 9_999),
+    )
+  }
+  return carried
+}

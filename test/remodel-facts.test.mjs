@@ -502,3 +502,21 @@ test('百科单列用共有素材整列对齐；单侧缺项可收，同列素�
   assert.equal(mixed.observations.some(r => r.site === 'kcwiki'), false)
   assert.deepEqual(mixed.unknown.find(r => r.site === 'kcwiki').materials, { 'useitem:58': 1, 'useitem:2': 20, 'useitem:3': 10 })
 })
+
+test('主数据不发缶字段时沿用百科的「缶×2」，发了就以主数据为准', () => {
+  const kc = { 131: { ID: 136, 改造: { 图纸: '改装设计图x3 战斗详报x1 新型火炮兵装资材x3 新型高温高压锅炉x2' } } }
+  const row = { api_id: 911, api_current_ship_id: 136, api_original_ship_id: 131, api_upgrade_type: 1, api_upgrade_level: 2,
+    api_drawing_count: 3, api_catapult_count: 0, api_report_count: 1, api_aviation_mat_count: 0, api_arms_mat_count: 0, api_tech_count: 0 }
+  const boilers = (extra) => {
+    const raw = { ...fixture.raw, api_mst_shipupgrade: [{ ...row, ...extra }] }
+    return remodelRuntime(raw, kc, { facts: pack }).needChipsHtml(kc[131].改造.图纸, 911, 136).needs
+      .filter((need) => need.kind === 'slotitem' && need.id === 87).map((need) => need.count)
+  }
+  assert.deepEqual(boilers({}), [2])
+  assert.deepEqual(boilers({ api_boiler_count: 3 }), [3])
+  assert.deepEqual(boilers({ api_boiler_count: 0 }), [])
+})
+
+test('百科把高速建造材写成「高速建造资材」也认得', () => {
+  assert.deepEqual(resolveMaterial('高速建造资材', fixture.raw).id, 2)
+})

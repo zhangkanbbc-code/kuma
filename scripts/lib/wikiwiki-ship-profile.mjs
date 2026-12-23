@@ -109,3 +109,21 @@ export const parseShipProfilePage = (html, { itemByNorm }) => {
 
 export const buildItemNameIndex = (items) =>
   new Map(items.map((item) => [normName(item.api_name), Number(item.api_id)]))
+
+const STYPE_ANNOTATION = new Map([[8, '巡洋戦艦'], [11, '正規空母'], [18, '正規空母']])
+
+/**
+ * 同名形态（Glorious改 ×2：巡洋戦艦／正規空母）先试带舰种注记的页，再试裸名页；
+ * 不同名的只有裸名页。
+ */
+export const shipProfileTitles = (name, stype, ambiguous) => {
+  const annotation = STYPE_ANNOTATION.get(Number(stype))
+  return ambiguous && annotation ? [`${name}(${annotation})`, name] : [name]
+}
+
+/**
+ * 落回裸名页时这份档案是不是该形态的：裸名页只属于其中一个同名形态，
+ * 用页内「N番艦」后的舰种字样核，对不上就当缺——错档案比缺档案糟。
+ */
+export const bareProfilePageFits = (profile, stypeName) =>
+  Boolean(profile.stypeText && stypeName && profile.stypeText.includes(stypeName))
