@@ -7,9 +7,11 @@ import {
   FIRST_PARTY_SHIP_ZH,
   SHIP_ZH_FIXES,
   SHIPTYPE_ZH_FIXES,
+  applyPastEventAreas,
   parseLuaNameTable,
   simplifyJapanese,
 } from '../scripts/localization.mjs'
+import { EVENT_MAP_BGM } from '../dist/shared/event-map-bgm.js'
 
 test('KCWiki Lua equipment rows stay aligned by id and original name', () => {
   const text = `local d = {}
@@ -101,6 +103,28 @@ test('舰娘译名的第一方增补只覆盖 kcwiki 尚未收录的形态', () 
   for (const [id, zh] of [[734, '凤凰城改'], [952, '凤凰城']]) {
     assert.equal(ships[id]?.source, 'kcwiki-ship-module')
     assert.equal(ships[id]?.zh, zh)
+  }
+})
+
+test('往期活动区名：主数据里撤场的用译好的中文，还在场的不碰', () => {
+  const mapArea = {
+    52: { ja: '帰ってきた鎮守府秋刀魚祭り', zh: '归ってきた镇守府秋刀鱼祭り', source: 'retired-master' },
+    62: { ja: '反撃！第三十一戦隊の戦い', zh: '在场时的译名', source: 'kcwiki-event-guide' },
+  }
+  applyPastEventAreas(mapArea, new Set([1, 62]))
+  // 日文名也以活动表为准：旧包里续存的那一份改不掉的话，表里改对了包里还是错的
+  assert.deepEqual(mapArea[52], { ja: '海上護衛！本土近海航路の防衛', zh: '海上护卫！本土近海航线的防卫', source: 'kuma-supplement' })
+  assert.equal(mapArea[27].ja, 'AL / MI作戦', '累积续存那一层没有的老活动也要补上')
+  assert.equal(mapArea[62].zh, '在场时的译名')
+
+  const packUrl = new URL('../assets/lodes/kcwiki-localization.json', import.meta.url)
+  if (!fs.existsSync(packUrl)) return
+  const packed = JSON.parse(fs.readFileSync(packUrl, 'utf8')).data.entities.mapArea
+  for (const [id, area] of Object.entries(packed)) assert.doesNotMatch(area.zh, /[ぁ-んァ-ヶ]/, `${id} 区「${area.zh}」还带假名`)
+  // 活动表改了名字要重新生成译名包（npm run lodes:localization）
+  for (const { area, areaName, areaNameZh } of EVENT_MAP_BGM) {
+    assert.equal(packed[area]?.zh, areaNameZh, `${area} 期译名包没跟上`)
+    assert.equal(packed[area]?.ja, areaName, `${area} 期译名包没跟上`)
   }
 })
 

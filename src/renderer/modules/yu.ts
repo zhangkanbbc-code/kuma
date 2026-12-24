@@ -47,6 +47,7 @@ import {
   queryLode,
   setSunkEffectsEnabled,
   setUiZoom,
+  swapPaneHtml,
   trackMountCleanup,
   uiGet,
   uiSet,
@@ -1611,12 +1612,12 @@ const render = () => {
   if (!pane || !pane.classList.contains('active')) return
   closeWelcomePreview?.()
   withViewStateKept(pane, () => {
-    pane.innerHTML = `<div class="yu-app">${sectionTabsHtml()}${settingsCardsOf(
+    swapPaneHtml(pane, `<div class="yu-app">${sectionTabsHtml()}${settingsCardsOf(
       activeSection,
       DEBUG_UI,
     )
       .map(renderCard)
-      .join('')}</div>`
+      .join('')}</div>`)
   })
 }
 

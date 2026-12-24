@@ -472,7 +472,7 @@ export interface RankPrediction {
   perfect: boolean // S 中的「完全胜利」：敌全灭且我方零承伤；判据是 fTaken，不是 fGauge
   sure: boolean // S/A/多数 B 可确定；C/D/E 为推定
   fGauge: number // 敌对我战果比例（我方受创 %）；已经 Math.floor 取整，S/A/B… 的损害率分档看它
-  // 我方承伤合计（未取整的 HP 点数），perfect 的判定依据。
+  // 我方承伤合计（未取整的 HP 点数），perfect 的判定依据。损管回的血会抵掉别舰的伤，最低 0。
   // 与 fGauge 的区别只在取整：联合舰队血池大到个位数承伤也不足 1%，
   // 在 fGauge 里会被 floor 抹成 0%，唯有这里还看得见。
   fTaken: number

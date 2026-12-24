@@ -1,6 +1,6 @@
 // BGM 反查的渲染层收口（2026-11-28 起）。
 //
-// 主数据配曲、本机留存的配曲变动、活动期间手抄的留存、家具附带曲，攒成一份反查索引
+// 主数据配曲、本机留存的配曲变动、往期活动的配曲留存、家具附带曲，攒成一份反查索引
 //（判据在 shared/bgm-usage）。海域卷的 BGM 页签、海域页的 BGM 行、家具详情、顶栏「正在播放」
 // 共用这一份；同一份主数据只攒一次，攒好了在 document 上广播 `kuma:bgm-usage-change`。
 import { mg, masterRawEpoch, queryMapBgmHistory, queryMasterRaw } from './kernel'
@@ -8,6 +8,7 @@ import { elink } from './link'
 import { namedBattleBgmIds } from './bgm-names'
 import { EVENT_MAP_BGM } from '../shared/event-map-bgm'
 import { HEARD_BGM_NAMES, HEARD_PORT_BGM_NAMES } from '../shared/bgm-heard'
+import { USAGE_BGM_NAMES } from '../shared/bgm-usage-names'
 import { LOCAL_PORT_BGM_NAMES, type KcsBgmKind } from '../shared/kcs-bgm'
 import { bgmUsageKey, bgmUsagePlaces, buildBgmUsage, type BgmUsage } from '../shared/bgm-usage'
 import { lastMapBgmRowOf, type MapBgmRow, type MapBgmSpan } from '../shared/map-bgm-history'
@@ -76,12 +77,16 @@ export const recordedMapBgmRowOf = (mapId: number): MapBgmRow | null => lastMapB
 
 /**
  * 收了名字的号（含没有任何地方在用的），BGM 总表搜索时用来列「其余曲目」。
- * 战斗树：誊写层 + 耳测层；母港树：主数据 + 耳测层 + 本地补名。
+ * 战斗树：誊写层 + 耳测层 + 配曲反推层；母港树：主数据 + 耳测层 + 本地补名。
  */
 export const namedBgmIds = (kind: KcsBgmKind): number[] => {
   const ids =
     kind === 'battle'
-      ? [...namedBattleBgmIds(), ...HEARD_BGM_NAMES.map((entry) => entry.id)]
+      ? [
+          ...namedBattleBgmIds(),
+          ...HEARD_BGM_NAMES.map((entry) => entry.id),
+          ...Object.keys(USAGE_BGM_NAMES).map(Number),
+        ]
       : [
           ...Object.keys(mg.master.bgms ?? {}).map(Number),
           ...HEARD_PORT_BGM_NAMES.map((entry) => entry.id),

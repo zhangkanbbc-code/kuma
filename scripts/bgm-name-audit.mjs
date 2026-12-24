@@ -1,5 +1,5 @@
 // 曲名字形总校的**跑法**（维护者侧，零网络）。判据全在 scripts/lib/bgm-name-audit.mjs，
-// 那一份是纯函数、被测试真跑过；这里只负责把三层曲名与官方曲目表读进来，再把结果摆出来。
+// 那一份是纯函数、被测试真跑过；这里只负责把各层曲名与官方曲目表读进来，再把结果摆出来。
 //
 //   npm run bgm:audit          逐筐列出来
 //   npm run bgm:audit -- --json  连明细一起吐 JSON
@@ -20,7 +20,9 @@ if (!existsSync(distPath)) {
   console.error('缺 dist/shared/bgm-heard.js —— 先跑 npm run build')
   process.exit(1)
 }
-const heard = (await import(`file://${distPath.replaceAll('\\', '/')}`)).default
+const importDist = async (file) => (await import(`file://${file.replaceAll('\\', '/')}`)).default
+const heard = await importDist(distPath)
+const usageNames = await importDist(path.join(root, 'dist', 'shared', 'bgm-usage-names.js'))
 
 const reference = read('scripts/ost-tracklists.json')
 const pack = read('assets/lodes/kcwiki-bgm.json').data.battle
@@ -32,6 +34,7 @@ const ours = [
     name,
   })),
   ...heard.HEARD_BGM_NAMES.map((e) => ({ layer: '耳测战斗层', tree: 'battle', id: e.id, name: e.name })),
+  ...Object.entries(usageNames.USAGE_BGM_NAMES).map(([id, name]) => ({ layer: '配曲反推层', tree: 'battle', id: Number(id), name })),
   ...heard.HEARD_PORT_BGM_NAMES.map((e) => ({
     layer: '耳测母港层',
     tree: 'port',

@@ -31,6 +31,7 @@ const STUBS = {
     export const setSunkEffectsEnabled = (_v: boolean) => {}
     export const trackMountCleanup = (_cb: () => void) => {}
     export const withViewStateKept = (_root: unknown, mutate: () => void) => { mutate() }
+    export const swapPaneHtml = (root: any, html: string) => { root.innerHTML = html; return true }
     export const uiGet = <T>(key: string, fallback: T): T => {
       const store = (globalThis as any).__uiStore ?? {}
       return key in store ? store[key] : fallback

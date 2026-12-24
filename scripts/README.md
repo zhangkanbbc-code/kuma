@@ -5,6 +5,22 @@
 
 ---
 
+## 官方更新追踪
+
+`start2-archive.mjs` 拿前后两版主数据（`api_start2`）对比，列出一次更新改了什么：新舰、改造素材、
+海图配曲、可装备、立绘与语音换版名单，还有**整列字段出现或消失**（这一类不会让代码报错，最容易漏）。
+
+```bash
+node scripts/start2-archive.mjs diff --to=local                          # 本机快照 vs 存档最新一版
+node scripts/start2-archive.mjs diff --from=2026-11-24 --to=2026-12-18   # 任意两版
+node scripts/start2-archive.mjs event-bgm --area=61                      # 往期活动的配曲
+```
+
+历代主数据来自 [Tibowl/api_start2](https://github.com/Tibowl/api_start2)，比登录游戏慢、中间有空档，
+查「现在是什么」以本机快照为准。只摘事实，取回来的文件留在系统临时目录，不进仓库。
+
+---
+
 ## ASR 转写管线
 
 拿阿里云百炼（DashScope）给语音域做转写：把语音档案里的实物音频转成日文，

@@ -1323,6 +1323,50 @@ const holdPhasesOf = (root: HTMLElement): (() => void) | null => {
   return keep ? holdAnimationPhases(root, keep) : null
 }
 
+// ---- 换 DOM 的那一下不许重入 ----
+//
+// 换掉整块面板会把聚焦中的输入框移出文档，Chromium 当场派发 change（改过值时）与 blur。
+// 「改完即保存」的输入框在处理函数里存值、再重画同一块面板，于是内层先换完，外层那次
+// innerHTML 发现要移除的节点已经不在，抛 NotFoundError（2026-12-24 玩家回报，出在资源的
+// 储备目标；备注框、通知阈值、设置页同型，无头 Chromium 里四种写法都复现）。
+// 光标也跟着丢：外层抛了错，还原焦点那一步就没跑。
+//
+// 所以换的期间再来的提交只记下 HTML，外层换完当场补上——它比外层那份晚算出来，才是最新的。
+// 重入那次拿到 false（没换 DOM，别重绑）；重绑由外层照常做，绑到的就是补上之后的元素。
+type LateSwap = { html: string; inside?: () => void }
+const swapping = new Map<HTMLElement, LateSwap | null>()
+
+const noteLateSwap = (root: HTMLElement, late: LateSwap): boolean => {
+  if (!swapping.has(root)) return false
+  swapping.set(root, late)
+  return true
+}
+
+/** 换掉 root 的内容；返回换的期间被记下、已经补上的那一份，没有就是 null。 */
+const swapHtml = (root: HTMLElement, html: string): LateSwap | null => {
+  let late: LateSwap | null = null
+  swapping.set(root, null)
+  try {
+    root.innerHTML = html
+  } finally {
+    late = swapping.get(root) ?? null
+    swapping.delete(root)
+  }
+  // 这时聚焦的输入框已经移走，补这一次通常不会再派发事件
+  if (late && late.html !== html) root.innerHTML = late.html
+  return late
+}
+
+/**
+ * 不比较输出、无条件换块的裸版，给不走 commitPaneHtml 的整页换块用（设置页）。
+ * 返回 false = 正在换这一块的途中，已记下留给外层补上，调用方跳过重绑。
+ */
+export const swapPaneHtml = (root: HTMLElement, html: string): boolean => {
+  if (noteLateSwap(root, { html })) return false
+  swapHtml(root, html)
+  return true
+}
+
 /**
  * 全量重渲的统一提交口：输出与上次逐字节相同就整段跳过。
  *
@@ -1338,14 +1382,16 @@ export const commitPaneHtml = (
   html: string,
   inside?: () => void,
 ): boolean => {
+  if (noteLateSwap(root, { html, inside })) return false
   if (!paneHtmlDiffers(root, key, html)) return false
   const phases = holdPhasesOf(root)
   withViewStateKept(root, () => {
-    root.innerHTML = html
+    const late = swapHtml(root, html)
+    // 换完立刻记：还原焦点那一步也可能引出新的提交，拖到最后才记会把它的记忆盖成旧的
+    rememberPaneHtml(root, key, late?.html ?? html)
     phases?.()
-    inside?.()
+    ;(late ? late.inside : inside)?.()
   })
-  rememberPaneHtml(root, key, html)
   return true
 }
 
@@ -1355,11 +1401,12 @@ export const commitPaneHtml = (
  * 返回 false = 输出与上次一样，调用方应当把前后那两段处理一起跳掉。
  */
 export const applyPaneHtml = (root: HTMLElement, key: string, html: string): boolean => {
+  if (noteLateSwap(root, { html })) return false
   if (!paneHtmlDiffers(root, key, html)) return false
   const phases = holdPhasesOf(root)
-  root.innerHTML = html
+  const late = swapHtml(root, html)
   phases?.()
-  rememberPaneHtml(root, key, html)
+  rememberPaneHtml(root, key, late?.html ?? html)
   return true
 }
 

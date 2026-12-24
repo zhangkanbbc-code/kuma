@@ -1335,8 +1335,50 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && senkaDetailEl) closeSenkaDetail()
 })
 
+// 储备目标就地编辑：点数值 → input，Enter/失焦保存，Esc 取消
+let targetInput: HTMLInputElement | null = null
+const editTarget = (cell: HTMLElement) => {
+  const idx = parseInt(cell.dataset.target!, 10)
+  const old = getTargets()[idx] ?? 0
+  const input = document.createElement('input')
+  input.className = 'tg-input'
+  input.value = `${old}`
+  cell.replaceWith(input)
+  targetInput = input
+  input.focus()
+  input.select()
+  let settled = false
+  const commit = (save: boolean) => {
+    if (settled) return
+    settled = true
+    targetInput = null
+    // 原来的格子先放回去：提交口拿「上次提交的 HTML」比对，输入框留在画面上时
+    // 没改动就结束（Esc、原数回车）会被判成没变而跳过，框就卡在那里
+    input.replaceWith(cell)
+    if (save) {
+      const v = Math.max(0, Math.round(parseFloat(input.value.replace(/[,\s]/g, '')) || 0))
+      // 先更新模块变量再写盘：读侧一律走 targetOverrides，不再回头 uiGet
+      targetOverrides = { ...targetOverrides, [idx]: v }
+      uiSet(TARGETS_KEY, targetOverrides)
+    }
+    // 编辑途中跳过的数据要补上；面板已经切走时画不了，记下来等切回再画
+    if (!pane.classList.contains('active')) refreshPending = true
+    render()
+  }
+  input.addEventListener('keydown', (e) => {
+    // 组合中的回车/Esc 是给输入法的（敲定候选、取消这一段），别当成存盘/放弃
+    if (e.isComposing) return
+    if (e.key === 'Enter') commit(true)
+    else if (e.key === 'Escape') commit(false)
+  })
+  input.addEventListener('blur', () => commit(true))
+}
+
 const render = (force = false) => {
   if (!pane || (!force && !pane.classList.contains('active'))) return
+  // 正在改储备目标：这时换掉面板，输入框会失焦，打了一半的数就被当成填完了存下来。
+  // 编辑一结束就照当时的数据补画（见 editTarget）。认焦点不认「框还在」，免得漏了失焦把面板冻住。
+  if (targetInput && document.activeElement === targetInput) return
   void refreshSenkaRewards()
   const cues = materialCues()
   // 输出没变就整段不动 DOM（口径见 kernel commitPaneHtml）
@@ -1398,37 +1440,8 @@ const render = (force = false) => {
       render()
     })
   })
-  // 储备目标就地编辑：点数值 → input，Enter/失焦保存，Esc 取消
   pane.querySelectorAll<HTMLElement>('.tg-edit').forEach((cell) => {
-    cell.addEventListener('click', () => {
-      const idx = parseInt(cell.dataset.target!, 10)
-      const old = getTargets()[idx] ?? 0
-      const input = document.createElement('input')
-      input.className = 'tg-input'
-      input.value = `${old}`
-      cell.replaceWith(input)
-      input.focus()
-      input.select()
-      let settled = false
-      const commit = (save: boolean) => {
-        if (settled) return
-        settled = true
-        if (save) {
-          const v = Math.max(0, Math.round(parseFloat(input.value.replace(/[,\s]/g, '')) || 0))
-          // 先更新模块变量再写盘：读侧一律走 targetOverrides，不再回头 uiGet
-          targetOverrides = { ...targetOverrides, [idx]: v }
-          uiSet(TARGETS_KEY, targetOverrides)
-        }
-        render()
-      }
-      input.addEventListener('keydown', (e) => {
-        // 组合中的回车/Esc 是给输入法的（敲定候选、取消这一段），别当成存盘/放弃
-        if (e.isComposing) return
-        if (e.key === 'Enter') commit(true)
-        else if (e.key === 'Escape') commit(false)
-      })
-      input.addEventListener('blur', () => commit(true))
-    })
+    cell.addEventListener('click', () => editTarget(cell))
   })
   pane.querySelectorAll<HTMLElement>('.si-row[data-useitem]').forEach((row) => {
     row.addEventListener('click', () => navigate({ type: 'useitem', id: parseInt(row.dataset.useitem!, 10) }))

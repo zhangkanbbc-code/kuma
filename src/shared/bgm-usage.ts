@@ -2,10 +2,11 @@
 //
 // 反查不另造判据，只把三份正向的事实倒过来：
 //  · 海图：当前主数据的 `api_mst_mapbgm`（战斗树号）＋ 本机留存的配曲变动（shared/map-bgm-history）
-//    ＋ 活动期间手抄的留存（shared/event-map-bgm，只在前两份都没有这张图时才用）；
+//    ＋ 往期活动的配曲留存（shared/event-map-bgm，只在前两份都没有这张图时才用）；
 //  · 家具：主数据 `api_mst_furniture.api_bgm_id`（母港树号）。
 // 两棵树各一套号（见 shared/kcs-bgm），键里带着树名，绝不跨树合并。
 import type { KcsBgmKind } from './kcs-bgm'
+import { isEventMapArea, mapAreaOf } from './map-id'
 import {
   MAP_BGM_SLOTS,
   mapBgmCellsOf,
@@ -21,7 +22,7 @@ export interface BgmSlotUse {
   /** 本机留存里这一格这首曲最早 / 最后见到的时刻；没留存过就是 null */
   firstSeen: number | null
   lastSeen: number | null
-  /** 只出自活动期间的手抄留存，没有日期 */
+  /** 只出自往期活动的配曲留存：没有本机见到的时刻，是哪一期看 shared/event-map-bgm */
   archived: boolean
 }
 
@@ -42,7 +43,7 @@ export interface BgmUsageInput {
   master: readonly unknown[]
   /** 账本 `map_bgm_history` 的全部段 */
   history?: readonly MapBgmSpan[]
-  /** 活动期间手抄的配曲行（shared/event-map-bgm） */
+  /** 往期活动的配曲行（shared/event-map-bgm） */
   archive?: readonly MapBgmRow[]
   /** 主数据家具：附带母港曲的那些 */
   furniture?: readonly { id: number; bgmId: number }[]
@@ -57,7 +58,7 @@ export const parseBgmUsageKey = (key: unknown): { kind: KcsBgmKind; id: number }
   return id > 0 ? { kind: matched[1] as KcsBgmKind, id } : null
 }
 
-/** 手抄留存的行（字段名照 api_mst_mapbgm，图号叫 mapId）转回主数据形状，好走同一个拆格函数 */
+/** 往期留存的行（字段名照 api_mst_mapbgm，图号叫 mapId）转回主数据形状，好走同一个拆格函数 */
 const archiveAsMaster = (row: MapBgmRow) => ({
   api_id: row.mapId,
   api_moving_bgm: row.api_moving_bgm,
@@ -119,7 +120,7 @@ export const buildBgmUsage = (input: BgmUsageInput): Map<string, BgmUsage> => {
       archived: false,
     })
   }
-  // 手抄留存只补前两份都没见过的图：留存开始之后撤场的活动图以账本为准
+  // 往期留存只补前两份都没见过的图：留存开始之后撤场的活动图以账本为准
   const knownMaps = new Set([...current.map((cell) => cell.mapId), ...history.map((span) => span.mapId)])
   for (const cell of mapBgmCellsOf((input.archive ?? []).map(archiveAsMaster))) {
     if (knownMaps.has(cell.mapId)) continue
@@ -163,6 +164,18 @@ export const buildBgmUsage = (input: BgmUsageInput): Map<string, BgmUsage> => {
 /** 用到这首曲的地方共几处：每张图、每件家具各算一处，当前与曾用都算 */
 export const bgmUsagePlaces = (usage: BgmUsage | null | undefined): number =>
   usage ? usage.maps.length + usage.furniture.length : 0
+
+/**
+ * 一首曲的用处怎么排：常规海域按图号在前，活动海域跟在后面、从最近一期往回排。
+ * 抽屉、目录行副标题与悬停卡共用；后两处只列得下前几张，从最老的一期列起就看不到近的了。
+ */
+export const orderBgmMaps = (maps: readonly BgmMapUse[]): BgmMapUse[] => {
+  const rank = (map: BgmMapUse) => (isEventMapArea(mapAreaOf(map.mapId)) ? -mapAreaOf(map.mapId) : -Infinity)
+  return [...maps].sort((a, b) => {
+    const [left, right] = [rank(a), rank(b)]
+    return left === right ? a.mapId - b.mapId : left - right
+  })
+}
 
 /**
  * 一张图上几个配曲位的叫法。海域页的 BGM 行与反查共用这一份：

@@ -45,7 +45,7 @@ const card = (query = async () => ({ months: months() })) => {
     'let senkaRanking = { historyKey: "one" }, senkaRankingFailedAt = 0, senkaOpen = false;',
     'let senkaRewardsHtml = "", senkaRewardsAttempt, senkaRewardsRequest = 0;',
     cut(zi, 'const senkaHtml =', '// ---- 战果详情弹窗'),
-    cut(zi, 'const render = (force', 'const renderPassiveChange ='),
+    cut(zi, 'let targetInput', 'const renderPassiveChange ='),
   ].join('\n'), {
     ...time, ...views, ...documentDom, ...timer, ...kernel, esc, elink, pane,
     senka: { monthStart: monthStart('2026-10'), total: 10, normal: 10, special: 0,

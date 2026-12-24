@@ -1658,7 +1658,7 @@ const reducers: Record<string, Reducer> = {
         aviationMatCount: Number(raw.api_aviation_mat_count) || 0,
         armsMatCount: Number(raw.api_arms_mat_count) || 0,
         techCount: Number(raw.api_tech_count) || 0,
-        // 8 月的主数据还带这个字段，2026-12-23 的快照里一行都没有了（哪天撤的没查到）。没发不等于 0：记成 0 会盖掉百科写的「缶×2」（大和改二）
+        // 这个字段在 2026-12-18 的更新里从主数据撤掉了（11-24 那版还有）。没发不等于 0：记成 0 会盖掉百科写的「缶×2」（大和改二）
         ...(raw.api_boiler_count == null ? {} : { boilerCount: Number(raw.api_boiler_count) || 0 }),
       })
     }

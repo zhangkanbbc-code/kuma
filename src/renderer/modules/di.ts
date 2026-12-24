@@ -12,7 +12,7 @@ import { DISTRACT_DEFAULTS, DISTRACT_PATHS } from '../../shared/distract-mode'
 import { fatigueBand } from '../fatigue'
 import { formationText, optionalFormationText } from '../../shared/enemy-formation'
 import { compFitsPreview, previewRevealsWholeFleet } from '../../shared/enemy-preview'
-import { requiredSunkForA } from '../../shared/battle-rank'
+import { requiredSunkForA, soloShipDown, soloShipOf } from '../../shared/battle-rank'
 import { rankToneClass } from '../../shared/rank-tone'
 import { fcdTopologyUsable } from '../../shared/fcd-topology'
 import { bossLettersOf, reachableSpots, sortieBossTarget } from '../../shared/sortie-boss'
@@ -2294,10 +2294,15 @@ const resultStripHtml = (b: BattleView): string => {
   const enemyFlagship = b.eShips.find((x) => x.hpStart > 0 && !x.escaped)
   // 单舰编成没有 A 胜（打沉了就是 S），阈值本身的口径收在 shared/battle-rank
   const aTh = p.eCount > 1 ? requiredSunkForA(p.eCount) : null
+  // 单舰大破后战果比不算数，下面 B 胜那一行的勾要跟着熄，否则与预测的 D 对不上
+  const solo = soloShipOf(b.fShips)
+  const soloDown = soloShipDown(b.fShips)
+  // 有舰沉没时，击沉敌旗舰还得沉得比敌方少才算数
   const bMet =
-    (b.enemyFlagshipSunk ??
-      Boolean(enemyFlagship && battleDefeated(b, enemyFlagship))) ||
-    p.eGauge > p.fGauge * 2.5
+    ((b.enemyFlagshipSunk ??
+      Boolean(enemyFlagship && battleDefeated(b, enemyFlagship))) &&
+      (p.fSunk === 0 || p.fSunk < p.eSunk)) ||
+    (!soloDown && p.eGauge > p.fGauge * 2.5)
   const condition = (
     met: boolean,
     label: string,
@@ -2345,6 +2350,9 @@ const resultStripHtml = (b: BattleView): string => {
           `B 胜：${b.practice ? '对手旗舰击破' : '敌旗舰沉'}，或战果比超过 2.5×`,
           `${p.eGauge}% / ${p.fGauge}%`,
         ),
+        solo
+          ? condition(!soloDown, '我方单舰未大破（大破后不计战果比）', `${solo.hpEnd}/${solo.hpMax}`)
+          : '',
         condition(
           p.fSunk === 0,
           b.practice

@@ -196,8 +196,8 @@ test('接线：kernel 两个提交口换 DOM 前记、换完接；编队装配�
       return i
     }
     assert.ok(at('if (!paneHtmlDiffers(root, key, html)) return false') < at('const phases = holdPhasesOf(root)'), `${label}：输出没变就不去取动画`)
-    assert.ok(at('const phases = holdPhasesOf(root)') < at('root.innerHTML = html'), `${label}：换之前记`)
-    assert.ok(at('root.innerHTML = html') < at('phases?.()'), `${label}：换完接`)
+    assert.ok(at('const phases = holdPhasesOf(root)') < at('swapHtml(root, html)'), `${label}：换之前记`)
+    assert.ok(at('swapHtml(root, html)') < at('phases?.()'), `${label}：换完接`)
   }
   const ru = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'modules', 'ru.ts'), 'utf8')
   const mount = ru.slice(ru.indexOf("  id: 'ru',"), ru.indexOf('bindFleetPanelDelegates(pane'))

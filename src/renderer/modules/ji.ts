@@ -208,7 +208,7 @@ import {
 import { installZhSimplifier, simplifyZh } from '../zh-simplify'
 import { ENEMY_FORMATION, formationText } from '../../shared/enemy-formation'
 import { bgmPreviewHtml } from '../bgm-preview'
-import { archivedMapBgmOf, EVENT_MAP_BGM } from '../../shared/event-map-bgm'
+import { archivedMapBgmOf, eventMapBgmArchiveOf } from '../../shared/event-map-bgm'
 import { bgmNameOf, ensureBgmNames } from '../bgm-names'
 import {
   applyImproveFacts,
@@ -245,6 +245,7 @@ import {
   bgmUsageKey,
   bgmUsagePlaces,
   mapBgmEntriesOf,
+  orderBgmMaps,
   parseBgmUsageKey,
   type BgmMapUse,
   type BgmSlotUse,
@@ -2491,8 +2492,10 @@ const bindShipPanelControls = (scope: ParentNode) => {
     input.addEventListener('change', () => {
       setShipRosterNote(parseInt(input.dataset.rosterNote!, 10), input.value)
       // 保存回执跟着写成功后再画：把刚认出的 #标签 摆到框下。
-      // change 可能由下一次 mousedown 的失焦触发，走被动闸门才不会重建 DOM 吞掉 click。
-      deferPassive(pane, 'ji:detail', updateShipDetailPanel)
+      // 标签在子面板 #ji-ship-panel 之外，只换子面板刷不到它，得走整页那一条。
+      // 排到下一帧再画：change 可能由整页换 DOM 的那一下触发，当场再画会被外层的旧画面盖掉；
+      // 也可能由 mousedown 的失焦触发，scheduleRender 自带被动闸门，不会吞掉 click。
+      scheduleRender()
     })
     input.addEventListener('keydown', (e) => {
       // 同上：敲定候选的回车不是「写完了」，失焦会把词打断在半路
@@ -10693,7 +10696,7 @@ const miniMapSvg = (code: string, mapId: number, options: MiniMapOptions = {}): 
 const mapBgmLineHtml = (mapId: number): string => {
   // 主数据优先：活动在场期间以官方当刻下发的为准（期中改配曲的先例是有的）。
   // 撤场后那一行会从 start2 里消失：先看本机留存的配曲（shared/map-bgm-history，2026-11-28 起自动记），
-  // 再回落到活动期间手抄的留存（shared/event-map-bgm，62 期）。
+  // 再回落到往期活动的配曲留存（shared/event-map-bgm）。
   const row =
     (mst?.api_mst_mapbgm ?? []).find((b: any) => b.api_id === mapId) ??
     recordedMapBgmRowOf(mapId) ??
@@ -10734,15 +10737,23 @@ const bgmMapLabel = (mapId: number): string => {
 
 const bgmIsCurrentMap = (map: BgmMapUse) => map.slots.some((slot) => slot.current)
 
+/** 只有配曲留存、图鉴里没有这一页的往期活动图不给链接：点了打不开 */
+const bgmMapNameHtml = (map: BgmMapUse): string => {
+  const label = bgmMapLabel(map.mapId)
+  const archivedOnly = map.slots.every((slot) => slot.archived)
+  return archivedOnly && !mapInfos.some((info) => info.api_id === map.mapId) ? esc(label) : elink('map', map.mapId, label)
+}
+
 /** 目录行副标题：当前在用的图在前，曾用的跟在后面，最多列 6 张 */
 const bgmRowSummary = (usage: BgmUsage): string => {
   const places = bgmUsagePlaces(usage)
+  const maps = orderBgmMaps(usage.maps)
   if (usage.kind === 'port') {
     const first = usage.furniture[0]
     return `${places} 处 · ${first ? furnitureTitleOf(first) : ''}${usage.furniture.length > 1 ? ' 等' : ''}`
   }
-  const current = usage.maps.filter(bgmIsCurrentMap).map((map) => mapCodeOf(map.mapId))
-  const past = usage.maps.filter((map) => !bgmIsCurrentMap(map)).map((map) => mapCodeOf(map.mapId))
+  const current = maps.filter(bgmIsCurrentMap).map((map) => mapCodeOf(map.mapId))
+  const past = maps.filter((map) => !bgmIsCurrentMap(map)).map((map) => mapCodeOf(map.mapId))
   const shown = current.slice(0, 6)
   const pastShown = past.slice(0, Math.max(0, 6 - shown.length))
   const more = current.length + past.length > shown.length + pastShown.length ? ' …' : ''
@@ -10815,7 +10826,7 @@ const bgmCatalogHtml = () => {
     <div class="ship-list" id="ji-bgm-list">${rows || '<div style="padding:20px;color:var(--dim)">暂无匹配项</div>'}</div>`
 }
 
-/** 一张图上这首曲的几枚词条：当前在用的照海域页的叫法，曾用的带上最后见到的日子 */
+/** 一张图上这首曲的几枚词条：当前在用的照海域页的叫法，曾用的带上最后见到的日子，往期活动带上期名 */
 const bgmMapPillsHtml = (map: BgmMapUse, start: number | null): string => {
   const current = map.slots.filter((slot) => slot.current)
   const past = map.slots.filter((slot) => !slot.current)
@@ -10832,14 +10843,15 @@ const bgmMapPillsHtml = (map: BgmMapUse, start: number | null): string => {
     pills.push(`<span class="bgm-since" title="${esc(`本机 ${fmtDate(since)} 起见到这一配法`)}">${fmtMonthDay(since)} 起</span>`)
   }
   const pastGroups = new Map<string, { slots: BgmSlotUse[]; title: string; text: string }>()
+  const archive = eventMapBgmArchiveOf(mapAreaOf(map.mapId))
   for (const slot of past) {
     const key = slot.archived ? 'archived' : `${slot.lastSeen}`
     const entry = pastGroups.get(key) ?? {
       slots: [],
       title: slot.archived
-        ? '活动期间手抄的配曲留存'
+        ? `取自 ${archive?.capturedAt} 的游戏基础数据`
         : `本机最早见于 ${fmtDate(slot.firstSeen!)} · 最后见于 ${fmtDate(slot.lastSeen!)}`,
-      text: slot.archived ? '活动期间' : `～${fmtMonthDay(slot.lastSeen!)}`,
+      text: slot.archived ? `${archive?.season}` : `～${fmtMonthDay(slot.lastSeen!)}`,
     }
     entry.slots.push(slot)
     pastGroups.set(key, entry)
@@ -10865,18 +10877,17 @@ const bgmDrawerHtml = () => {
   const pastMaps = usage?.maps.filter((map) => !bgmIsCurrentMap(map)) ?? []
   const furniture = usage?.furniture ?? []
   const areas = new Map<number, BgmMapUse[]>()
-  for (const map of usage?.maps ?? []) {
-    const areaId = Math.floor(map.mapId / 10)
+  for (const map of orderBgmMaps(usage?.maps ?? [])) {
+    const areaId = mapAreaOf(map.mapId)
     areas.set(areaId, [...(areas.get(areaId) ?? []), map])
   }
   const mapsHtml = [...areas]
-    .sort((a, b) => a[0] - b[0])
     .map(([areaId, maps]) => `<div class="bgm-area">
-      <div class="bgm-area-h">${entityNameHtml('mapArea', areaId, mapAreas.get(areaId) ?? `海域 ${areaId}`, { compact: true })}</div>
+      <div class="bgm-area-h">${entityNameHtml('mapArea', areaId, mapAreas.get(areaId) ?? eventMapBgmArchiveOf(areaId)?.areaName ?? `海域 ${areaId}`, { compact: true })}</div>
       ${maps
         .map(
           (map) => `<div class="bgm-map${bgmIsCurrentMap(map) ? '' : ' past'}">
-            <span class="bgm-map-name">${elink('map', map.mapId, bgmMapLabel(map.mapId))}</span>
+            <span class="bgm-map-name">${bgmMapNameHtml(map)}</span>
             <span class="bgm-map-pills">${bgmMapPillsHtml(map, start)}</span>
           </div>`,
         )
@@ -10887,7 +10898,7 @@ const bgmDrawerHtml = () => {
   const credit = [
     `${kind === 'battle' ? '配曲' : '家具'} · 游戏基础数据 · 更新于 ${masterTs ? fmtDate(masterTs) : '—'}`,
     kind === 'battle' && start != null ? `配曲变动 · 本机自 ${fmtDate(start)} 起留存` : '',
-    archivedUsed ? `${EVENT_MAP_BGM.map((archive) => `${archive.area} 期`).join('、')}活动图 · 活动期间手抄` : '',
+    archivedUsed ? '往期活动图 · 活动期间的游戏基础数据' : '',
   ].filter(Boolean)
   return `
   <div class="d-head">
@@ -10912,7 +10923,7 @@ const bgmDrawerHtml = () => {
     </div>
     ${
       usage?.maps.length
-        ? `<div class="sec bgm-sec"><div class="sec-h">使用海域<span class="aux">${start != null ? '当前配曲 · 本机留存' : '当前配曲'}</span></div>${mapsHtml}</div>`
+        ? `<div class="sec bgm-sec"><div class="sec-h">使用海域<span class="aux">${pastMaps.length ? '当前与曾用配曲' : '当前配曲'}</span></div>${mapsHtml}</div>`
         : ''
     }
     ${
@@ -14465,13 +14476,16 @@ registerEntityRoute('bgm', {
     const lines: string[] = []
     const mapText = (map: BgmMapUse, current: boolean) => {
       const slots = map.slots.filter((slot) => slot.current === current).map((slot) => slot.slot)
-      return `${mapCodeOf(map.mapId)} ${bgmSlotLabels(slots).join(' ')}`
+      // 往期活动只剩编号认不出是哪一期，带上期名
+      const season = map.slots.every((slot) => slot.archived) ? eventMapBgmArchiveOf(mapAreaOf(map.mapId))?.season : null
+      return `${season ? `${season} ` : ''}${mapCodeOf(map.mapId)} ${bgmSlotLabels(slots).join(' ')}`
     }
     const listText = (items: string[], limit: number, unit: string) =>
       `${items.slice(0, limit).join('、')}${items.length > limit ? ` 等 ${items.length} ${unit}` : ''}`
     if (usage) {
-      const current = usage.maps.filter(bgmIsCurrentMap)
-      const past = usage.maps.filter((map) => map.slots.some((slot) => !slot.current))
+      const maps = orderBgmMaps(usage.maps)
+      const current = maps.filter(bgmIsCurrentMap)
+      const past = maps.filter((map) => map.slots.some((slot) => !slot.current))
       if (current.length) lines.push(`当前 · ${esc(listText(current.map((map) => mapText(map, true)), 4, '张图'))}`)
       if (past.length) lines.push(`曾用 · ${esc(listText(past.map((map) => mapText(map, false)), 3, '张图'))}`)
       if (usage.furniture.length) {

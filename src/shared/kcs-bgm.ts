@@ -1,4 +1,5 @@
 import { heardBgmNameOf, heardPortBgmNameOf } from './bgm-heard'
+import { usageBgmNameOf } from './bgm-usage-names'
 
 export type KcsBgmKind = 'port' | 'battle'
 
@@ -95,7 +96,8 @@ export const LOCAL_PORT_BGM_NAMES: Record<number, string> = { 132: '获取' }
  *
  * **战斗树**
  *  ① 誊写层（矿脉包 `kcwiki-bgm`，按游戏原文件名键入）；
- *  ② 第一方耳测战斗层（提督亲耳确认）。
+ *  ② 第一方耳测战斗层（提督亲耳确认）；
+ *  ③ 配曲反推层（`shared/bgm-usage-names`：主数据存档的号 × wiki 使用箇所的官方曲名）。
  *
  * 誊写层在耳测层之前不是不信人，是它的键是游戏自己的文件名、中间没有人的判断。
  * 两层真撞上时**不静默覆盖**——护栏盯着「零重叠」，撞上了当场红、挂出来单独裁。
@@ -124,6 +126,8 @@ export const bgmSongName = (
     if (transcribed) return transcribed
     const heard = heardBgmNameOf(resourceId)
     if (heard) return heard
+    const byUsage = usageBgmNameOf(resourceId)
+    if (byUsage) return byUsage
   }
   return null
 }

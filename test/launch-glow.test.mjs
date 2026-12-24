@@ -1531,6 +1531,8 @@ test('每一条退出路径都摘仪式态，且编队行与资源数字都回�
 
 test('第三幕与第二幕并行开演：数字在摘仪式态之前就被接手成乱滚态', (t) => {
   t.mock.timers.enable({ apis: ['setInterval', 'setTimeout', 'Date'] })
+  // 乱滚的数字碰巧等于原值时不会重写（「90」有百分之一的机会），这条就会偶发失败：把随机数钉住
+  t.mock.method(Math, 'random', () => 0.35)
   let handle = null
   try {
     const targets = fakeRoster(6)

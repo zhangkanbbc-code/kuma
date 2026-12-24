@@ -108,7 +108,7 @@ test('图鉴保存带 #标签的实例备注后，就地重画抽屉里的标签
   const ji = fs.readFileSync(new URL('../src/renderer/modules/ji.ts', import.meta.url), 'utf8')
   const saveAt = ji.indexOf("scope.querySelectorAll<HTMLInputElement>('[data-roster-note]')")
   const saveBlock = ji.slice(saveAt, saveAt + 900)
-  assert.match(saveBlock, /setShipRosterNote\([\s\S]*?deferPassive\(pane, 'ji:detail', updateShipDetailPanel\)/)
+  assert.match(saveBlock, /setShipRosterNote\([\s\S]*?scheduleRender\(\)/)
   assert.match(ji, /const personalTags = parseNoteTags\(personalNote\)/)
   assert.match(ji, /class="ro-note-tags"[\s\S]*?<i>#\$\{esc\(tag\)\}<\/i>/)
 })

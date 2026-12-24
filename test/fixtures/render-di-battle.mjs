@@ -163,6 +163,7 @@ const MG_CHANGE = sliceBetween('    onMgChange((keys) => {', '    new ResizeObse
 
 const HARNESS = `
 import { rankToneClass } from ${JSON.stringify(path.join(ROOT, 'src/shared/rank-tone.ts'))}
+import { requiredSunkForA, soloShipDown, soloShipOf } from ${JSON.stringify(path.join(ROOT, 'src/shared/battle-rank.ts'))}
 import { fcdTopologyUsable } from '${FCD_TOPOLOGY}'
 import { atBossNode, dameconOfShip, isTaihaShip, noAdvanceAfterNode, taihaVerdictOf } from '${TAIHA_VERDICT}'
 import { enemyNightTargetOf, isPtShipName } from '${ENEMY_NIGHT}'
@@ -204,7 +205,6 @@ const nameAt = (battle: any, side: any, index: number) => {
 const shipLinkAt = (battle: any, side: any, index: number) => esc(nameAt(battle, side, index))
 const battleShipName = (ship: any) => ship.name
 const battleDefeated = (_battle: any, ship: any) => ship.hpEnd <= 0
-const requiredSunkForA = (count: number) => Math.ceil(count * 0.7)
 
 const equipmentLinkHtml = (id: number, _max: number | null = 12) => \`<i data-equip="\${id}">装备\${id}</i>\`
 const elink = (_kind: string, id: number, name: string) => \`<i data-id="\${id}">\${name}</i>\`

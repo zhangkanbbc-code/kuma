@@ -4,6 +4,8 @@ import test from 'node:test'
 
 import bgmModule from '../dist/shared/kcs-bgm.js'
 import heardModule from '../dist/shared/bgm-heard.js'
+import { EVENT_MAP_BGM } from '../dist/shared/event-map-bgm.js'
+import { USAGE_BGM_NAMES } from '../dist/shared/bgm-usage-names.js'
 import { joinBgmByDuration } from '../scripts/lib/bgm-duration-join.mjs'
 import {
   NOT_THE_SAME_SONG,
@@ -129,6 +131,29 @@ test('耳测层:每条都带得出日期，号在资源路径的取值范围内�
   assert.equal(heardBgmNameOf(162), '雪風の奇跡')
 })
 
+test('配曲反推层：只补前两层的空，每个号都真有往期配曲作依据，译名约物统一', () => {
+  const pack = JSON.parse(fs.readFileSync(new URL('../assets/lodes/kcwiki-bgm.json', import.meta.url), 'utf8')).data.battle
+  const used = new Set(EVENT_MAP_BGM.flatMap((archive) =>
+    archive.maps.flatMap((row) => [row.api_moving_bgm, ...row.api_map_bgm, ...row.api_boss_bgm])))
+  const entries = Object.entries(USAGE_BGM_NAMES)
+  assert.ok(entries.length >= 30)
+  for (const [key, name] of entries) {
+    const id = Number(key)
+    assert.ok(used.has(id), `${id} 在配曲留存里没有用处，反推不出名字`)
+    assert.ok(!/不明|!/.test(name), `${id}「${name}」`)
+    // 前两层有名字就轮不到它：重号说明有两种说法，要单独裁
+    assert.equal(pack[key], undefined, `${id} 与誊写层撞号`)
+    assert.equal(heardBgmNameOf(id), null, `${id} 与耳测层撞号`)
+    assert.equal(bgmSongName('battle', id, null, { battle: pack }), name)
+    assert.equal(bgmSongName('battle', id, null, { battle: { [key]: '誊写层后来收的' } }), '誊写层后来收的')
+    assert.equal(bgmSongName('port', id, {}, null) === name, false, `${id} 漏到了母港树`)
+  }
+  for (const rejected of EAR_REJECTED_BGM) assert.notEqual(USAGE_BGM_NAMES[rejected.id], rejected.wrongName)
+  // 157 / 158：wikiwiki 的使用箇所写反了，试听定案以誊写层为准
+  assert.equal(pack[157], 'ソロモンの夜')
+  assert.equal(pack[158], '島嶼海上輸送作戦')
+})
+
 test('耳测母港层:只补主数据的空,来路逐条写明,且与战斗树各算各的号', () => {
   assert.ok(HEARD_PORT_BGM_NAMES.length >= 1, '母港耳测层空了')
   const seen = new Set()
@@ -188,24 +213,71 @@ test('母港本地补名:官方连名字都没有的号才轮到它,主数据一
   }
 })
 
-test('活动图配曲留存:趁在场抄下的一手行,撤场后仍答得出,且不冒充常规图', async () => {
-  const { EVENT_MAP_BGM, archivedMapBgmOf } = (await import('../dist/shared/event-map-bgm.js'))
-    .default
-  assert.ok(EVENT_MAP_BGM.length >= 1)
+test('活动图配曲留存:活动期间的一手行,撤场后仍答得出,且不冒充常规图', async () => {
+  const { archivedMapBgmOf, eventMapBgmArchiveOf } = (await import('../dist/shared/event-map-bgm.js')).default
+  // 27（2014 夏）起每期都在，按区号连续
+  assert.deepEqual(EVENT_MAP_BGM.map((archive) => archive.area), EVENT_MAP_BGM.map((_, i) => 27 + i))
+  assert.ok(EVENT_MAP_BGM.length >= 36)
   for (const archive of EVENT_MAP_BGM) {
     assert.match(archive.capturedAt, /^\d{4}-\d{2}-\d{2}$/, `${archive.area} 没写抄自哪天`)
-    assert.ok(archive.areaName, `${archive.area} 没有区名`)
+    // 主数据里有几期的区名是占位符（※、●●●、2024冬イベ），不许原样抄进来
+    assert.match(archive.areaName, /[ぁ-んァ-ヶ一-龠A-Za-z]/, `${archive.area} 没有区名`)
+    assert.doesNotMatch(archive.areaName, /●|※|イベ|仮/, `${archive.area} 的区名是占位符`)
+    assert.doesNotMatch(archive.areaNameZh, /[ぁ-んァ-ヶ]/, `${archive.area} 的中文名还带假名`)
+    assert.match(archive.season, /^20\d\d (冬|春|早春|梅雨|夏|初秋|秋|秋冬)$/)
+    // 抄自哪天要落在这一期里：只有 46（2019 秋）与 49（2020 秋冬）开到了次年 1 月
+    const year = Number(archive.season.slice(0, 4)) + ([46, 49].includes(archive.area) ? 1 : 0)
+    assert.equal(Number(archive.capturedAt.slice(0, 4)), year, `${archive.area} 期抄自 ${archive.capturedAt}`)
     assert.ok(archive.maps.length >= 1)
+    assert.deepEqual(archive.maps.map((row) => row.mapId % 10), archive.maps.map((_, i) => i + 1), `${archive.area} 缺图`)
     for (const row of archive.maps) {
       // api_id 的构成是「区号×10 + 图号」，留存必须落在本区号段里，
       // 否则会在图鉴里顶替掉别的图的 BGM 行
       assert.equal(Math.floor(row.mapId / 10), archive.area, `${row.mapId} 不属于 ${archive.area} 区`)
-      for (const id of [row.api_moving_bgm, ...row.api_map_bgm, ...row.api_boss_bgm]) {
+      // 海图画面那一格 2017-10 才有字段，40 期起才有值；更早的是 0
+      assert.equal(row.api_moving_bgm > 0, archive.area >= 40, `${row.mapId} 的海图画面曲`)
+      // 37-1 没有 Boss
+      const boss = row.mapId === 371 ? [] : row.api_boss_bgm
+      for (const id of [...(archive.area >= 40 ? [row.api_moving_bgm] : []), ...row.api_map_bgm, ...boss]) {
         assert.ok(Number.isInteger(id) && id >= 1 && id <= 999, `${row.mapId} 的资源号 ${id} 越界`)
       }
     }
   }
-  // 本期五张图逐格钉死（2026-08-24 抄自主数据快照）
+  // 区号越大越晚，抄录日期也得一路往后；期名不许重
+  const dates = EVENT_MAP_BGM.map((archive) => archive.capturedAt)
+  assert.deepEqual([...dates].sort(), dates)
+  assert.equal(new Set(EVENT_MAP_BGM.map((archive) => archive.season)).size, EVENT_MAP_BGM.length)
+  // 后段海域开放前主数据里真实填过的占位行，与开放后换成的真行。收进来的必须是后者
+  const PLACEHOLDERS = {
+    415: ['0/1/1/2/2', '112/111/111/114/114'], 416: ['0/1/1/2/2', '112/114/114/113/113'], 417: ['0/1/1/2/2', '112/114/114/115/115'],
+    424: ['103/31/2/4/5', '122/123/123/99/99'], 425: ['94/11/31/27/21', '122/123/123/124/124'],
+    444: ['129/130/130/131/131', '137/135/135/136/136'], 445: ['129/130/130/131/131', '137/136/136/138/138'],
+    465: ['139/140/140/141/141', '149/147/147/150/150'], 466: ['142/141/141/144/144', '149/150/150/151/151'],
+    485: ['149/147/147/150/150', '158/157/157/159/159'], 486: ['145/148/148/147/147', '158/157/157/159/159'], 487: ['149/147/147/150/150', '158/159/159/160/160'],
+    494: ['1/1/1/1/1', '167/168/168/169/169'],
+    504: ['167/168/168/169/169', '178/179/179/180/180'], 505: ['167/168/168/169/169', '176/180/180/181/181'],
+    513: ['173/177/177/175/175', '186/185/185/187/187'], 522: ['182/184/184/185/185', '190/191/191/192/192'],
+    554: ['205/203/203/204/204', '213/211/211/212/212'], 555: ['205/206/206/207/207', '213/212/212/214/214'], 556: ['205/206/206/207/207', '213/214/214/215/215'],
+    594: ['240/241/241/243/243', '250/251/251/252/252'], 595: ['240/241/241/243/243', '251/252/252/253/253'],
+  }
+  const rowText = (row) => [row.api_moving_bgm, ...row.api_map_bgm, ...row.api_boss_bgm].join('/')
+  for (const [mapId, [placeholder, real]] of Object.entries(PLACEHOLDERS)) {
+    const kept = rowText(archivedMapBgmOf(Number(mapId)))
+    assert.notEqual(kept, placeholder, `${mapId} 收进来的是占位行`)
+    assert.equal(kept, real)
+  }
+  // 占位行只会照抄别的期或填老曲：没有任何新曲号的行只许是核过的这两张
+  const known = new Set()
+  const stale = []
+  for (const archive of EVENT_MAP_BGM) {
+    const rows = archive.maps.map((row) => [row.mapId, [row.api_moving_bgm, ...row.api_map_bgm, ...row.api_boss_bgm].filter(Boolean)])
+    for (const [mapId, ids] of rows) if (ids.every((id) => known.has(id))) stale.push(mapId)
+    for (const [, ids] of rows) for (const id of ids) known.add(id)
+  }
+  assert.deepEqual(stale, [315])
+  assert.equal(eventMapBgmArchiveOf(57).season, '2023 夏')
+  assert.equal(eventMapBgmArchiveOf(6), null)
+  // 62 期五张图逐格钉死（2026-08-24 抄自主数据快照）
   assert.deepEqual(archivedMapBgmOf(623), {
     mapId: 623,
     api_moving_bgm: 275,
@@ -410,6 +482,7 @@ test('字形总校:两张裁定台账都不许留过期条目——名字改了�
     ...Object.values(pack),
     ...HEARD_BGM_NAMES.map((e) => e.name),
     ...HEARD_PORT_BGM_NAMES.map((e) => e.name),
+    ...Object.values(USAGE_BGM_NAMES),
   ])
   // 台账的键是**我们的写法**：哪天那个名字被改掉，台账那条就成了死条目，
   // 而死条目的害处不是没用——是它会让「已裁」的账看起来还在，掩住新的分歧
@@ -421,6 +494,7 @@ test('字形总校:两张裁定台账都不许留过期条目——名字改了�
   const rows = [
     ...Object.entries(pack).map(([id, name]) => ({ layer: '拆包层', tree: 'battle', id: Number(id), name })),
     ...HEARD_BGM_NAMES.map((e) => ({ layer: '耳测战斗层', tree: 'battle', id: e.id, name: e.name })),
+    ...Object.entries(USAGE_BGM_NAMES).map(([id, name]) => ({ layer: '配曲反推层', tree: 'battle', id: Number(id), name })),
     ...HEARD_PORT_BGM_NAMES.map((e) => ({ layer: '耳测母港层', tree: 'port', id: e.id, name: e.name })),
   ]
   const audit = auditBgmNames(reference, rows)
@@ -627,6 +701,7 @@ test('曲名里不许出现繁体「擊」——日文官方一律用新字体�
   const rows = [
     ...Object.entries(pack).map(([id, name]) => [`battle/${id}`, name]),
     ...HEARD_BGM_NAMES.map((e) => [`耳测 battle/${e.id}`, e.name]),
+    ...Object.entries(USAGE_BGM_NAMES).map(([id, name]) => [`反推 battle/${id}`, name]),
     ...HEARD_PORT_BGM_NAMES.map((e) => [`耳测 port/${e.id}`, e.name]),
   ]
   for (const [where, name] of rows) {
@@ -722,9 +797,12 @@ test('按号试听:曲名走那一份收口,播放走既有的那条链,不新�
   // 誊写层没有的号落到耳测层——同一条 bgmSongName，不是这里另写的一份查表
   mg.typeBgmNo(62)
   assert.match(mg.probeHtml(), /♪ 水底から/)
-  // 三层都没有的号如实只报编号，绝不编
+  // 再没有就看配曲反推层
   mg.typeBgmNo(280)
-  assert.match(mg.probeHtml(), /♪ #280/)
+  assert.match(mg.probeHtml(), /♪ フランス海軍第一巡洋戦隊の抜錨/)
+  // 各层都没有的号如实只报编号，绝不编
+  mg.typeBgmNo(279)
+  assert.match(mg.probeHtml(), /♪ #279/)
 
   // 档案实物优先：留下来的那一份是零联网的，词条也该标出来
   const kept = mountMgstate({

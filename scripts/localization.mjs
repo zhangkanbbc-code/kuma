@@ -16,6 +16,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { loadStart2MasterArray } from './lib/start2.mjs'
+import { EVENT_MAP_BGM } from '../src/shared/event-map-bgm.ts'
 import { parseLuaTable } from './lib/kcwiki-lua.mjs'
 
 const KCWIKI_RAW = (title) =>
@@ -290,6 +291,21 @@ const preserveRetiredMaps = (entities, previous) => {
   return kept
 }
 
+/**
+ * 往期活动区的名字：主数据里早已撤场，累积续存那一层只到开始攒的那年，而且只有字形降级
+ *（「归ってきた镇守府秋刀鱼祭り」）。活动名与配曲留存放在同一张表里（shared/event-map-bgm），
+ * 这里照它补齐并换成译好的中文。当前主数据里还在的区不碰。
+ */
+export const applyPastEventAreas = (mapArea, liveAreaIds) => {
+  let applied = 0
+  for (const { area, areaName, areaNameZh } of EVENT_MAP_BGM) {
+    if (liveAreaIds.has(area)) continue
+    mapArea[area] = { ja: areaName, zh: areaNameZh, source: 'kuma-supplement' }
+    applied++
+  }
+  return applied
+}
+
 export const fetchLocalization = async (root) => {
   // ---- 日文原名与 id 空间：游戏一手（api_start2 快照）----
   const master = {
@@ -413,6 +429,7 @@ export const fetchLocalization = async (root) => {
     if (Number(area?.api_id) > 0) put(entities.mapArea, area.api_id, area.api_name, '', 'derived')
   }
   const retired = preserveRetiredMaps(entities, previousEntities(root))
+  applyPastEventAreas(entities.mapArea, new Set(master.mapAreas.map((area) => Number(area?.api_id))))
 
   for (const type of master.shipTypes) {
     const fix = SHIPTYPE_ZH_FIXES[type.api_id]

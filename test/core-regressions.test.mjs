@@ -4785,13 +4785,18 @@ test('every full-refresh module runs its rebuild through the view-state-preservi
     const source = fs.readFileSync(new URL(`../src/renderer/modules/${module}.ts`, import.meta.url), 'utf8')
     assert.match(source, DOORS, `${module} must preserve view state around full refreshes`)
   }
+  // 设置页自己裹 withViewStateKept，换 DOM 那一下也得走防重入的门
+  const settings = fs.readFileSync(new URL('../src/renderer/modules/yu.ts', import.meta.url), 'utf8')
+  assert.match(settings, /swapPaneHtml\(pane, `<div class="yu-app">/)
+  assert.doesNotMatch(settings, /pane\.innerHTML = /)
   // 闸门本身的两条纪律，错了都不报错、只是界面停在旧状态或监听叠加：
   const kernel = fs.readFileSync(new URL('../src/renderer/kernel.ts', import.meta.url), 'utf8')
   // (1) 闸门必须真的把重建裹进 withViewStateKept，不能只做字符串比较就直接换 DOM
   assert.match(
     kernel,
-    /commitPaneHtml[\s\S]{0,400}?withViewStateKept\(root, \(\) => \{[\s\S]{0,40}?root\.innerHTML = html/,
+    /export const commitPaneHtml[\s\S]{0,500}?withViewStateKept\(root, \(\) => \{[\s\S]{0,40}?swapHtml\(root, html\)/,
   )
+  assert.match(kernel, /const swapHtml = [\s\S]{0,160}?root\.innerHTML = html/)
   // (2) 记忆按 root 元素弱引用：重试装配换了新面板元素，记忆必须自然作废
   //     （mu.ts freshPane 换元素，不换的话新面板是空的、却被判成「没变」而永远不画）
   assert.match(kernel, /const committedHtml = new WeakMap<HTMLElement, Map<string, string>>\(\)/)

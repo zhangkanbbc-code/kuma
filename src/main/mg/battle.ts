@@ -16,7 +16,7 @@ import type {
   BattleView,
   RankPrediction,
 } from '../../shared/mg-types'
-import { requiredSunkForA } from '../../shared/battle-rank'
+import { requiredSunkForA, soloShipDown } from '../../shared/battle-rank'
 import { specialAttackSegmentOrder } from '../../shared/fleet-special-attack'
 
 export interface FleetEquipmentContext {
@@ -1221,7 +1221,12 @@ const predictRankWith = (
   const f = fShips.filter(alive)
   const e = eShips.filter(alive)
   const sumStart = (list: BattleShipView[]) => list.reduce((acc, s) => acc + s.hpStart, 0)
-  const sumTaken = (list: BattleShipView[]) => list.reduce((acc, s) => acc + Math.max(0, s.hpStart - s.hpEnd), 0)
+  // 承伤按全队合计的「开战 − 战后」算，不逐舰截零：损管把一舰拉得比开战时高，
+  // 多出来的血抵得掉别舰的伤（kcmemo：「味方終了時HP >= 味方開始時HP」即完全勝利，
+  // 并注明「ダメコンにより開始時より大きくなることがある」；wikiwiki 空襲戦一节同义）。
+  // 净回血时合计止于 0：照公式字面损害率会是负数、敌方无伤也算 B，没有实战样本，不跟。
+  const sumTaken = (list: BattleShipView[]) =>
+    Math.max(0, list.reduce((acc, s) => acc + s.hpStart - s.hpEnd, 0))
   const fStart = sumStart(f) || 1
   const eStart = sumStart(e) || 1
   const fTaken = sumTaken(f)
@@ -1242,8 +1247,9 @@ const predictRankWith = (
   // 「敌全灭 + 零承伤」原样套上去，等于把这两类节点无条件排除在完全胜利之外。
   // 2026-08-28 用户在 62-5 途中空袭点实测：我方承伤 0，游戏结算画面给
   // 「完全勝利!!S」，而kuma只报了普通 S。所以这一路只看我方这半边。
+  // 空袭战的评级不看沉没（kcmemo），完全胜利也一样只看合计承伤。
   const perfect = airRaid
-    ? fSunk === 0 && fTaken === 0
+    ? fTaken === 0
     : fSunk === 0 && fTaken === 0 && e.length > 0 && eSunk >= e.length
   const base = { fGauge, fTaken, eGauge, fSunk, fCount: f.length, eSunk, eCount: e.length, perfect }
 
@@ -1277,15 +1283,15 @@ const predictRankWith = (
     if (eSunk >= e.length && e.length > 0) return { rank: 'S', sure: true, ...base }
     if (e.length > 1 && eSunk >= requiredSunkForA(e.length)) return { rank: 'A', sure: true, ...base }
     if (e[0] && isDefeated(e[0])) return { rank: 'B', sure: true, ...base }
-    if (eGauge > fGauge * 2.5) return { rank: 'B', sure: false, ...base }
-    if (eGauge > fGauge * 0.9) return { rank: 'C', sure: false, ...base }
-    return { rank: 'D', sure: false, ...base }
+  } else if (e[0] && isDefeated(e[0]) && fSunk < eSunk) {
+    // 有舰沉没时全歼也只走这一条：沉得不比敌方少，就得看下面的战果比。
+    return { rank: 'B', sure: false, ...base }
   }
-  if (eSunk >= e.length && e.length > 0) return { rank: 'B', sure: false, ...base }
-  if (e[0] && isDefeated(e[0]) && fSunk < eSunk) return { rank: 'B', sure: false, ...base }
+  if (soloShipDown(f)) return { rank: 'D', sure: false, ...base }
   if (eGauge > fGauge * 2.5) return { rank: 'B', sure: false, ...base }
   if (eGauge > fGauge * 0.9) return { rank: 'C', sure: false, ...base }
-  return { rank: fGauge >= 80 ? 'E' : 'D', sure: false, ...base }
+  // E 与损害率无关：有舰沉没、且只剩一艘。
+  return { rank: fSunk > 0 && f.length - fSunk === 1 ? 'E' : 'D', sure: false, ...base }
 }
 
 /** 通常出击：只把真实沉没计入胜负条件。 */

@@ -16,6 +16,7 @@ import {
   bgmUsagePlaces,
   buildBgmUsage,
   mapBgmEntriesOf,
+  orderBgmMaps,
   parseBgmUsageKey,
 } from '../dist/shared/bgm-usage.js'
 import { EVENT_MAP_BGM } from '../dist/shared/event-map-bgm.js'
@@ -125,7 +126,7 @@ test('海域页叫法：与改动前 mapBgmLineHtml 的拼法逐张图一致', (
   assert.deepEqual(bgmSlotLabels(['map-day', 'boss-day', 'boss-night']), ['昼战', 'Boss'])
 })
 
-test('反查：当前配法、留存里的旧配法、手抄留存、家具各归各位', () => {
+test('反查：当前配法、留存里的旧配法、往期留存、家具各归各位', () => {
   const history = [
     span(1, 11, 'map-day', 1, 100, 500, 600), // 秋刀鱼开始前 1-1 道中昼战是 1，留存里收口了
     span(2, 11, 'map-day', 76, 600, 900),
@@ -153,28 +154,28 @@ test('反查：当前配法、留存里的旧配法、手抄留存、家具各�
   // 1 号：1-1 海图当前在用；1-1 道中昼战是曾用
   const u1 = usage.get('battle:1')
   assert.deepEqual(u1.maps[0].slots.map((s) => [s.slot, s.current]), [['moving', true], ['map-day', false]])
-  // 124：留存里 63-1 Boss 曾用 ＋ 手抄留存的 62-5 Boss（62 期整期都不在主数据和留存里）
+  // 124：留存里 63-1 Boss 曾用 ＋ 往期留存的 42-5（2018 初秋，这首的初出）与 62-5 Boss
   const u124 = usage.get('battle:124')
-  assert.deepEqual(u124.maps.map((m) => m.mapId), [625, 631])
-  assert.ok(u124.maps[0].slots.every((s) => s.archived && !s.current && s.firstSeen == null))
-  assert.ok(u124.maps[1].slots.every((s) => !s.archived && !s.current && s.lastSeen === 400))
+  assert.deepEqual(u124.maps.map((m) => m.mapId), [425, 625, 631])
+  assert.ok(u124.maps.slice(0, 2).every((m) => m.slots.every((s) => s.archived && !s.current && s.firstSeen == null)))
+  assert.ok(u124.maps[2].slots.every((s) => !s.archived && !s.current && s.lastSeen === 400))
   // 家具：母港树，键带树名，不与战斗树同号混
   assert.deepEqual(usage.get('port:127').furniture, [16, 98])
-  assert.equal(usage.get('battle:127'), undefined)
-  assert.equal(bgmUsagePlaces(u124), 2)
+  assert.deepEqual(usage.get('battle:127').furniture, [])
+  assert.equal(bgmUsagePlaces(u124), 3)
   assert.equal(bgmUsagePlaces(usage.get('port:127')), 2)
   assert.equal(bgmUsagePlaces(null), 0)
 })
 
-test('反查：手抄留存只补前两份都没有的图；留存里有这张图就以留存为准', () => {
+test('反查：往期留存只补前两份都没有的图；留存里有这张图就以留存为准', () => {
   const usage = buildBgmUsage({
     master: [],
     history: [span(1, 625, 'boss-day', 999, 10, 20, 30)],
     archive: EVENT_MAP_BGM.flatMap((a) => a.maps),
   })
-  assert.deepEqual(usage.get('battle:124'), undefined, '62-5 在留存里有记录，手抄的 124 不再补')
+  assert.deepEqual(usage.get('battle:124').maps.map((m) => m.mapId), [425], '62-5 在留存里有记录，往期留存的 124 不再补')
   assert.deepEqual(usage.get('battle:999').maps[0].mapId, 625)
-  assert.ok(usage.get('battle:276').maps.some((m) => m.mapId === 621), '62-1 留存里没有，照手抄补')
+  assert.ok(usage.get('battle:276').maps.some((m) => m.mapId === 621), '62-1 留存里没有，照往期留存补')
 })
 
 test('反查：一首曲又配回原来那一格，只按当前那段算，不再列成曾用', () => {
@@ -192,6 +193,60 @@ test('键：两棵树各一套号，解析只认合法的键', () => {
   for (const bad of ['battle:0', 'battle:1000', 'ship:1', '76', '', null, undefined]) {
     assert.equal(parseBgmUsageKey(bad), null, `${bad}`)
   }
+})
+
+test('用处的排法：常规海域按图号在前，活动海域从最近一期往回排', () => {
+  const maps = [301, 302, 11, 625, 621, 65, 324].map((mapId) => ({ mapId, slots: [] }))
+  assert.deepEqual(orderBgmMaps(maps).map((map) => map.mapId), [11, 65, 621, 625, 324, 301, 302])
+  assert.equal(maps[0].mapId, 301, '不改传进来的数组')
+  // 抽屉、目录行、悬停卡三处都得走这一份
+  const ji = fs.readFileSync(new URL('../src/renderer/modules/ji.ts', import.meta.url), 'utf8')
+  assert.equal(ji.match(/orderBgmMaps\(/g)?.length, 3)
+})
+
+// ---- 图鉴 BGM 抽屉：图名与词条两个函数原样切出来跑 ----
+test('BGM 抽屉：往期活动图标期名、不给打不开的链接；图鉴里有这一页的照给', () => {
+  const ji = fs.readFileSync(new URL('../src/renderer/modules/ji.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+  const cut = (from, to) => {
+    const start = ji.indexOf(from)
+    const end = ji.indexOf(to, start)
+    assert.ok(start >= 0 && end > start, `ji.ts 锚点要跟着改：${from}`)
+    return ji.slice(start, end)
+  }
+  const out = buildSync({
+    stdin: {
+      contents: `import { bgmSlotLabels, type BgmMapUse, type BgmSlotUse } from './src/shared/bgm-usage'
+import { eventMapBgmArchiveOf } from './src/shared/event-map-bgm'
+import { mapAreaOf, mapCodeOf } from './src/shared/map-id'
+const esc = (value: unknown) => \`\${value}\`
+const fmtDate = (ts: number) => \`D\${ts}\`
+const fmtMonthDay = (ts: number) => \`M\${ts}\`
+const entityNamePlain = (_domain: string, _id: number, name: string) => name
+const elink = (type: string, id: number, text: string) => \`<a \${type}:\${id}>\${text}</a>\`
+let mapInfos: any[] = []
+export const setMapInfos = (infos: any[]) => { mapInfos = infos }
+${cut('const bgmMapLabel = ', '/** 目录行副标题')}
+${cut('const bgmMapPillsHtml = ', 'const bgmDrawerHtml = ')}
+export { bgmMapNameHtml, bgmMapPillsHtml }`,
+      resolveDir: fileURLToPath(new URL('..', import.meta.url)),
+      loader: 'ts',
+    },
+    bundle: true, write: false, format: 'cjs', platform: 'node',
+  }).outputFiles[0].text
+  const mod = { exports: {} }
+  new Function('module', 'exports', out)(mod, mod.exports)
+  const { bgmMapNameHtml, bgmMapPillsHtml, setMapInfos } = mod.exports
+  const usage = buildBgmUsage({ master: [], history: [span(1, 631, 'boss-day', 235, 300, 400, 500)], archive: EVENT_MAP_BGM.flatMap((a) => a.maps) })
+  const [old, recorded] = usage.get('battle:235').maps
+  assert.equal(old.mapId, 577)
+  assert.equal(bgmMapNameHtml(old), '57-7')
+  assert.equal(bgmMapPillsHtml(old, 100), '<span class="own-pill past" title="取自 2023-09-22 的游戏基础数据">Boss 2023 夏</span>')
+  // 本机见过这张图（账本归档里有）就照给链接
+  setMapInfos([{ api_id: 577, api_name: '図名' }])
+  assert.equal(bgmMapNameHtml(old), '<a map:577>57-7 図名</a>')
+  // 本机留存里的撤场图：归档可能还在读，链接照旧给，日子照旧是最后见到的那天
+  assert.equal(bgmMapNameHtml(recorded), '<a map:631>63-1</a>')
+  assert.match(bgmMapPillsHtml(recorded, 100), />Boss 昼 ～M400</)
 })
 
 // ---- 账本：observeMapBgm / queryMapBgmHistory 原样切出来，对着内存库跑真 SQL ----
