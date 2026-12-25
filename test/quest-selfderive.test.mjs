@@ -1515,17 +1515,18 @@ test('编成：具名舰组的数量恒为 1——跟在舰名串后面的数字
 
 test('编成：仲裁台账只裁它写明的那一条，依据写在表里', () => {
   const ledger = fleet.FLEET_ARBITRATED
-  assert.ok(ledger[1025]?.noFlagship, '1025 的仲裁条目没了')
+  assert.ok(ledger[1025]?.goal, '1025 的仲裁条目没了')
   for (const [questId, entry] of Object.entries(ledger)) {
-    assert.ok(entry.why.length > 60, `${questId} 的仲裁没写依据`)
-    assert.ok(entry.drop || entry.noFlagship || entry.keep, `${questId} 三种裁法一个都没写，等于没裁`)
+    if (entry.goal) assert.ok(entry.jp?.length > 20, `${questId} 照原文写的门没留日文原文`)
+    else assert.ok(entry.why.length > 60, `${questId} 的仲裁没写依据`)
+    assert.ok(entry.drop || entry.goal || entry.keep, `${questId} 三种裁法一个都没写，等于没裁`)
   }
-  // 裁定的是「旗舰那一维拆掉」，不是整条不做：队里得有白雪改二这件事仍然在判
+  // 照日文原文写整道门：白雪改二当旗舰，外加另一艘吹雪型；正文写成什么样都不影响
   const ruled = fleet.deriveFleetRule(1025, 'B208', '以“白雪改二”旗舰的精锐舰队出击', '', fleetCtx)
-  assert.ok(ruled.fleetGoal.groups.every((group) => !group.flagship))
-  assert.equal(ruled.approx, true)
-  assert.equal(passesShips(ruled.fleetGoal, [[201, 2], [623, 2]]), true, '不作旗舰也该过')
-  assert.equal(passesShips(ruled.fleetGoal, [[201, 2], [202, 2]]), false, '队里没有白雪改二也放行了')
+  assert.equal(ruled.approx, false)
+  assert.equal(passesShips(ruled.fleetGoal, [[986, 2, 12], [9, 2, 12]]), true)
+  assert.equal(passesShips(ruled.fleetGoal, [[9, 2, 12], [986, 2, 12]]), false, '白雪改二不在旗舰位也放行了')
+  assert.equal(passesShips(ruled.fleetGoal, [[986, 2, 12]]), false, '白雪改二一个人把两格都占了')
   // 同一句式、没有仲裁条目的那条仍按正文读——表没有悄悄改写解析器
   const plain = fleet.deriveFleetRule(999999, 'ZZ99', '以“白雪改二”旗舰的精锐舰队出击', '', fleetCtx)
   assert.equal(plain.fleetGoal.groups[0].flagship, true)

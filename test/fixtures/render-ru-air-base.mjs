@@ -41,7 +41,11 @@ const AIR_BASE_PLANE = cut(
   'airBasePlaneHtml',
 )
 
+// 沙盘的虚拟实例号怎么解，引真的那一份
+const SANDBOX_LOADOUT = path.join(ROOT, 'src', 'shared', 'sandbox-loadout.ts').replace(/\\/g, '/')
+
 const HARNESS = `
+import { slotitemById } from '${SANDBOX_LOADOUT}'
 type AirBaseSquad = any
 type AirSlots = any
 interface AirPower { basic: number; min: number; max: number }

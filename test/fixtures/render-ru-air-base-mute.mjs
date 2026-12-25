@@ -48,6 +48,8 @@ const SANDBOX_TAB_ID = -1
 const BERTH_TAB_ID = -2
 const SANDBOX_CAP = 6
 const sandboxDeck = () => ({ ships: [] })
+const onSandboxChange = () => {}
+const bindSandboxEquip = () => {}
 const berthFlagshipOf = () => null
 const fleetShips = (deck: any) => deck.ships
 const scopeShips = fleetShips

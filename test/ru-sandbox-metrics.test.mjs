@@ -6,7 +6,7 @@ import test from 'node:test'
 import {
   SANDBOX_DECK_ID, renderMetrics, renderSandboxHeader, setLedger, setMaster, shipOf,
 } from './fixtures/render-ru-verdict.mjs'
-import { renderRow, reset as resetRow } from './fixtures/render-ru-row.mjs'
+import { renderRow, reset as resetRow, setAdjusted } from './fixtures/render-ru-row.mjs'
 
 test('沙盘抬头摆出与真实舰队同一套合计度量，空沙盘不凭空出芯片', () => {
   setMaster({ ships: { 101: { name: '甲' }, 102: { name: '乙' } } })
@@ -71,4 +71,15 @@ test('沙盘里的舰卡不演退场，也不打乱真实舰队那张卡的离�
   const again = renderRow(SHIP)
   assert.match(again, /退避中，返港前不再参战/)
   assert.doesNotMatch(again, /leaving/)
+})
+
+test('「已换装备」只挂在沙盘那一行，同一艘在真实舰队里不挂', () => {
+  const SHIP = { id: 102, shipId: 2 }
+  const SANDBOX = { id: SANDBOX_DECK_ID, name: '沙盘编成', ships: [102] }
+  resetRow({ names: { 2: '鈴谷改二' } })
+  assert.doesNotMatch(renderRow(SHIP, { deck: SANDBOX }), /已换装备/)
+  setAdjusted([102])
+  assert.match(renderRow(SHIP, { deck: SANDBOX }), /已换装备/)
+  assert.doesNotMatch(renderRow(SHIP), /已换装备/)
+  setAdjusted([])
 })

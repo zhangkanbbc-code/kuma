@@ -61,7 +61,11 @@ const SANDBOX_CONSTS = ['SANDBOX_DECK_ID', 'SANDBOX_CAP']
   })
   .join('\n')
 
+// 沙盘的虚拟实例号怎么解，引真的那一份
+const SANDBOX_LOADOUT = path.join(ROOT, 'src', 'shared', 'sandbox-loadout.ts').replace(/\\/g, '/')
+
 const HARNESS = `
+import { slotitemById } from '${SANDBOX_LOADOUT}'
 import {
   ESCORT_FLAGSHIP_INDEX,
   FLAGSHIP_INDEX,
@@ -81,6 +85,9 @@ export const mg: any = {
   combinedFlag: 0,
   sortie: null,
 }
+const deckShips = (deck: any): any[] => deck.ships.filter((id: number) => id > 0).map((id: number) => mg.ships[id]).filter(Boolean)
+// 任务反查那一行另有用例（sandbox-loadout），这里只看度量
+const fleetQuestHtml = () => ''
 
 const ENT: any = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
 const esc = (v: unknown): string => String(v ?? '').replace(/[&<>"']/g, (c: string) => ENT[c])

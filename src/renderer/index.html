@@ -5347,6 +5347,9 @@
     /* 只收分心卡的留白，舰名、血条、徽记与判定内容仍完整保留。 */
     body.kuma-distract .mod-di .di-app .brow { min-height: 26px; padding-block: 1px; }
     body.kuma-distract .mod-di .brow .nm > .ship-thumb { width: 26px; height: 18px; }
+    /* 26px 也是窄框，取景值与 battle-replay.css 的 22px 档同一组（判据见那里） */
+    body.kuma-distract .mod-di .brow .nm > .ship-thumb img { object-position: 64% center; }
+    body.kuma-distract .mod-di .brow .nm > .ship-thumb.abyss img { object-position: 70% center; }
     body.kuma-distract .mod-di .di-app .trail { padding-block: 4px; }
     body.kuma-distract .mod-di .verdict { padding-block: 4.5px; gap: 5px; }
     body.kuma-distract .mod-di .airline { padding-block: 3px; row-gap: 4px; }
@@ -7015,6 +7018,35 @@
       color: var(--dim); font-size: 11px; cursor: pointer; opacity: .55;
     }
     .fleet-skin .ship.in-sandbox:hover .sand-out { opacity: 1; }
+    /* 沙盘换装备：展开行里每格一行，名字那一截点开就是装备浮层 */
+    .fleet-skin .who > span em.sand-adj {
+      padding: 0 4px; border: 1px solid var(--tint-night-sandbox-line); border-radius: 3px;
+      font: 8.5px/1.4 var(--sans); white-space: nowrap;
+    }
+    .fleet-skin .sand-eq-h .pf-btn { padding: 2px 9px; font-size: 10.5px; }
+    .fleet-skin .sand-eqs { display: flex; flex-direction: column; gap: 4px; }
+    .fleet-skin .sand-eq-h { display: flex; align-items: center; gap: 8px; min-height: 20px; font-size: 10.5px; color: var(--dim); }
+    .fleet-skin .sand-eq { gap: 6px; }
+    .fleet-skin .sand-eq .k { flex: none; width: 48px; color: var(--dim); font-size: 10.5px; }
+    .fleet-skin .sand-eq .k i { margin-left: 3px; font: normal 9px var(--mono); color: var(--dim); }
+    .fleet-skin .sand-eq-pick {
+      flex: 0 1 260px; min-width: 0; display: inline-flex; align-items: center; gap: 6px; padding: 2px 7px;
+      border: 1px solid var(--line); border-radius: 4px; background: var(--bg2);
+      color: var(--text); font-size: 11.5px; text-align: left; cursor: pointer;
+    }
+    .fleet-skin .sand-eq-pick > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .fleet-skin .sand-eq-pick .equip-icon { flex: none; }
+    .fleet-skin .sand-eq-pick:hover { border-color: var(--accent); }
+    .fleet-skin .sand-eq-pick.empty { color: var(--dim); }
+    .fleet-skin .sand-eq select {
+      flex: none; padding: 2px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg2);
+      color: var(--sub); font: 10px var(--mono); cursor: pointer;
+    }
+    .fleet-skin .sand-eq select:hover { border-color: var(--accent); }
+    .fleet-skin .sand-eq-star.on { color: var(--gold); }
+    .fleet-skin .sand-eq-alv.on { color: var(--air); }
+    .fleet-skin .sand-eq-x { flex: none; padding: 0 4px; border: 0; background: transparent; color: var(--dim); font-size: 12px; cursor: pointer; }
+    .fleet-skin .sand-eq-x:hover { color: var(--bad); }
     .fleet-skin .sand-out:hover { color: var(--bad); border-color: var(--tint-abyss-active-line); background: color-mix(in srgb, var(--glow-abyss) 10%, transparent); }
     /* 泊地修理：工作舰当旗舰时，母港里按入渠速度悄悄回血的那一套。
        这一页全是推算（游戏零报文），所以估算列自己带一枚「估算」小字，
@@ -8945,11 +8977,11 @@
     }
     /* 鉴 · 敌编成批量拉取 */
     .mod-ji .pf-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 2px 0 6px; }
-    .mod-ji .pf-btn {
+    .mod-ji .pf-btn, .fleet-skin .pf-btn {
       font: inherit; font-size: 11.5px; color: var(--text); background: var(--bg0);
       border: 1px solid var(--line); border-radius: 4px; padding: 4px 12px; cursor: pointer;
     }
-    .mod-ji .pf-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+    .mod-ji .pf-btn:hover:not(:disabled), .fleet-skin .pf-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
     .mod-ji .pf-btn:disabled { opacity: .6; cursor: default; }
     .mod-ji .pf-note { font-size: 10px; color: var(--dim); }
     /* 鉴 · 活动卷归档 */
@@ -9730,6 +9762,38 @@
     #ji-lab-suggest .ls-foot {
       padding: 4px 9px; border-top: 1px solid var(--line); color: var(--dim); font-size: 9.5px;
     }
+    /* 沙盘换装备的装备浮层。同样挂在 body 上（理由同上面的联想下拉） */
+    #sandbox-equip-picker {
+      display: none; position: fixed; z-index: 1250; width: min(340px, calc(100vw - 8px)); overflow: hidden;
+      border: 1px solid var(--line); border-radius: 6px; background: var(--bg1);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, .45);
+    }
+    #sandbox-equip-picker.open { display: block; }
+    #sandbox-equip-picker .sp-search { padding: 7px 8px 5px; }
+    #sandbox-equip-picker .sp-search input {
+      width: 100%; box-sizing: border-box; padding: 4px 8px; border: 1px solid var(--line); border-radius: 4px;
+      background: var(--bg2); color: var(--text); font-size: 11.5px;
+    }
+    #sandbox-equip-picker .sp-types { display: flex; flex-wrap: wrap; gap: 3px; padding: 0 8px 6px; border-bottom: 1px solid var(--line-soft); }
+    #sandbox-equip-picker .sp-types button {
+      display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 22px; padding: 0 3px;
+      border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--sub); font-size: 10.5px; cursor: pointer;
+    }
+    #sandbox-equip-picker .sp-types button:hover { border-color: var(--line); }
+    #sandbox-equip-picker .sp-types button.on { border-color: var(--accent); color: var(--text); }
+    #sandbox-equip-picker .equip-icon { flex: none; width: 17px; height: 17px; font-size: 8.5px; }
+    #sandbox-equip-picker .sp-list { height: 264px; overflow-y: auto; }
+    #sandbox-equip-picker .sp-row { display: flex; align-items: center; gap: 6px; padding: 4px 9px; font-size: 11.5px; cursor: pointer; }
+    #sandbox-equip-picker .sp-row b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-weight: 600; }
+    #sandbox-equip-picker .sp-row em { flex: none; font: normal 10px var(--mono); }
+    #sandbox-equip-picker .sp-row .star { color: var(--gold); }
+    #sandbox-equip-picker .sp-row .alv { color: var(--air); }
+    #sandbox-equip-picker .sp-row i { margin-left: auto; flex: none; font-style: normal; font-size: 9.5px; color: var(--dim); }
+    #sandbox-equip-picker .sp-row.none b { color: var(--dim); font-weight: 400; }
+    #sandbox-equip-picker .sp-row.now { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+    #sandbox-equip-picker .sp-row:hover { background: rgba(255, 255, 255, .05); }
+    #sandbox-equip-picker .sp-row.on { background: color-mix(in srgb, var(--tint-accent-suggestion) 14%, transparent); }
+    #sandbox-equip-picker .sp-note { padding: 8px 9px; color: var(--dim); font-size: 10px; }
     .mod-ji .today-summary {
       display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px 12px;
       padding: 0 12px 9px; color: var(--dim); font-size: 10.5px;
@@ -12354,6 +12418,7 @@
       border: 1px solid var(--tint-ok-line); border-radius: 5px; background: var(--tint-ok-reward); font-size: 10px;
     }
     .mod-qn .reward-ship .ship-thumb { width: 28px; height: 24px; }
+    .mod-qn .reward-ship .ship-thumb img { object-position: 64% center; }
     .mod-qn .reward-ship b { color: var(--gold); font: 10px var(--mono); }
     .mod-qn .reward-advice { margin-bottom: 9px; padding: 9px 10px; }
     .mod-qn .q-chain > h4 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

@@ -78,7 +78,11 @@ const SORTIE_ESCAPE = abs('src', 'shared', 'sortie-escape.ts')
 const FLEET_LOS33_CORE = abs('src', 'shared', 'fleet-los33.ts')
 const KCNAV = abs('src', 'shared', 'kcnav-routing.ts')
 
+// 沙盘的虚拟实例号怎么解，引真的那一份
+const SANDBOX_LOADOUT = path.join(ROOT, 'src', 'shared', 'sandbox-loadout.ts').replace(/\\/g, '/')
+
 const HARNESS = `
+import { slotitemById } from '${SANDBOX_LOADOUT}'
 import { escapedShipsOf } from '${SORTIE_ESCAPE}'
 import { los33Of } from '${FLEET_LOS33_CORE}'
 import { KCNAV_STYPE_CODE, kcnavFleetComposition } from '${KCNAV}'
@@ -98,6 +102,7 @@ export const mg: any = {
   combinedFlag: 0,
   basic: { level: 0 },
 }
+const deckShips = (deck: any): any[] => deck.ships.filter((id: number) => id > 0).map((id: number) => mg.ships[id]).filter(Boolean)
 
 // 沙盘的成员在真代码里从 uiGet 读，这里由测试直接摆；包成 Deck 的形状照 sandbox-fleet。
 export const sandboxState: { ships: number[] } = { ships: [] }

@@ -50,6 +50,7 @@ ${cut(read('src/renderer/expedition-label.ts'), 'export const expeditionLabel ='
 const supplyIconHtml = () => ''
 const isCompactMode = () => false
 const qpTaskLabel = () => '远征'
+const isDelivered = () => false
 const FLAG_TEXT = () => ''
 export const lib = new Map()
 const questVerdicts = () => new Map()

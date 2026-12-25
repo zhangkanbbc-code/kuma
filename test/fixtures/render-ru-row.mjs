@@ -45,7 +45,11 @@ const SHIP_ROW = cut(
 
 const SORTIE_ESCAPE = path.join(ROOT, 'src', 'shared', 'sortie-escape.ts').replace(/\\/g, '/')
 
+// 沙盘的虚拟实例号怎么解，引真的那一份
+const SANDBOX_LOADOUT = path.join(ROOT, 'src', 'shared', 'sandbox-loadout.ts').replace(/\\/g, '/')
+
 const HARNESS = `
+import { slotitemById } from '${SANDBOX_LOADOUT}'
 import { escapedShipsOf } from '${SORTIE_ESCAPE}'
 
 type SortieEscapedShip = any
@@ -68,6 +72,8 @@ export const setSunkShipIds = (ids: number[]) => { sunkShipIds = ids }
 const isSunkInSortie = (rosterId: number) => sunkShipIds.includes(rosterId)
 const sunkEffectsEnabled = () => true
 const SANDBOX_DECK_ID = -1
+export const adjusted = new Set<number>() // 沙盘里换过装备的舰
+const sandboxAdjusted = (id: number) => adjusted.has(id)
 // 入渠与被弹开关（编队被弹与特色入渠，交接包 v2）：在渠格、开关与「按真实进度的血条宽」都给可设的桩
 export const dockById: Record<number, any> = {}
 const dockOf = (id: number) => dockById[id]
@@ -205,6 +211,12 @@ const DECK = { id: 1, name: '第一舰队', ships: [] }
 /** 渲染一行。`ship` 只写这条护栏关心的字段。 */
 export const renderRow = (ship, { deck = DECK, isFlag = false } = {}) =>
   loaded.shipRow(deck, { lv: 50, nowhp: 40, maxhp: 40, fuel: 0, bull: 0, slot: [], onslot: [], ...ship }, isFlag)
+
+/** 沙盘里换过装备的舰（sandboxAdjusted 的返回值）。逐例设置。 */
+export const setAdjusted = (ids) => {
+  loaded.adjusted.clear()
+  for (const id of ids) loaded.adjusted.add(id)
+}
 
 /** 编队状态着色：开关与逐舰判档结果（shipStateTone 的返回值）。逐例设置，reset 不动它。 */
 export const setFleetTone = (on, tones = {}) => loaded.setFleetTone(on, tones)

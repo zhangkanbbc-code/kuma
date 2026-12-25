@@ -155,7 +155,7 @@ Copyright (c) 2015-2021 poi contributors）的下列文件。移植文件均在�
 | `assets/lodes/kuma-abyss-voice.json` | 深海台词自补层：上游两家都没收录的深海舰形态，其台词的**中文译文**，外加对应的日文原文列 |
 | `assets/lodes/kuma-voice-zh.json` | 台词译文自补层：上游已有行但中文栏为空或照抄英文原文时叠上的**中文译文**，外加对应的上游日文原文 |
 | `src/shared/fit-bonus-corrections.ts` | 装备加成的修正台账：随包 kcwiki 底表某几行的数与日文一手对不上时，加载时叠一层补正 |
-| `src/shared/fit-bonus-supplement.ts` | 装备加成的自补层：随包底表整件没收的装备（mstId 566–588），按日文一手转写成第一方条目 |
+| `src/shared/fit-bonus-supplement.ts` | 装备加成的自补层：随包底表整件没收的装备（mstId 566–589），以英文 wiki（en.kancollewiki.net）各装备的加成子页为准、日文 wiki 对照，转写成第一方条目 |
 | `scripts/lib/fit-bonus-conflicts.mjs` | 装备加成的冲突台账：两份独立整理在同一格给了不同的数，逐条记下裁给谁 |
 | `src/shared/ship-stats-patches.ts` | 舰娘成长三维端点的补丁台账：随包 kcwiki 基座与该站「艦船最大値」不一致的 64 格，逐条记下取哪一侧与凭什么（另有 14 格挂牌复核、6 格三方皆缺） |
 | `src/shared/normal-map-bonus.ts` | 常规海图的特效舰台账：7-4 与 7-5 这两张图对哪些舰、在哪几个点位有多少攻击补正（常规图里有特效的只有这两张）；纯展示，不进任何伤害计算 |

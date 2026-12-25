@@ -90,6 +90,8 @@ export interface QpFleetGoalGroup {
   flagship?: boolean
   position?: number
   lv?: number
+  /** 等级上限（WA01「Lv.90以上～99以下」）；缺省 = 只有下限 */
+  lvMax?: number
   speedMin?: number
   speedMax?: number
   /** 「含旗舰/含具名舰」口径的伞组：允许与其他组共用同一艘舰，组间去重
@@ -227,8 +229,9 @@ export interface QpTrackerInfo {
 export type QpBlockReason =
   | 'periodStale' // 周期任务：受领确认还停在上一周期，得重新看一次任务页
   | 'notReceived' // 没观测到它在遂行中（未领取，或从没同步过任务页）
+  | 'completed' // 游戏已判完成、待领取：同样不再计数，但没有什么要玩家去处理
 
-export const QP_BLOCK_TEXT: Record<QpBlockReason, { label: string; how: string }> = {
+export const QP_BLOCK_TEXT: Record<Exclude<QpBlockReason, 'completed'>, { label: string; how: string }> = {
   periodStale: {
     label: '领取状态仍为上一周期',
     how: '请在游戏内打开一次任务页或重新领取，以恢复计数',
@@ -237,6 +240,13 @@ export const QP_BLOCK_TEXT: Record<QpBlockReason, { label: string; how: string }
     label: '未确认任务处于进行中',
     how: '请在游戏内领取任务并打开一次任务页',
   },
+}
+
+/** 沙盘里的一艘舰，随 qp:check-fleet 带给主进程——那边看不到沙盘。 */
+export interface QpSandboxShip {
+  mstId: number
+  lv: number
+  soku: number // 换过锅炉、涡轮就是换完之后的航速
 }
 
 // qp:check-fleet 的返回：questId → 编成条件由哪几支舰队满足
@@ -250,6 +260,12 @@ export type QpFleetCheck = Record<
     diffs?: QpFleetDeckDiff[]
     excludedDecks?: { deckId: number; reason: 'combined' | 'guerrilla' }[] // 常规出击编成检查跳过的舰队
     stateGoal?: QpStateGoalDiff
+    /**
+     * 沙盘那支的结论，不混进 decks／diffs：「当前编成满足条件」筛选、阵容记录
+     * 说的都是游戏里真有的舰队，混进去就成了拿试搭的队报「可以直接做」。
+     * 查询没带沙盘、或任务没有编成条件时不出。
+     */
+    sandbox?: { ok: boolean; diff?: QpFleetDeckDiff }
   }
 >
 

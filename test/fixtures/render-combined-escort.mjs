@@ -53,8 +53,8 @@ const HEADER_CHIPS = cutFrom(
 const BI_DECKS = cutFrom(
   bi,
   'const expeditionDecks = (): Deck[] =>',
-  '\nconst pickDeck = ',
-  '铉的 expeditionDecks / freeDecks',
+  '\nconst costReferenceShips = ',
+  '铉的 expeditionDecks / freeDecks / pickDeck',
 )
 // 状态本体（deckStatusHtml）与摆法（fleetStatusHtml）一起切：紧凑态把状态
 // 移交悬停卡之后，「联合第2舰队算不算待命」那句判断住在前者里。
@@ -92,7 +92,11 @@ const MG_WATCHED_KEYS = cutFrom(
   '铭的状态面板更新观察键',
 )
 
+// 沙盘的虚拟实例号怎么解，引真的那一份
+const SANDBOX_LOADOUT = path.join(ROOT, 'src', 'shared', 'sandbox-loadout.ts').replace(/\\/g, '/')
+
 const HARNESS = `
+import { slotitemById } from '${SANDBOX_LOADOUT}'
 import { fmtReturnClock } from ${JSON.stringify(path.join(ROOT, 'src/shared/return-clock.ts'))}
 import { normalizeExpeditionDispNo } from ${JSON.stringify(path.join(ROOT, 'src/renderer/expedition-name-index.ts'))}
 type Deck = any
@@ -106,6 +110,12 @@ export const mg: any = {
   combinedFlag: 0,
   sortie: null,
 }
+const deckShips = (deck: any): any[] => deck.ships.filter((id: number) => id > 0).map((id: number) => mg.ships[id]).filter(Boolean)
+// 沙盘默认是空的；要试它的用例直接往里塞舰
+const SANDBOX_DECK_ID = -1
+export const sandboxShips: number[] = []
+const sandboxDeck = () => ({ id: SANDBOX_DECK_ID, mission: [0, 0, 0, 0], ships: [...sandboxShips] })
+export const state: any = { deckId: null }
 
 // 规划器的两项用户偏好（保护某队 / 排除某舰）与联合无关，给空表；
 // 用例要试它们的时候直接往这上面写。
@@ -160,6 +170,8 @@ export {
   deckStatusHtml,
   fleetStatusHtml,
   freeDecks,
+  pickDeck,
+  deckName,
   expeditionChipState,
   availableShips,
   renderConditionCheck,
@@ -214,6 +226,8 @@ export const reset = ({ fleets = [], combinedFlag = 0, sortie = null, ships = {}
   loaded.plannerPrefs.protectedDeckIds = []
   loaded.plannerPrefs.excludedRosterIds = []
   loaded.unsuppliedDeckIds.clear()
+  loaded.sandboxShips.length = 0
+  loaded.state.deckId = null
   loaded.compactModules.clear()
   for (const f of fleets) if (f.unsupplied) loaded.unsuppliedDeckIds.add(f.id)
 }
@@ -254,6 +268,13 @@ export const conditionCheckHtml = (deckId) =>
     { wiki: {} },
     loaded.mg.decks.find((d) => d.id === deckId),
   )
+/** 点了条件检查里的哪支队：返回实际拿来对条件的那支，以及它的条件检查区 */
+export const checkWith = (deckId, sandboxShips = []) => {
+  loaded.state.deckId = deckId
+  loaded.sandboxShips.splice(0, Infinity, ...sandboxShips)
+  const deck = loaded.pickDeck()
+  return { id: deck.id, name: loaded.deckName(deck), html: loaded.renderConditionCheck({ wiki: {} }, deck) }
+}
 /** 铭的舰队状态面板。 */
 export const statusPanelHtml = () => {
   loaded.renderDecks()

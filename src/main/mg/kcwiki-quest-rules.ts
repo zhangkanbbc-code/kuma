@@ -57,7 +57,9 @@ export const FRIENDLY_STYPE_TOKENS: Record<string, number[]> = {
   航巡: [6],
   航空巡洋艦: [6],
   空母: [7, 11, 18],
-  正規空母: [11],
+  // 装甲空母一并算：C31／C46／B153 的日文都只写「正規空母」，poi 的舰种表与英文 wiki
+  // 「CV(B)」都含 18（2026-12-25 核）；远征编成那边早就是这个口径
+  正規空母: [11, 18],
   軽母: [7],
   軽空母: [7],
   装甲空母: [18],
@@ -452,6 +454,10 @@ const decodeFleetGroup = (
   if (raw.select !== undefined && raw.amount !== undefined) return null
   const bounds = amountBounds(raw.select ?? raw.amount)
   const lv = raw.lv === undefined ? undefined : minimum(raw.lv)
+  // [90, 99] 这种才是真上限；上游用 999 表示「不封顶」，照抄会凭空多一道门
+  const lvMax = Array.isArray(raw.lv) && Number.isInteger(raw.lv[1]) && raw.lv[1] < 999 && raw.lv[1] >= raw.lv[0]
+    ? raw.lv[1] as number
+    : undefined
   if (!bounds || (raw.lv !== undefined && lv == null)) return null
   const amount = bounds.min
   const position = raw.place === undefined ? undefined : minimum(raw.place)
@@ -470,6 +476,7 @@ const decodeFleetGroup = (
   if (raw.flagship === true) group.flagship = true
   if (position != null) group.position = position
   if (lv != null) group.lv = lv
+  if (lvMax !== undefined) group.lvMax = lvMax
 
   const one = special[0]
   if (one?.kind === 'any') group.ships = 'any'
@@ -1143,6 +1150,7 @@ const selectorMatches = (
   }
   if (!selected) return false
   if (group.lv !== undefined && ship.lv < group.lv) return false
+  if (group.lvMax !== undefined && ship.lv > group.lvMax) return false
   if (group.speedMin !== undefined && ship.soku < group.speedMin) return false
   if (group.speedMax !== undefined && ship.soku > group.speedMax) return false
   return true
@@ -1232,7 +1240,7 @@ const evaluateFlatFleetGoal = (
     if (!ok) {
       if (!maximumOk) kind = 'max'
       else if (fleetCount < group.amount) {
-        const withoutLv = { ...group, lv: undefined }
+        const withoutLv = { ...group, lv: undefined, lvMax: undefined }
         const withoutSpeed = { ...group, speedMin: undefined, speedMax: undefined }
         if (group.lv !== undefined && fleet.some((ship) =>
           selectorMatches(withoutLv, ship, concrete) && !selectorMatches(group, ship, concrete),

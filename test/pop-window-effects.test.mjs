@@ -99,6 +99,7 @@ test('真实资源被动刷新和编队反查在弹出期间不查询，收回�
   const timers = []
   const { scheduleFleetQuestCheck } = runtimeHost().extract('src/renderer/modules/ru.ts', ['scheduleFleetQuestCheck'], {
     pane, fleetQuestTimer: null, fleetQuestGeneration: 0, fleetQuestCheck: null, fleetQuestFailed: false,
+    sandboxQuestFleet: () => undefined,
     queryFleetCheck: async () => { fleetQueries++; return {} }, render: () => {}, deferPassive: () => {},
     setTimeout: (cb) => { timers.push(cb); return timers.length }, clearTimeout: () => {},
   }).api

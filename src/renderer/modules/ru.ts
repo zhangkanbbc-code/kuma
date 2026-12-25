@@ -169,11 +169,18 @@ import { MATERIAL_ICON_BY_INDEX, materialIconHtml, shipThumbHtml, useItemIconHtm
 import {
   SANDBOX_CAP,
   SANDBOX_DECK_ID,
+  deckShips,
+  onSandboxChange,
   sandboxAdd,
+  sandboxAdjusted,
   sandboxClear,
   sandboxDeck,
+  sandboxQuestFleet,
   sandboxRemove,
+  sandboxShip,
 } from '../sandbox-fleet'
+import { bindSandboxEquip, sandboxEquipHtml } from './sandbox-equip'
+import { slotitemById } from '../../shared/sandbox-loadout'
 import { ensureLevelExpLode, expNeededTo, observeLevelExp } from '../level-exp'
 import type { ExpSample } from '../../shared/mg-types'
 import { trainingCruiserSetup } from '../../shared/practice-exp'
@@ -213,7 +220,7 @@ import {
   type ProcRateShip,
 } from '../../shared/special-proc-rate'
 
-import type { QpFleetCheck } from '../../shared/qp-types'
+import type { QpFleetCheck, QpFleetDeckDiff } from '../../shared/qp-types'
 import { classifyFleetDiff } from '../../shared/qp-types'
 
 // 舰种代号（二期口径；缺省回退 master 名）
@@ -271,8 +278,7 @@ const shipIssues = (ship: PlayerShip): ShipIssues => {
   }
 }
 
-const fleetShips = (deck: Deck): PlayerShip[] =>
-  deck.ships.filter((id) => id > 0).map((id) => mg.ships[id]).filter(Boolean) as PlayerShip[]
+const fleetShips = (deck: Deck): PlayerShip[] => deckShips(deck)
 
 // ---- 模块状态 ----
 let pane: HTMLElement
@@ -454,7 +460,7 @@ const equipChips = (ship: PlayerShip) => {
       }
       return
     }
-    const inst = mg.slotitems[instId]
+    const inst = slotitemById(mg.slotitems, instId)
     const mst = inst ? mg.master.slotitems[inst.mstId] : undefined
     const star = inst && inst.level > 0 ? `<span class="st">★${inst.level >= 10 ? 'M' : inst.level}</span>` : ''
     const alv = inst && inst.alv > 0 ? `<span class="st alv">≫${inst.alv}</span>` : ''
@@ -486,7 +492,7 @@ const equipChips = (ship: PlayerShip) => {
   // 不描就只能靠「排在最后」认，看走眼就把增设当成了常规格。金色呼应游戏内
   // 补强格的金 ＋（未装备时的 eq-ex-mark 用的也是这个金）。
   if (ship.slotEx > 0) {
-    const inst = mg.slotitems[ship.slotEx]
+    const inst = slotitemById(mg.slotitems, ship.slotEx)
     const mst = inst ? mg.master.slotitems[inst.mstId] : undefined
     if (mst) {
       const name = entityNamePlain('equip', inst!.mstId, mst.name)
@@ -522,7 +528,7 @@ const shipStatsHtml = (deck: Deck, ship: PlayerShip) => {
     <span class="sd-st">运 <b>${ship.lucky}</b></span>
     ${losShare}
   </div>
-  ${equipBonusHtml(ship)}`
+  ${equipBonusHtml(ship, deck.id === SANDBOX_DECK_ID && sandboxAdjusted(ship.id))}`
 }
 
 // 装备加成（面板反推）：编成时就能看见这套配装实际吃到多少加成。
@@ -530,7 +536,7 @@ const shipStatsHtml = (deck: Deck, ship: PlayerShip) => {
 // 不会两处不一致。这里只出**实测**那一轨：编成页要的是「这套配装现在到底多了多少」，
 // 「资料说应该多少」是图鉴该答的（双轨对照在鉴的装备加成页）。
 // 措辞按 pure 分档：全 ★0 才是纯装备加成，带改修的是「加成 + 改修」的合计，不含糊。
-const equipBonusHtml = (ship: PlayerShip) => {
+const equipBonusHtml = (ship: PlayerShip, estimated = false) => {
   const bonus = panelBonusOf(ship)
   if (!bonus?.any) return ''
   const cells = bonus.rows
@@ -540,9 +546,10 @@ const equipBonusHtml = (ship: PlayerShip) => {
         `<span class="sd-bn ${r.observed > 0 ? 'up' : 'dn'}">${r.label} <b>${r.observed > 0 ? '+' : ''}${r.observed}</b></span>`,
     )
     .join('')
+  const basis = estimated ? ' · 按资料估算' : ''
   const note = bonus.pure
-    ? '蓝字装备加成（已计入总值）'
-    : '蓝字装备加成 + 改修★（已计入总值）'
+    ? `蓝字装备加成（已计入总值${basis}）`
+    : `蓝字装备加成 + 改修★（已计入总值${basis}）`
   return `<div class="sd-bonus">
     <span class="sd-bn-h">${note}</span>${cells}</div>`
 }
@@ -866,7 +873,7 @@ const procRateEquipsOf = (ship: PlayerShip): ProcRateEquip[] => {
   const ids = [...ship.slot, ship.slotEx]
   ids.forEach((instId, index) => {
     if (instId <= 0) return
-    const inst = mg.slotitems[instId]
+    const inst = slotitemById(mg.slotitems, instId)
     const mst = inst ? mg.master.slotitems[inst.mstId] : undefined
     if (!inst || !mst) return
     equips.push({
@@ -1016,7 +1023,14 @@ const foldProcRates = (root: HTMLElement) => {
  * 容器（.ship-detail）仍然每行都留在 DOM 里：展开动画是 max-height 过渡，
  * 靠的就是它一直在。点开那一下由 fillShipDetail 同步补内容，不会先闪一个空框。
  */
-const shipDetailHtml = (deck: Deck, ship: PlayerShip): string => {
+const shipDetailHtml = (deck: Deck, ship: PlayerShip): string =>
+  `${deck.id === SANDBOX_DECK_ID ? sandboxEquipHtml(ship) : shipEquipListHtml(ship)}
+      ${shipStatsHtml(deck, ship)}
+      ${procRatesHtml(deck, ship)}
+      ${repairQuoteHtml(ship)}
+      ${nextRemodelHtml(deck, ship)}`
+
+const shipEquipListHtml = (ship: PlayerShip): string => {
   const detailRows = ship.slot
     .filter((id) => id > 0)
     .map((id) => {
@@ -1028,11 +1042,7 @@ const shipDetailHtml = (deck: Deck, ship: PlayerShip): string => {
       return `<div class="sd-row">${equipPeekIconHtml(inst!.mstId, mst.iconId, name, { className: 'sm' })}<span class="nm">${elink('mstEquip', inst!.mstId, mst.name)}</span>${imp}</div>`
     })
     .join('')
-  return `<div class="sd-eq">${detailRows || '<div class="sd-row" style="color:var(--dim)">暂无装备数据（返港后同步）</div>'}</div>
-      ${shipStatsHtml(deck, ship)}
-      ${procRatesHtml(deck, ship)}
-      ${repairQuoteHtml(ship)}
-      ${nextRemodelHtml(deck, ship)}`
+  return `<div class="sd-eq">${detailRows || '<div class="sd-row" style="color:var(--dim)">暂无装备数据（返港后同步）</div>'}</div>`
 }
 
 /**
@@ -1045,13 +1055,11 @@ const shipDetailHtml = (deck: Deck, ship: PlayerShip): string => {
 const fillShipDetail = (row: HTMLElement, rosterId: number) => {
   const host = row.querySelector<HTMLElement>('.ship-detail')
   if (!host || host.childElementCount > 0) return
-  const ship = mg.ships[rosterId]
-  if (!ship) return
   // 沙盘的 deck 不在 mg.decks 里（id=-1），靠行上的标记认，别去反查
-  const deck = row.classList.contains('in-sandbox')
-    ? sandboxDeck()
-    : mg.decks.find((d) => d.ships.includes(rosterId))
-  if (!deck) return
+  const inSandbox = row.classList.contains('in-sandbox')
+  const ship = inSandbox ? sandboxShip(rosterId) : mg.ships[rosterId]
+  const deck = inSandbox ? sandboxDeck() : mg.decks.find((d) => d.ships.includes(rosterId))
+  if (!ship || !deck) return
   host.innerHTML = shipDetailHtml(deck, ship)
   // 发动概率那一排的收纳要赶在 .open 的展开过渡开始之前定下来，否则会先看见
   // 平铺溢出、下一帧才缩——那一下就是闪跳（同 render 里 foldMetrics 的位置）。
@@ -1229,7 +1237,7 @@ const shipRow = (deck: Deck, ship: PlayerShip, isFlag: boolean) => {
       escaped ? `<span class="esc-tag">${escaped.role === 'tow' ? '护卫' : '退避'}</span>` : ''
     }${isFlag ? specialAttackChipsHtml(deck) : ''}${shipAbilityChipsHtml(ship)}<span>Lv ${ship.lv}${
       ship.expNext > 0 ? ` <em>· next ${ship.expNext.toLocaleString()}</em>` : ''
-    }${levelUpHint ? ` ${levelUpHint}` : ''} ${remodelHint}</span></div>
+    }${levelUpHint ? ` ${levelUpHint}` : ''} ${remodelHint}${inSandbox && sandboxAdjusted(ship.id) ? ' <em class="sand-adj">已换装备</em>' : ''}</span></div>
     <div class="hpc ${hpClassOf(ship, !!dock)}">
       ${eventRunningNow() ? sallyMarkHtml(ship.sallyArea, currentEventAreaId()) : ''}
       <div class="hpbody">
@@ -2490,9 +2498,10 @@ const metricsHtml = (deck: Deck) => {
   for (const ship of ships) {
     // 整支编成按舰计数；常规格优先、增设最后，一舰多枚只计下一枚。
     const slots = [...ship.slot, ship.slotEx]
-    const at = slots.findIndex((id) => mg.slotitems[id]?.mstId === 42 || mg.slotitems[id]?.mstId === 43)
+    const mstIdOf = (id: number) => slotitemById(mg.slotitems, id)?.mstId
+    const at = slots.findIndex((id) => mstIdOf(id) === 42 || mstIdOf(id) === 43)
     if (at >= 0) {
-      const crew = mg.slotitems[slots[at]]?.mstId === 42
+      const crew = mstIdOf(slots[at]) === 42
       if (crew) dameconCrew++
       else dameconGoddess++
       dameconTitles.push(`${masterShipName(ship.shipId)} · ${at === ship.slot.length ? '增设' : `第 ${at + 1} 格`} · ${crew ? '応急修理要員' : '応急修理女神'}`)
@@ -2570,7 +2579,7 @@ const metricsHtml = (deck: Deck) => {
     `<span class="mchip" data-mkey="air" title="${esc(airTitle)}">制空 <b class="hi">${airText}</b></span>`,
     `<span class="mchip" data-mkey="los" data-tip-title="索敌33 · 分支点系数" data-tip-kind="los33" data-los33="${losByFactor.map((value) => value.toFixed(1)).join(',')}" data-tip="${esc(losTitle)}">索敌33 <b class="hi">${losByFactor[0].toFixed(1)}</b></span>`,
     `<span class="mchip" data-mkey="comp">构成 <b>${esc(comp)}</b></span>`,
-    `<span class="mchip" data-mkey="soku" title="游戏实时航速（含装备提速）">航速 ${soku}</span>`,
+    `<span class="mchip" data-mkey="soku" title="${deck.id === SANDBOX_DECK_ID ? '按沙盘里的装备（含提速）' : '游戏实时航速（含装备提速）'}">航速 ${soku}</span>`,
     dameconTitles.length ? `<span class="mchip metric damecon" data-mkey="damecon" title="${esc(dameconTitles.join('\n'))}">损管 <b>${dameconCrew + dameconGoddess}</b> · 要员 <b style="color:var(--damecon-crew)">${dameconCrew}</b> · 女神 <b style="color:var(--damecon-goddess)">${dameconGoddess}</b></span>` : '',
     `<span class="mchip" data-mkey="lv">平均 <b>Lv${Math.round(lvSum / ships.length)}</b></span>`,
     `<span class="mchip${tp.excludedShips ? ' warn' : ''}" data-mkey="tp" title="${esc(tpTitle)}">TP${
@@ -2660,15 +2669,15 @@ const sandboxHeaderHtml = (deck: Deck): string => {
       <span class="sand-count">${n}/${SANDBOX_CAP}</span>
       ${n ? '<button class="pf-btn" data-sandbox-clear>清空</button>' : ''}
     </div>
+    ${n ? fleetQuestHtml(deck) : ''}
   </div>`
 }
 
 /**
  * 选人条：搜在册舰、点一下进出编成。
  *
- * 只按 rosterId 存人，装备与改修一律沿用那艘舰**当前的实际状态**——
- * 沙盘回答的是「把手上这几艘凑一队会怎样」，不是「假如装备换成别的」。
- * 后者要能编辑装备，那是另一件事，不在这里假装能做。
+ * 进来时带的是那艘舰**当前的实际装备**；要试别的装备，点开她那一行就地换
+ *（sandbox-equip），换的只是沙盘里的这一份。
  */
 const sandboxPickerHtml = (): string => {
   const picked = new Set(sandboxDeck().ships)
@@ -3076,14 +3085,22 @@ const fleetHeaderHtml = (deck: Deck) => {
 
 const fleetQuestHtml = (deck: Deck): string => {
   const deckIds = inCombined(deck) ? [1, 2] : [deck.id]
+  // 沙盘的结论单放一栏（见 QpFleetCheck.sandbox），真实舰队按队号取
+  const sandbox = deck.id === SANDBOX_DECK_ID
+  const metBy = (check: QpFleetCheck[number]): boolean =>
+    sandbox ? check.sandbox?.ok === true : check.decks.some((id) => deckIds.includes(id))
+  const diffsOf = (check: QpFleetCheck[number]): QpFleetDeckDiff[] =>
+    sandbox
+      ? check.sandbox?.diff ? [check.sandbox.diff] : []
+      : (check.diffs ?? []).filter((diff) => deckIds.includes(diff.deckId))
   const matches = Object.entries(fleetQuestCheck)
-    .filter(([, check]) => check.hasCond && check.decks.some((id) => deckIds.includes(id)))
+    .filter(([, check]) => check.hasCond && metBy(check))
     .map(([id]) => Number(id))
     .filter((id) => mg.quests[id]?.state === 2)
   const nearMisses = Object.entries(fleetQuestCheck)
     .filter(([id, check]) => check.hasCond && mg.quests[Number(id)]?.state === 2)
     .flatMap(([id, check]) => {
-      const diffs = (check.diffs ?? []).filter((diff) => deckIds.includes(diff.deckId) && classifyFleetDiff(diff) === 'nearMiss')
+      const diffs = diffsOf(check).filter((diff) => classifyFleetDiff(diff) === 'nearMiss')
       return diffs.length && !matches.includes(Number(id))
         ? [{ id: Number(id), issues: diffs.flatMap((diff) => diff.lines.filter((line) => !line.ok).map((line) => line.issue)).join('\n') }]
         : []
@@ -3131,7 +3148,7 @@ const scheduleFleetQuestCheck = () => {
   fleetQuestTimer = setTimeout(() => {
     if (pane?.dataset.popped === 'true') return
     const generation = ++fleetQuestGeneration
-    void queryFleetCheck()
+    void queryFleetCheck(sandboxQuestFleet())
       .then((result) => {
         if (generation !== fleetQuestGeneration) return // 已经有更新的一次在路上
         fleetQuestCheck = result
@@ -5178,8 +5195,8 @@ const wireFleetPanel = (
   root.querySelector('.ships')?.addEventListener('click', (e) => {
     // 点在 EntityLink 上 → 交给链路由（跳图鉴），不触发行展开
     if ((e.target as HTMLElement).closest('.el')) return
-    // 沙盘的「移出」按钮长在行里，点它不该顺手把这一行展开
-    if ((e.target as HTMLElement).closest('[data-sandbox-remove]')) return
+    // 沙盘的「移出」按钮与换装备那一块长在行里，点它们不该顺手把这一行开合
+    if ((e.target as HTMLElement).closest('[data-sandbox-remove], .sand-eqs')) return
     const row = (e.target as HTMLElement).closest<HTMLElement>('.ship')
     if (!row) return
     const id = parseInt(row.dataset.ship!, 10)
@@ -5236,6 +5253,8 @@ const bindFleetPanelDelegates = (
       rerender()
     }
   })
+
+  bindSandboxEquip(root, rerender)
 
   // 札的挂牌 → 切到铎：按札分组的完整名单在那儿，这里不重复列
   root.addEventListener('click', (e) => {
@@ -5737,7 +5756,7 @@ const render = (force = false) => {
           airBaseActive
             ? '陆航数据在游戏打开出击海域选择页后更新'
             : sandboxActive
-              ? '装备与改修取当前状态'
+              ? '点开舰娘可换装备，不影响游戏'
               : ''
         }</span>${
           airBaseActive || sandboxActive || berthActive || deckIo.open
@@ -5839,7 +5858,11 @@ registerModule({
   order: 2,
   mount(el) {
     pane = el
-    for (const key of ['ru.sandbox', 'ship.personal.v1', 'kuma.fleetStateTone', 'kuma.hitShake']) onUiPreferenceChange(key, scheduleRender)
+    for (const key of ['ship.personal.v1', 'kuma.fleetStateTone', 'kuma.hitShake']) onUiPreferenceChange(key, scheduleRender)
+    onSandboxChange(() => {
+      scheduleRender()
+      scheduleFleetQuestCheck()
+    })
     pane.classList.add('fleet-skin')
     // 游戏切场景时那一串报文让编队整块换 DOM：常驻动画（呼吸、心跳、浪、入渠扫描）接着跑，按舰那一行对上
     // （维护者 2026-11-30 报「游戏内出现加载的时候编队页面的动画也会重新刷新一次」）

@@ -62,7 +62,11 @@ const STARS = cut(
   '实验室的改修星工具 MAX_STAR/clampStar/starAt',
 )
 
+// 沙盘的虚拟实例号怎么解，引真的那一份
+const SANDBOX_LOADOUT = path.join(ROOT, 'src', 'shared', 'sandbox-loadout.ts').replace(/\\/g, '/')
+
 const HARNESS = `
+import { slotitemById } from '${SANDBOX_LOADOUT}'
 type PlayerShip = any
 
 export const mg: any = { ships: {}, master: { ships: {}, slotitems: {} }, slotitems: {} }

@@ -130,9 +130,12 @@ test('编队分组只收本队遂行中 nearMiss，链接 title 列出全部失�
     5: { hasCond: true, decks: [], diffs: [diff(1, [line('flagship', '未领取')])] },
     6: { hasCond: true, decks: [] },
   }
+  // 沙盘的结论单放一栏：真实舰队那边看不到它，沙盘页也不看 decks／diffs
+  fleetQuestCheck[1].sandbox = { ok: false, diff: diff(-1, [line('fleet', '仅限第1舰队')]) }
+  fleetQuestCheck[4].sandbox = { ok: true, diff: diff(-1, [line('count', null, true)]) }
   const mg = { quests: Object.fromEntries(Array.from({ length: 11 }, (_, i) => [i, { state: i === 5 ? 1 : 2 }])) }
   const deps = {
-    fleetQuestCheck, mg, inCombined: (deck) => deck.combined,
+    fleetQuestCheck, mg, inCombined: (deck) => deck.combined, SANDBOX_DECK_ID: -1,
     classifyFleetDiff: qpTypes.classifyFleetDiff, fleetQuestFailed: false, esc,
     questName: (id) => `任务${id}`,
     elink: (type, id, text, ctx, attrs) => `<a data-id="${id}"${attrs ? ` title="${esc(attrs.title)}"` : ''}>${text}</a>`,
@@ -148,6 +151,10 @@ test('编队分组只收本队遂行中 nearMiss，链接 title 列出全部失�
   assert.ok(failedHtml.indexOf('满足编成条件') >= 0 && failedHtml.indexOf('满足编成条件') < failedHtml.indexOf('编成待调整'))
   assert.match(failedHtml, /编成待调整[\s\S]*<span class="fq-group"><span class="more" title="[^"]*">编成任务读取失败 · 上次读取结果 · 返港后重试<\/span><\/span><\/div>$/)
   assert.match(html, /title="旗舰不符合「轻巡」\n仅限第2舰队"/)
+  const sandboxHtml = render({ id: -1 })
+  assert.match(sandboxHtml, /满足编成条件<\/span><a data-id="4">/)
+  assert.match(sandboxHtml, /编成待调整<\/span><a data-id="1" title="仅限第1舰队">/)
+  assert.equal((sandboxHtml.match(/<a data-id/g) ?? []).length, 2)
   assert.doesNotMatch(html, /class="approx"/)
   fleetQuestCheck[1].approx = true
   fleetQuestCheck[2].approx = true

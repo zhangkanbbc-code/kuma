@@ -37,15 +37,12 @@ import {
 import type {
   FitBonusData,
   FitGain,
-  FitGroupResolver,
   FitLoadoutItem,
   FitRule,
-  FitShipView,
   FitStats,
   FitWhoSet,
 } from '../../shared/fit-bonus'
-import { applyFitBonusCorrections } from '../../shared/fit-bonus-corrections'
-import { applyFitBonusSupplement } from '../../shared/fit-bonus-supplement'
+import { ensureFitPack, fitGroupState, fitShipViewOf } from '../fit-pack'
 import { fitDisplayLines, type FitDisplayLine } from '../../shared/fit-display'
 import {
   buildShipClassNameIndex,
@@ -365,6 +362,8 @@ import { FIXED_ITEM_EXCHANGES } from '../../shared/item-exchange'
 import {
   equipableFriendlyShipIds,
   equipableTypeRulesForShip,
+  exslotRulesForShip,
+  shipCanEquipItem,
 } from '../../shared/equipability'
 
 // 鉴是资料与介绍视图：这里保留可折叠日文原名；其他操作模块默认只显示中文。
@@ -589,7 +588,8 @@ import { resolveRouteTarget } from '../../shared/route-target'
 import type { RouteTargetView } from '../../shared/route-target'
 import type { BranchTally } from '../../shared/route-stats'
 import { abyssFamilyKey } from '../../shared/abyss-family'
-import { SANDBOX_DECK_ID, sandboxDeck, sandboxRosterIds } from '../sandbox-fleet'
+import { SANDBOX_DECK_ID, deckShips, onSandboxChange, sandboxDeck, sandboxRosterIds } from '../sandbox-fleet'
+import { slotitemById } from '../../shared/sandbox-loadout'
 import {
   IMPROVE_MAX,
   improveBudgetTo,
@@ -1208,9 +1208,10 @@ onUiPreferenceChange('ji.collapsedShipClasses', () => {
   for (const id of uiGet<number[]>('ji.collapsedShipClasses', [])) collapsedShipClasses.add(id)
   scheduleRender()
 })
-for (const key of ['ship.personal.v1', 'equip.personal.v1', 'improve-favorites.v1', 'ru.sandbox']) {
+for (const key of ['ship.personal.v1', 'equip.personal.v1', 'improve-favorites.v1']) {
   onUiPreferenceChange(key, scheduleRender)
 }
+onSandboxChange(scheduleRender)
 const equipState = {
   once: false,
   search: '',
@@ -4786,42 +4787,7 @@ const hasVoiceLines = (mstId: number): boolean => {
 // 判定与求值全在 shared/fit-bonus.ts（纯函数、可脱 DOM 测），这里只管画。
 // 字段语义见 scripts/fit-bonus-schema.md，两套机制的分界见 scripts/fit-bonus-spec.md。
 
-/** 电探的 api_type[2]（与装备图鉴的「电探」chip 同一份口径）。 */
-const FIT_RADAR_TYPE2 = new Set([12, 13, 93])
-/** 対空機銃 */
-const FIT_AA_GUN_TYPE2 = 21
-
 const FIT_AREA_LABEL: Record<string, string> = { north: '出击北方海域时' }
-
-/**
- * 类目条件（对水面电探 / 对空电探这类）的判定器。
- *
- * **只有确定时才回 yes/no。**「索敌到几算对水面电探」上游那张表没写，包里也故意
- * 没展开成 id 列表——所以能判死的只有否定那一半：舰上一件电探都没有时铁定不满足。
- * 装了电探就是 unknown，那一行落进「条件待定」不计入预期合计，差额交给面板实测说话。
- * 对空机铳是干净的装备类别，两边都判得出来。
- */
-const fitGroupState: FitGroupResolver = (group, pool) => {
-  if (group === 'aa-gun') {
-    return pool.some((item) => item.type2 === FIT_AA_GUN_TYPE2) ? 'yes' : 'no'
-  }
-  if (!pool.some((item) => item.type2 != null && FIT_RADAR_TYPE2.has(item.type2))) return 'no'
-  return 'unknown'
-}
-
-const fitShipView = (mstId: number): FitShipView | null => {
-  const ship = friendlyShips.get(mstId)
-  return ship
-    ? {
-        formId: mstId,
-        ctype: ship.api_ctype,
-        stype: ship.api_stype,
-        // 国籍走号段（与图鉴筛选、任务条件同一份判据）；判不出就是 0，
-        // 带国籍的条件一律不命中
-        nationality: shipNationalityIdFromSortId(ship.api_sort_id),
-      }
-    : null
-}
 
 const fitLoadoutOf = (ship: PlayerShip): FitLoadoutItem[] =>
   shipEquipInstances(ship).map((equip) => ({
@@ -4927,13 +4893,15 @@ const fitGainHtml = (gain: FitGain): string => {
 }
 
 const fitStackText = (rule: FitRule): string =>
-  rule.stack === 'perEquip'
-    ? rule.cap != null
-      ? `按件数 · 最多 ${rule.cap} 件`
-      : '按件数'
-    : rule.stack === 'once'
-      ? '单次'
-      : '按件数分档'
+  `${
+    rule.stack === 'perEquip'
+      ? rule.cap != null
+        ? `按件数 · 最多 ${rule.cap} 件`
+        : '按件数'
+      : rule.stack === 'once'
+        ? '单次'
+        : '按件数分档'
+  }${rule.layer ? ' · 另加' : ''}`
 
 const fitDisplayGainHtml = (line: FitDisplayLine): string =>
   line.mode === 'passthrough'
@@ -4986,7 +4954,7 @@ const equipObservedRows = (equipMstId: number): FitObservationRow[] => {
     .slice(0, 24)
   const samples: FitObservationSample[] = []
   for (const row of shortlist) {
-    const view = fitShipView(row.ship.shipId)
+    const view = fitShipViewOf(row.ship.shipId)
     if (!view) continue
     const loadout = fitLoadoutOf(row.ship)
     // 去掉本件后对其它装备一起求值；保留待定行与包外装备，不能把未知当作零。
@@ -5091,7 +5059,7 @@ const fitObsPresentation = (stats: FitStats, sole: boolean, stars: readonly numb
 
 const fitObsHistoryDeduction = (one: FitObservationRecord) => {
   if (one.otherEquips == null || fitObservationMixedStar(one.stars)) return undefined
-  const view = fitShipView(one.formId)
+  const view = fitShipViewOf(one.formId)
   if (!view) return undefined
   const data = fitLode?.data as FitBonusData | undefined
   const loadout = one.otherEquips.map((item) => ({ ...item, type2: mg.master.slotitems[item.mstId]?.type2 }))
@@ -5310,7 +5278,6 @@ const equipFitHtml = (equipMstId: number): string => {
     </div>`
   }
   const rows = fitDisplayLines(entry.rules)
-    .slice(0, 24)
     .map(
       (line) => `<div class="fb-row${line.corrections.length ? ' fixed' : ''}">
         <span class="fb-cond">${line.mode === 'passthrough' ? fitCondHtml(line.rules[0]) : fitWhoHtml(line.who)}${fitDisplayMarksHtml(line)}</span>
@@ -5329,7 +5296,7 @@ const equipFitHtml = (equipMstId: number): string => {
     <div class="q-foot">${fitLode ? `${lodeCreditMark(fitLode.meta)} ` : ''}以本地装备后面板为准</div>
     ${foldedNote(
       '读数口径',
-      '按件数：每件分别加成 · 单次：组合成立时加成一次 · 第 1 件 / 之后每件：第一件含只算一次的部分 · 分档值为累计值',
+      '按件数：每件分别加成 · 单次：组合成立时加成一次 · 第 1 件 / 之后每件：第一件含只算一次的部分 · 另加：与同一艘舰的其他行相加 · 分档值为累计值',
     )}
     ${equipObservedHtml(equipMstId)}
   </div>`
@@ -5344,11 +5311,12 @@ const equipFitHtml = (equipMstId: number): string => {
 // 也没有国籍档——本源把海外舰逐条列成形态与舰级，不用国籍维度。
 const shipFitHtml = (mstId: number): string => {
   const data = fitLode?.data as FitBonusData | undefined
-  const ship = fitShipView(mstId)
+  const ship = fitShipViewOf(mstId)
   if (!data || !ship) {
     return `<div style="font-size:11.5px;color:var(--dim)">装备加成包尚未加载</div>`
   }
-  const hits = fitEquipsForShip(data, ship)
+  // 有的加成是给全部舰船的，这里只列她装得上的
+  const hits = fitEquipsForShip(data, ship).filter(({ entry }) => shipCanEquipItem(mst, mstId, entry.id))
   if (!hits.length) {
     // 空态常驻只说空态本身；读数前提收进悬停。
     return `<div style="font-size:11.5px;color:var(--dim);line-height:1.8"
@@ -5396,7 +5364,7 @@ const bonusPanelHtml = (mstId: number): string => {
     return `<div style="font-size:11.5px;color:var(--dim);line-height:1.8">当前持有 ${insts.length} 位 · 均无装备</div>`
   }
   const data = fitLode?.data as FitBonusData | undefined
-  const view = fitShipView(mstId)
+  const view = fitShipViewOf(mstId)
   const rows = sorted
     .filter((s) => equipCountOf(s) > 0)
     .slice(0, 6)
@@ -8881,10 +8849,7 @@ const routingRosterForDeck = (deckId: number) => {
   const scope = forecastDeckScope(deckId)
   return scope.deckIds.flatMap((id) => {
     const deck = id === SANDBOX_DECK_ID ? sandboxDeck() : mg.decks.find((entry) => entry.id === id)
-    return (deck?.ships ?? [])
-      .filter((rosterId) => rosterId > 0)
-      .map((rosterId) => mg.ships[rosterId])
-      .filter(Boolean)
+    return deck ? deckShips(deck) : []
   })
 }
 
@@ -8982,9 +8947,7 @@ const routingFleetBase = (deckId: number): RoutingFleetBase | null => {
   for (const ship of ships) {
     const equipment = [...ship.slot, ship.slotEx]
       .filter((id) => id > 0)
-      .map((id) => mg.slotitems[id])
-      .map((item) => item && mg.master.slotitems[item.mstId])
-      .filter(Boolean)
+      .flatMap((id) => mg.master.slotitems[slotitemById(mg.slotitems, id)?.mstId ?? 0] ?? [])
     if (equipment.some((item) => [12, 13].includes(item.type2))) equipmentShipCounts.radar++
     if (equipment.some((item) => /ドラム缶|运输桶|輸送桶/.test(item.name))) equipmentShipCounts.drum++
     if (equipment.some((item) => /大発|大发|内火艇|装甲艇|武装大発|M4A1|陸軍特種船/.test(item.name))) {
@@ -11089,46 +11052,21 @@ const equipableTypes = (shipMstId: number): EquipableType[] => {
   }))
 }
 
-// 补强增设。两张表的语义不同，不能混为一谈：
-// - api_mst_equip_exslot：全舰通用的可装**类别**（equiptype id 数组）
-// - api_mst_equip_exslot_ship：键是**装备 mstId**（不是舰 id），值给出该装备能装增设的条件
-//   （api_ship_ids / api_stypes / api_ctypes 都是 Record<id,1> 而非数组；stype 99 = 全舰种）
-// - api_mst_equip_limit_exslot：键是**舰 mstId**，值是该舰从通用类别中排除的 equiptype id
+// 补强增设：规则在 shared/equipability（沙盘换装备用的是同一份），这里只补上装备名。
 const exslotInfo = (shipMstId: number): {
   types: number[]
   excludedTypes: number[]
   extras: { id: number; name: string; reqLv: number }[]
 } => {
-  const universal: number[] = Array.isArray(mst?.api_mst_equip_exslot) ? mst.api_mst_equip_exslot : []
-  const excludedTypes: number[] = Array.isArray(mst?.api_mst_equip_limit_exslot?.[`${shipMstId}`])
-    ? mst.api_mst_equip_limit_exslot[`${shipMstId}`]
-        .map(Number)
-        .filter((id: number) => id > 0)
-    : []
-  const excluded = new Set(excludedTypes)
-  const types = universal.filter((id) => !excluded.has(id))
-  const table = mst?.api_mst_equip_exslot_ship
-  const ship = friendlyShips.get(shipMstId)
-  const extras: { id: number; name: string; reqLv: number }[] = []
-  if (table && typeof table === 'object' && ship) {
-    const hit = (rec: any, id: number | undefined) =>
-      !!rec && typeof rec === 'object' && id != null && rec[`${id}`] != null
-    for (const [equipIdStr, cond] of Object.entries<any>(table)) {
-      const ok =
-        hit(cond?.api_ship_ids, shipMstId) ||
-        hit(cond?.api_stypes, ship.api_stype) ||
-        hit(cond?.api_stypes, 99) || // 99 = 不限舰种
-        hit(cond?.api_ctypes, ship.api_ctype)
-      if (ok) {
-        extras.push({
-          id: +equipIdStr,
-          name: friendlyEquips.get(+equipIdStr)?.api_name ?? `#${equipIdStr}`,
-          reqLv: cond?.api_req_level ?? 0,
-        })
-      }
-    }
+  const { types, excludedTypes, extras } = exslotRulesForShip(mst, shipMstId)
+  return {
+    types,
+    excludedTypes,
+    extras: extras.map((extra) => ({
+      ...extra,
+      name: friendlyEquips.get(extra.id)?.api_name ?? `#${extra.id}`,
+    })),
   }
-  return { types, excludedTypes, extras }
 }
 
 // ---- 装备改修助手（舰娘图鉴）----
@@ -14888,7 +14826,7 @@ registerModule({
         queryLode('subtitle-zh'),
         queryLode('subtitle-ja'),
         queryLode('subtitle-enemies'),
-        queryLode('kcwiki-fit-bonus'),
+        ensureFitPack(),
         queryLode('kuma-voice'),
         queryLode('kuma-voice-zh'),
         queryLode('subtitle-npc'),
@@ -15036,28 +14974,7 @@ registerModule({
         //   ② 自补层：上游整件没收 —— 自失效判据反过来，是「上游开始收这件了没」。
         //   ③ 台词译文 overlay：只叠缺译且日文原文未变的行 —— 上游补上中文即退役。
         // 三层都宁可跳过并告警，也不拿一份过期的东西去改一个已经变了样的东西。
-        fitLode = f?.data
-          ? {
-              meta: f.meta,
-              data: applyFitBonusSupplement(
-                applyFitBonusCorrections(
-                  simplifyFitBonusData(f.data as FitBonusData),
-                  (correction, reason, detail) => {
-                    console.warn(
-                      `[kuma] 装备加成修正作废：${correction.equipId} ${correction.equipName}（${reason}）${detail}`,
-                    )
-                  },
-                ).data,
-                (entry, reason, detail) => {
-                  // `empty` 是本来就没规则的条目（确认无 / 整件挂牌），不是异常，不吵
-                  if (reason !== 'recall') return
-                  console.warn(
-                    `[kuma] 装备加成自补条目召回复审：${entry.equipId} ${entry.equipName}（${reason}）${detail}`,
-                  )
-                },
-              ).data,
-            }
-          : null
+        fitLode = f && { meta: f.meta, data: simplifyFitBonusData(f.data) }
         deferPassive(pane, 'ji', render)
       })
       kcwikiByMst = new Map()

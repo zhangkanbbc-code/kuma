@@ -25,11 +25,12 @@ const evaluate = (relative, resolve, globals = {}) => {
 }
 const shared = (id) => require(path.join(root, 'dist', 'shared', path.basename(id) + '.js'))
 
-export const crossWindowRuntime = () => {
+/** disk：上次落盘的 config 原文；lodes：资料包 id → { meta, data } */
+export const crossWindowRuntime = ({ disk = '{}', lodes = {} } = {}) => {
   const windows = [], messages = [], diskWrites = []
   const config = evaluate('main/config', (id) => {
     if (id === 'electron') return { BrowserWindow: { getAllWindows: () => windows } }
-    if (id === 'fs') return { readFileSync: () => '{}' }
+    if (id === 'fs') return { readFileSync: () => disk }
     if (id === './env') return { APPDATA_PATH: '/isolated-test', DEFAULT_CACHE_PATH: '/isolated-test/cache' }
     if (id === './atomic-json') return { atomicWriteJsonSync: (_path, value) => diskWrites.push(structuredClone(value)) }
     if (id.startsWith('../shared/')) return shared(id)
@@ -48,7 +49,8 @@ export const crossWindowRuntime = () => {
     const ipcRenderer = {
       on: (channel, cb) => handlers.set(channel, [...(handlers.get(channel) ?? []), cb]),
       removeListener: (channel, cb) => handlers.set(channel, handlers.get(channel).filter((fn) => fn !== cb)),
-      invoke: async (channel) => {
+      invoke: async (channel, id) => {
+        if (channel === 'lode:get') return structuredClone(lodes[id] ?? null)
         if (channel === 'mg:get-state') return { master: kernel.mg.master, player: kernel.mg }
         return null
       },
@@ -77,6 +79,7 @@ export const crossWindowRuntime = () => {
     const load = (name) => evaluate('renderer/' + name, (id) => {
       if (id === './kernel') return kernel
       if (id.startsWith('../shared/')) return shared(id)
+      if (id.startsWith('./')) return load(id.slice(2))
       return require(id)
     })
     return { kernel, load, emit, documentHandlers, fireTimers: () => timers.splice(0).forEach((cb) => cb()) }

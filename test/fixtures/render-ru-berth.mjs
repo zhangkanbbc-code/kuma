@@ -59,7 +59,11 @@ const BERTH = cut(
 const SHARED = path.join(ROOT, 'src', 'shared', 'berth-repair.ts').replace(/\\/g, '/')
 const PROVISION = path.join(ROOT, 'src', 'shared', 'provision-ship.ts').replace(/\\/g, '/')
 
+// 沙盘的虚拟实例号怎么解，引真的那一份
+const SANDBOX_LOADOUT = path.join(ROOT, 'src', 'shared', 'sandbox-loadout.ts').replace(/\\/g, '/')
+
 const HARNESS = `
+import { slotitemById } from '${SANDBOX_LOADOUT}'
 import {
   BERTH_WARMUP_MS,
   REPAIR_FACILITY_MST_ID,
@@ -94,6 +98,7 @@ export const mg: any = {
   combinedFlag: 0,
   sortie: null,
 }
+const deckShips = (deck: any): any[] => deck.ships.filter((id: number) => id > 0).map((id: number) => mg.ships[id]).filter(Boolean)
 
 // 页签条真会执行到的名字，一律给最平淡的桩——这条护栏只看「泊地修理这一枚排在哪」。
 const AIR_BASE_TAB_ID = 0

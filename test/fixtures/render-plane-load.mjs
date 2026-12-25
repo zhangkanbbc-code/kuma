@@ -47,7 +47,11 @@ const EQUIP_CHIPS = cut(
   '锐的装备芯片 equipChips（含搭载余量分档）',
 )
 
+// 沙盘的虚拟实例号怎么解，引真的那一份
+const SANDBOX_LOADOUT = path.join(ROOT, 'src', 'shared', 'sandbox-loadout.ts').replace(/\\/g, '/')
+
 const HARNESS = `
+import { slotitemById } from '${SANDBOX_LOADOUT}'
 import { isAviationEquipType } from '${path.join(ROOT, 'src', 'renderer', 'equip-category.ts').replace(/\\/g, '/')}'
 
 type PlayerShip = any

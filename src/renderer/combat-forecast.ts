@@ -2,7 +2,8 @@
 // 变成 shared/combat-forecast 的纯输入。鉴与镝共用这一处，避免两套预测口径。
 import { mg } from './kernel'
 import { entityNamePlain } from './localization'
-import { SANDBOX_DECK_ID, sandboxDeck } from './sandbox-fleet'
+import { SANDBOX_DECK_ID, deckShips, sandboxDeck } from './sandbox-fleet'
+import { slotitemById } from '../shared/sandbox-loadout'
 import {
   forecastEncounter,
   summarizeEncounterForecasts,
@@ -42,7 +43,7 @@ const friendlyEquipment = (ship: PlayerShip): ForecastEquipment[] => {
   const ids = ship.slotEx > 0 ? [...ship.slot, ship.slotEx] : ship.slot
   return ids.flatMap((instanceId, index) => {
     if (instanceId <= 0) return []
-    const instance = mg.slotitems[instanceId]
+    const instance = slotitemById(mg.slotitems, instanceId)
     const master = instance ? mg.master.slotitems[instance.mstId] : undefined
     if (!instance || !master) return []
     return [{
@@ -144,9 +145,7 @@ export const forecastFleetForDeck = (
     const role: ForecastShip['role'] =
       scope.combinedType > 0 && id === 2 ? 'escort' : 'main'
     const roster = (deck?.ships ?? []).filter((rosterId) => rosterId > 0)
-    return roster
-      .map((rosterId) => mg.ships[rosterId])
-      .filter(Boolean)
+    return (deck ? deckShips(deck) : [])
       .map((ship) => {
         // 旗舰补正只认各自舰队的第一位：联合编成里第二舰队也有自己的旗舰
         const built = friendlyShip(ship, futureBattleDepth, role, roster[0] === ship.id)
@@ -747,7 +746,7 @@ export const eventBonusOfShip = (
   const master = mg.master.ships[ship.shipId]
   const equipIds = (ship.slotEx > 0 ? [...ship.slot, ship.slotEx] : ship.slot)
     .filter((id) => id > 0)
-    .map((id) => mg.slotitems[id]?.mstId)
+    .map((id) => slotitemById(mg.slotitems, id)?.mstId)
     .filter((id): id is number => typeof id === 'number')
   const result = eventBonusFor(
     {

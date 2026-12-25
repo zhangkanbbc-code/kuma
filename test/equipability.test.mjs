@@ -15,6 +15,8 @@ new Function('module', 'exports', built.outputFiles[0].text)(module, module.expo
 const {
   equipableFriendlyShipIds,
   equipableTypeRulesForShip,
+  exslotEquipsForShip,
+  exslotRulesForShip,
   shipCanEquipItem,
 } = module.exports
 
@@ -57,4 +59,39 @@ test('specific equipment limits are applied to reverse ship lookups', () => {
   assert.equal(shipCanEquipItem(master, 3, 75), false)
   assert.deepEqual(equipableFriendlyShipIds(master, 75), [1, 2])
   assert.deepEqual(equipableFriendlyShipIds(master, 68), [2, 3])
+})
+
+test('补强增设：通用类别扣掉该舰例外，单件特许按舰、舰种、舰级认，改修下限一并带出', () => {
+  const ex = {
+    api_mst_ship: [
+      { api_id: 1, api_sortno: 1, api_stype: 2, api_ctype: 38 },
+      { api_id: 2, api_sortno: 2, api_stype: 1, api_ctype: 9 },
+    ],
+    api_mst_stype: [
+      { api_id: 2, api_equip_type: { 1: 1, 17: 1, 21: 1, 44: 1 } },
+      { api_id: 1, api_equip_type: { 21: 1, 1: 1 } }, // 海防舰：装不了机関部強化
+    ],
+    api_mst_slotitem: [
+      { api_id: 10, api_type: [0, 0, 1, 0, 0] },
+      { api_id: 33, api_type: [0, 0, 17, 0, 0] },
+      { api_id: 39, api_type: [0, 0, 21, 0, 0] },
+      { api_id: 146, api_type: [0, 0, 44, 0, 0] },
+      { api_id: 500, api_type: [0, 0, 1, 0, 0] },
+    ],
+    api_mst_equip_ship: {},
+    api_mst_equip_exslot: [21, 44],
+    api_mst_equip_limit_exslot: { 1: [44] },
+    api_mst_equip_exslot_ship: {
+      10: { api_ship_ids: null, api_stypes: null, api_ctypes: { 38: 1 }, api_req_level: 7 },
+      33: { api_ship_ids: null, api_stypes: { 99: 1 }, api_ctypes: null, api_req_level: 0 },
+      500: { api_ship_ids: { 2: 1 }, api_stypes: null, api_ctypes: null, api_req_level: 0 },
+    },
+  }
+  assert.deepEqual(exslotRulesForShip(ex, 1), {
+    types: [21], excludedTypes: [44], extras: [{ id: 10, reqLv: 7 }, { id: 33, reqLv: 0 }],
+  })
+  assert.deepEqual([...exslotEquipsForShip(ex, 1)], [[39, 0], [10, 7], [33, 0]])
+  // 「全舰种」那条不能让本来就装不了涡轮的海防舰装上涡轮
+  assert.deepEqual([...exslotEquipsForShip(ex, 2)], [[39, 0], [500, 0]])
+  assert.deepEqual([...exslotEquipsForShip(null, 1)], [])
 })

@@ -368,10 +368,13 @@ test('抽屉根模板从选中任务取得同一细分类色，切换与关闭�
 // 本次事故只钉了 b 的 color，实体名 span 自带色，分类色没有落到可见文字。
 // 护栏须同时验证真实模板的内层 span 与它的 --entity-color，不能再用裸文本替身。
 test('列表与抽屉标题的可见文字由真实实体名 span 承载', () => {
+  const delivered = new Map()
   const detailDeps = {
     ...rowDeps,
     simplifyJp: (value) => value,
     qpDetailHtml: () => '',
+    isDelivered: (row) => delivered.has(row.id),
+    questVerdicts: () => delivered,
     noCounterHtml: () => '',
     questChainHtml: () => '',
     annualResetHtml: () => '',
@@ -389,6 +392,16 @@ test('列表与抽屉标题的可见文字由真实实体名 span 承载', () =>
   const r = row({ code: 'C1', name: '演习任务标题', observed: { title: '演习任务标题', state: 2 } })
   assert.match(rowRuntime.rowHtml(r), /<b title="演习任务标题"><span class="entity-term e-quest">演习任务标题<\/span><\/b>/)
   assert.match(drawer(r), /<div class="q-zh"><b><span class="entity-term e-quest">演习任务标题<\/span><\/b>/)
+
+  // 已交付的任务：抬头与列表行尾同一套说法，并写明依据
+  const gone = row({ code: 'C1', name: '演习任务标题' })
+  assert.match(drawer(gone), /<b>任务资料<\/b>/)
+  assert.doesNotMatch(drawer(gone), /完成依据/)
+  for (const [cyclic, label] of [[true, '本期已完成'], [false, '已完成']]) {
+    delivered.set(gone.id, { status: 'done', cyclic })
+    assert.match(drawer(gone), new RegExp(`<b>${label}</b>`))
+    assert.match(drawer(gone), /完成依据<\/h4><div class="d-note">前置任务已完成 · 当前任务不在任务列表 · 推定已交付/)
+  }
 })
 
 test('分类色只覆盖列表与抽屉标题内层变量，其他任务实体保留全局紫色', () => {

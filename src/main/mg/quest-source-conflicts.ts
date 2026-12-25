@@ -31,7 +31,7 @@
 // 日文原文写的是加了引号的具体装备名（「91式高射装置」x4）或加了「系」的族级
 // （「魚雷」**系**装備x3），两种都不是裸类别——逐条见下方 677 / 1103。
 // 1138 同病，poi 2026-12 已改成按装备号 120 计（现由自研规则供给，判定相同），那条台账撤掉。
-import type { QpTask, QpTrackerSource } from '../../shared/qp-types'
+import type { QpFleetGoal, QpFleetGoalGroup, QpTask, QpTrackerSource } from '../../shared/qp-types'
 
 export interface QuestSourceConflict {
   questId: number
@@ -229,6 +229,39 @@ export const KNOWN_QUEST_SOURCE_CONFLICTS: readonly QuestSourceConflict[] = Obje
       '中文 desc 也逐字写着「废弃「61cm三联装（酸素）鱼雷」×3」',
     tasks: [{ kind: 'scrapEquip', equipId: 125, count: 3, slot: 0 }],
   },
+  {
+    questId: 277,
+    code: 'B45',
+    source: 'kcwiki',
+    upstream: [{ kind: 'bossKill', map: [1, 5], rank: 4, count: 1, slot: 0 }],
+    jp: '「第六駆逐隊」を含む艦隊で鎮守府正面で対潜哨戒を実施、敵潜水艦部隊を痛打せよ！',
+    third: 'kcwiki 任务页「需要A胜利及以上」、英文 wiki「A+ rank」、poi battle_boss_win_rank_a 三家一致（2026-12-25 核）',
+    why: 'kcwiki 的结构化条件写成 B，与它自己任务页的备注相反；日文原文没写评价字母，三家旁证都是 A。编成 B 会多计',
+    tasks: [{ kind: 'bossKill', map: [1, 5], rank: 5, count: 1, slot: 0 }],
+  },
+  {
+    questId: 905,
+    code: 'By2',
+    source: 'kcwiki',
+    upstream: [
+      { kind: 'mapGoal', map: [1, 6], count: 1, slot: 0 },
+      { kind: 'bossKill', map: [1, 1], rank: 6, count: 1, slot: 1 },
+      { kind: 'bossKill', map: [1, 2], rank: 6, count: 1, slot: 2 },
+      { kind: 'bossKill', map: [1, 3], rank: 6, count: 1, slot: 3 },
+      { kind: 'bossKill', map: [1, 5], rank: 6, count: 1, slot: 4 },
+    ],
+    jp: '海防艦3隻を含む5隻以下の海上護衛隊を、鎮守府海域に展開。鎮守府正面海域、南西諸島沖海域、製油所地帯沿岸、鎮守府近海、鎮守府近海航路の各海域の安全確保と対潜掃蕩を図れ！海防艦戦隊、抜錨せよ！',
+    third: '英文 wiki「A+ rank」、poi battle_boss_win_rank_a 两票 A；kcwiki 任务页自己写的是「S胜？」，另有一份英文任务表写 S（2026-12-25 核）',
+    why: 'kcwiki 给四张图编了 S，日文原文没有评价字母，它自己的备注也带问号。两票 A，按 A 计并标 ≈；编成 S 会让拿了 A 胜的人一直显示没做到',
+    tasks: [
+      { kind: 'mapGoal', map: [1, 6], count: 1, slot: 0 },
+      { kind: 'bossKill', map: [1, 1], rank: 5, count: 1, slot: 1 },
+      { kind: 'bossKill', map: [1, 2], rank: 5, count: 1, slot: 2 },
+      { kind: 'bossKill', map: [1, 3], rank: 5, count: 1, slot: 3 },
+      { kind: 'bossKill', map: [1, 5], rank: 5, count: 1, slot: 4 },
+    ],
+    approx: true,
+  },
 ])
 
 /** 顺序无关的任务比较：槽号显式化之后按 JSON 排序比对。 */
@@ -277,6 +310,339 @@ export const applyQuestSourceConflicts = <
     tracker.tasks = conflict.tasks.map((task) => ({ ...task }))
     // 只往「更不确定」的方向加，不替上游把 ≈ 摘掉
     if (conflict.approx) tracker.approx = true
+    patched += 1
+  }
+  return patched
+}
+
+// ---- 编成条件的修正 ----
+//
+// 与上面同一条纪律：依据是游戏自己的日文原文，原文没写死的要有旁证两家以上。
+// 不存整份「上游长什么样」的快照——具名舰组会随新改造形态自己长长，存快照等于每次
+// 实装都把修正作废。改为逐条操作：每一步都先核对它要改的那个东西还在，
+// 有一步对不上就**整条不改**并告警。
+export type QuestFleetFixOp =
+  /** 去掉旗舰要求（按组里的一艘舰或一个舰种找组） */
+  | { op: 'unflag'; ship?: number; stype?: number }
+  | { op: 'flag'; ship: number }
+  | { op: 'position'; ship: number; position: number }
+  /** 换舰种名单；from 必须与现状完全一致 */
+  | { op: 'stypes'; from: number[]; to: number[]; label: string }
+  /** 从具名舰组里去掉这几个形态 */
+  | { op: 'drop'; ships: number[]; label: string }
+  /** 含这个舰级的那一组加上限 */
+  | { op: 'max'; ctype: number; max: number }
+  /** 不许带要求以外的舰 */
+  | { op: 'only' }
+  | { op: 'fleet'; fleetId: number }
+
+export interface QuestFleetConflict {
+  questId: number
+  code: string
+  jp: string
+  third: string
+  why: string
+  ops: QuestFleetFixOp[]
+}
+
+export const KNOWN_QUEST_FLEET_CONFLICTS: readonly QuestFleetConflict[] = Object.freeze([
+  {
+    questId: 134,
+    code: 'WA01',
+    jp: '第一艦隊旗艦に練度の高い(Lv.90以上～99以下)艦娘を配備して気持ちを整理せよ！',
+    third: 'kcwiki 任务页「第一舰队旗舰」',
+    why: '原文限定第一舰队，上游没编这一维',
+    ops: [{ op: 'fleet', fleetId: 1 }],
+  },
+  {
+    questId: 135,
+    code: 'WA02',
+    jp: '第一艦隊旗艦に強い絆を結んだLv.100以上の艦娘を配備した6隻の艦隊を編成せよ！',
+    third: 'kcwiki 任务页「第一舰队旗舰」',
+    why: '同 WA01',
+    ops: [{ op: 'fleet', fleetId: 1 }],
+  },
+  {
+    questId: 145,
+    code: 'A43',
+    jp: '大和型・長門型・伊勢型・扶桑型のいずれか3隻と軽巡1隻他の水上打撃部隊を配備せよ！',
+    third: 'kcwiki 任务页「只能选择3艘」、英文 wiki「exactly any 3」',
+    why: '四级合计恰好 3 艘，上游只编了下限，带 4 艘也判通过',
+    ops: [{ op: 'max', ctype: 37, max: 3 }],
+  },
+  {
+    questId: 259,
+    code: 'Bm4',
+    jp: '戦艦3隻軽巡1隻他を基幹とした水上打撃部隊で南方海域へ進出、敵艦隊を撃滅せよ！',
+    third: 'kcwiki 任务页「只能携带…任意三艘」、英文 wiki「exactly any 3」',
+    why: '同 A43',
+    ops: [{ op: 'max', ctype: 37, max: 3 }],
+  },
+  {
+    questId: 155,
+    code: 'A53',
+    jp: '「暁改二」を旗艦とした「響」「雷」「電」4隻による第六駆逐隊を編成せよ！',
+    third: 'kcwiki 任务页「只配置任务要求的舰娘」、英文 wiki「only」',
+    why: '原文「4隻による」，上游没编「不许带别的舰」',
+    ops: [{ op: 'only' }],
+  },
+  {
+    questId: 175,
+    code: 'A70',
+    jp: '「朝潮改二」を旗艦とした「満潮」「大潮」「荒潮」4隻による第八駆逐隊を再編成せよ！',
+    third: '英文 wiki「only」',
+    why: '同 A53',
+    ops: [{ op: 'only' }],
+  },
+  {
+    questId: 186,
+    code: 'A81',
+    jp: '精鋭駆逐隊編成任務：「朝潮改二」「大潮改二」「荒潮改二」「満潮改二」の最精鋭朝潮型駆逐艦4隻による新編「第八駆逐隊」の編成を完了せよ！',
+    third: '英文 wiki「only」',
+    why: '同 A53',
+    ops: [{ op: 'only' }],
+  },
+  {
+    questId: 192,
+    code: 'A87',
+    jp: '精鋭駆逐隊編成任務：「霰改二」「霞改二/改二乙」「陽炎改」「不知火改」4隻による精鋭「第十八駆逐隊」を編成せよ！',
+    third: 'kcwiki 任务页「只配置任务要求的舰娘」、英文 wiki「only」',
+    why: '同 A53',
+    ops: [{ op: 'only' }],
+  },
+  {
+    questId: 194,
+    code: 'A89',
+    jp: '旧式小型軽巡部隊の改装再編成：改天龍型軽巡「天龍改二」及び「龍田改二」の2隻で構成される精鋭「第十八戦隊」を再編成せよ！',
+    third: 'kcwiki 任务页「在第一舰队仅编成天龙改二和龙田改二」',
+    why: '原文「2隻で構成される」，同 A53',
+    ops: [{ op: 'only' }],
+  },
+  {
+    questId: 180,
+    code: 'A75',
+    jp: '編成任務：第一艦隊に新改装された長門型戦艦一番艦「長門改二」及び同二番艦「陸奥改」からなる新編第一戦隊を配備せよ！',
+    third: 'kcwiki 任务页「一号位长门改二，二号位陆奥改」、英文 wiki「Secretary … second ship」',
+    why: '两家旁证都写明站位，上游没编',
+    ops: [{ op: 'flag', ship: 541 }, { op: 'position', ship: 276, position: 2 }],
+  },
+  {
+    questId: 235,
+    code: 'B135',
+    jp: '哨戒任務：軽巡級1隻以上、駆逐艦または海防艦計3隻以上による艦隊で、鎮守府海域の南西諸島沖及び製油所地帯沿岸、南西諸島海域の南西諸島近海及びバシー海峡の哨戒を実施、敵を捕捉撃滅せよ！',
+    third: 'poi 舰种 [3,4,21] 且不查旗舰、英文 wiki 不要求旗舰',
+    why: '原文是「軽巡級1隻以上」：含雷巡与练巡，也没说旗舰。上游编成「轻巡旗舰」，偏严会少计',
+    ops: [{ op: 'unflag', stype: 3 }, { op: 'stypes', from: [3], to: [3, 4, 21], label: '軽巡級' }],
+  },
+  {
+    questId: 272,
+    code: 'B40',
+    jp: '摩耶改または摩耶改二及び軽巡1駆逐2隻を含む艦隊でオリョール海の敵艦隊を撃滅せよ！',
+    third: 'poi 与英文 wiki 都不要求旗舰',
+    why: '原文只说「含む」，上游多编了旗舰，偏严会少计',
+    ops: [{ op: 'unflag', ship: 271 }],
+  },
+  {
+    questId: 280,
+    code: 'Bm8',
+    jp: '海上警備任務：軽空母または軽巡級1隻、駆逐艦または海防艦を計3隻以上配備した海上護衛艦隊で、南西諸島沖警備、海上護衛作戦、南1号作戦、南西諸島哨戒を実施、各作戦海域の敵を撃滅せよ！',
+    third: 'poi 舰种 [7,3,4,21]',
+    why: '原文是「軽空母または軽巡級」：含雷巡与练巡，上游只编了轻巡，偏严会少计',
+    ops: [{ op: 'stypes', from: [7, 3], to: [7, 3, 4, 21], label: '軽空母 / 軽巡級' }],
+  },
+  {
+    questId: 284,
+    code: 'Bq11',
+    jp: '海上警備任務：軽空母または軽巡級1隻、駆逐艦または海防艦を計3隻以上配備した海上護衛艦隊で、南1号作戦、南西諸島哨戒、柳作戦、オリョール哨戒を実施、各作戦海域に出没する敵を撃滅せよ！',
+    third: 'poi 舰种 [7,3,4,21]',
+    why: '原文是「軽空母または軽巡級」：含雷巡与练巡，上游只编了轻巡，偏严会少计',
+    ops: [{ op: 'stypes', from: [7, 3], to: [7, 3, 4, 21], label: '軽空母 / 軽巡級' }],
+  },
+  {
+    questId: 285,
+    code: 'B49',
+    jp: '航空母艦を旗艦とした空母機動部隊を北方AL海域方面に展開、敵戦力を撃滅せよ！',
+    third: 'kcwiki 任务页「轻空母…不可作为旗舰」、英文 wiki「CV(B)」、poi 舰种 [11,18]',
+    why: '三家都写明轻空母不算',
+    ops: [{ op: 'stypes', from: [7, 11, 18], to: [11, 18], label: '正規空母' }],
+  },
+  {
+    questId: 331,
+    code: 'C31',
+    jp: '艦載機演習任務：正規空母旗艦他1隻計2隻以上及び駆逐艦2隻を含む空母機動部隊を編成。艦載機の練度向上と装備充実を図る！同機動部隊で、本日中に演習を【A判定】以上3回勝利せよ！',
+    third: '英文 wiki「CV(B)」、poi 舰种 [11,18]',
+    why: '原文写的是「正規空母」，上游编成了全部空母',
+    ops: [{ op: 'stypes', from: [7, 11, 18], to: [11, 18], label: '正規空母' }],
+  },
+  {
+    questId: 814,
+    code: 'B68',
+    jp: '「江風改二」「時雨改二」「川内改二」他駆逐2隻を含む艦隊で、ジャム島攻略作戦を実施せよ！',
+    third: 'poi 与英文 wiki 都不要求旗舰',
+    why: '原文是「…他駆逐2隻を含む」，没有旗舰要求；上游把 A68 的旗舰条件带了过来，偏严会少计',
+    ops: [{ op: 'unflag', ship: 158 }],
+  },
+  {
+    questId: 878,
+    code: 'B113',
+    jp: '艦隊旗艦に軽巡級または駆逐艦、さらに3隻以上の駆逐艦または海防艦を含む輸送護衛艦隊を編成、防衛ラインの強化のため、南西諸島防衛線及び鎮守府近海航路における作戦を継続的に成功させよ！',
+    third: 'poi 舰种 [3,4,21,2]、kcwiki 任务页「轻巡，雷巡，练巡，驱逐作为旗舰」',
+    why: '原文是「軽巡級または駆逐艦」，上游只编了轻巡',
+    ops: [{ op: 'stypes', from: [3, 2], to: [3, 4, 21, 2], label: '軽巡級 / 駆逐艦' }],
+  },
+  {
+    questId: 887,
+    code: 'B120',
+    jp: '精鋭「第十八戦隊」随伴駆逐艦2隻を含む艦隊を、鎮守府海域に展開。同南西諸島沖海域、南西諸島防衛線、鎮守府近海、鎮守府近海航路の各作戦を完全成功させよ！改装軽巡「天龍」「龍田」、出撃！',
+    third: 'kcwiki 任务页与英文 wiki 都写「天龙改二／龙田改二」、poi 477/478',
+    why: '「第十八戦隊」在 A89 里就是两艘改二；上游按舰名放行了未改二的形态，会多计',
+    ops: [
+      { op: 'drop', ships: [51, 213], label: '天龍改二' },
+      { op: 'drop', ships: [52, 214], label: '龍田改二' },
+    ],
+  },
+])
+
+const sameSet = (left: readonly number[], right: readonly number[]): boolean =>
+  left.length === right.length && left.every((value) => right.includes(value))
+
+/** 单步修正；要改的东西不在、或已经是目标值，都返回 false。 */
+const applyFleetFixOp = (goal: QpFleetGoal, fix: QuestFleetFixOp): boolean => {
+  const byShip = (ship: number) =>
+    goal.groups.find((group) => Array.isArray(group.ships) && group.ships.includes(ship))
+  switch (fix.op) {
+    case 'unflag': {
+      const group = fix.ship !== undefined
+        ? byShip(fix.ship)
+        : goal.groups.find((entry) => entry.flagship && entry.stypes.includes(fix.stype!))
+      if (!group?.flagship) return false
+      delete group.flagship
+      return true
+    }
+    case 'flag': {
+      const group = byShip(fix.ship)
+      if (!group || group.flagship) return false
+      group.flagship = true
+      return true
+    }
+    case 'position': {
+      const group = byShip(fix.ship)
+      if (!group || group.position !== undefined) return false
+      group.position = fix.position
+      return true
+    }
+    case 'stypes': {
+      const groups = goal.groups.filter((entry) => sameSet(entry.stypes, fix.from))
+      if (!groups.length || sameSet(fix.from, fix.to)) return false
+      for (const group of groups) {
+        group.stypes = [...fix.to]
+        group.label = fix.label
+      }
+      return true
+    }
+    case 'drop': {
+      const group = byShip(fix.ships[0])
+      if (!group || !Array.isArray(group.ships)) return false
+      const left = group.ships.filter((ship) => !fix.ships.includes(ship))
+      if (!left.length || left.length !== group.ships.length - fix.ships.length) return false
+      group.ships = left
+      group.label = fix.label
+      return true
+    }
+    case 'max': {
+      const group = goal.groups.find((entry) => entry.ctypes?.includes(fix.ctype))
+      if (!group || group.maxAmount !== undefined || group.amount > fix.max) return false
+      group.maxAmount = fix.max
+      return true
+    }
+    case 'only':
+      if (goal.allowOnlyGoalShips || goal.maxShips !== undefined) return false
+      goal.allowOnlyGoalShips = true
+      return true
+    case 'fleet':
+      if (goal.fleetId !== undefined) return false
+      goal.fleetId = fix.fleetId
+      return true
+  }
+}
+
+/**
+ * 出击、演习任务里的「任意艦×N」：上游拿它把编成补满 6 艘，说的是「其余位置随便带」，不是必须带满。
+ * 照下限校验，5 艘的合规舰队会被拦。原文自己写明隻数的才留着。
+ */
+const FILLER_REQUIRED: ReadonlySet<number> = new Set([
+  271, // B38「…「曙」他1隻の艦隊」
+  332, // C32「6隻編成の特務艦隊」
+  877, // B112「他主力艦2隻、計6隻」
+])
+
+export const dropFillerGroups = <
+  T extends { source: QpTrackerSource; tasks: QpTask[]; fleetGoal?: QpFleetGoal },
+>(trackers: Map<number, T>): number => {
+  let dropped = 0
+  const isFiller = (group: QpFleetGoalGroup): boolean =>
+    group.ships === 'any' && Object.keys(group).every((key) => ['label', 'ships', 'stypes', 'amount'].includes(key))
+  const relax = (goal: QpFleetGoal): QpFleetGoal => {
+    const groups = goal.groups.filter((group) => !isFiller(group))
+    if (!groups.length || groups.length === goal.groups.length) return goal
+    dropped += 1
+    return { ...goal, groups }
+  }
+  for (const [questId, tracker] of trackers) {
+    // 编成任务（没有出击、演习步骤）的隻数是原文要求，不动
+    if (tracker.source !== 'kcwiki' || !tracker.tasks.length || FILLER_REQUIRED.has(questId)) continue
+    if (tracker.fleetGoal) tracker.fleetGoal = relax(tracker.fleetGoal)
+    tracker.tasks = tracker.tasks.map((task) => task.fleetGoal ? { ...task, fleetGoal: relax(task.fleetGoal) } : task)
+  }
+  return dropped
+}
+
+/** 工厂任务的旗舰就是秘书舰，也就是第一舰队的旗舰；放在别的队当旗舰不算。 */
+export const pinFactorySecretary = <T extends { fleetGoal?: QpFleetGoal }>(
+  trackers: Map<number, T>,
+  codeOf: (questId: number) => string,
+): void => {
+  for (const [questId, tracker] of trackers) {
+    const goal = tracker.fleetGoal
+    if (!goal || goal.fleetId !== undefined || !codeOf(questId).startsWith('F')) continue
+    if (goal.groups.some((group) => group.flagship)) tracker.fleetGoal = { ...goal, fleetId: 1 }
+  }
+}
+
+const cloneFleetGoal = (goal: QpFleetGoal): QpFleetGoal => JSON.parse(JSON.stringify(goal))
+
+/** 只动 kcwiki 供给的那几条；整条要么全改、要么不改。编成门可能挂在追踪器上，也可能挂在每条 task 上。 */
+export const applyQuestFleetConflicts = <
+  T extends { source: QpTrackerSource; tasks: QpTask[]; fleetGoal?: QpFleetGoal },
+>(
+  trackers: Map<number, T>,
+  onSkip?: (conflict: QuestFleetConflict, reason: string) => void,
+): number => {
+  let patched = 0
+  for (const conflict of KNOWN_QUEST_FLEET_CONFLICTS) {
+    const tracker = trackers.get(conflict.questId)
+    if (!tracker) {
+      onSkip?.(conflict, '当前没有追踪器')
+      continue
+    }
+    if (tracker.source !== 'kcwiki') {
+      onSkip?.(conflict, `当前由 ${tracker.source} 供给，不是 kcwiki`)
+      continue
+    }
+    const fixGoal = (goal: QpFleetGoal): QpFleetGoal | null => {
+      const next = cloneFleetGoal(goal)
+      return conflict.ops.every((fix) => applyFleetFixOp(next, fix)) ? next : null
+    }
+    const own = tracker.fleetGoal ? fixGoal(tracker.fleetGoal) : undefined
+    const perTask = tracker.tasks.map((task) => task.fleetGoal ? fixGoal(task.fleetGoal) : undefined)
+    const results = [own, ...perTask].filter((goal) => goal !== undefined)
+    if (!results.length || results.some((goal) => goal === null)) {
+      onSkip?.(conflict, '上游编成与台账要改的对不上，修正作废，请重新核对日文原文')
+      continue
+    }
+    if (own) tracker.fleetGoal = own
+    tracker.tasks = tracker.tasks.map((task, index) =>
+      perTask[index] ? { ...task, fleetGoal: perTask[index]! } : task)
     patched += 1
   }
   return patched

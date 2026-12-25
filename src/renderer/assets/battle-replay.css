@@ -325,9 +325,11 @@
 .mod-di .brow .nm > .el { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* 舰绘不在上面那句「徽记」里（那条列的是旗/初/★MVP/展开箭头）：它和名字说的是同一件事，
    所以格子实在放不下时先收它，把那 16px 让给名字。
-   代价是真的：收到 22px 后取景窗只剩原图 73px 宽，默认 78% 下窗左沿落在 x≈130，
-   框里只装得下半张脸（贴右的旧值更狠，只剩背景——c6d8b90 记的「只剩发梢」）。
-   这是这一档的几何本身决定的，不是取景值能救的，暂留。
+   收到 22px 后取景窗只剩原图 75px 宽，得有自己的取景值：默认 78% 下窗口是 x≈129–204，
+   脸心却在 x≈141，框里只剩半张脸（2026-12-25 用户指着窄框报的）。
+   64% 的窗口是 x≈106–181，脸正好在中间：1393 张带肤色的横幅里，脸心落在框中间一半的
+   从 20% 升到 84%。深海舰构图偏右（炮台的红核、重巡的脸都靠右沿），64% 会把它们
+   推出去，取 70%。
    为什么用容器查询而不是 flex-shrink：按 shrink 收是**逐行**的（名字长的那行收得多），
    六行舰绘宽窄不一、名字起点参差；容器查询按 .battle-col 的实际宽一刀切，各行一致。
    阈值 470px 卡在「放开舰绘后名字仍够宽」的那一点上，免得出现「面板加宽反而少一个字」
@@ -336,6 +338,8 @@
 .mod-di .battle-col { container-type: inline-size; }
 @container (max-width: 470px) {
   .mod-di .brow .nm > .ship-thumb { width: 22px; }
+  .mod-di .brow .nm > .ship-thumb img { object-position: 64% center; }
+  .mod-di .brow .nm > .ship-thumb.abyss img { object-position: 70% center; }
 }
 .mod-di .brow .nm .bexp {
   flex: none; margin-left: auto; padding-left: 4px; color: var(--dim);

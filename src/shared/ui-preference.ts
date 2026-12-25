@@ -15,7 +15,7 @@ const SET_PATHS: Record<string, string[]> = {
 }
 export const SHARED_UI_PREFERENCES = new Set([
   ...Object.keys(SET_PATHS), 'qn.lineup', 'du.air-targets.v1', 'du.gimmick-progress.v1',
-  'ji.routeTarget', 'zi.targets', 'equipStock.view', 'levelExp', 'ships.firstOwned',
+  'ji.routeTarget', 'zi.targets', 'equipStock.view', 'levelExp', 'ships.firstOwned', 'ru.sandboxLoadout',
 ])
 
 export const mergeUiPreference = (key: string, before: any, next: any, current: any): any => {

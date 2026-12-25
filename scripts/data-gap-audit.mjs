@@ -4,7 +4,7 @@
 //   舰娘：档案——CV、画师、初期装备（kcwiki-ships，停收的形态由 wikiwiki-ship-profile 补；耐久火力这些主数据自带）、回避 / 对潜 / 索敌（ship-stats）、
 //         中文名（kcwiki-localization，查不到退 kcwiki-ships 的中文名，与运行时同口径）、语音台词（字幕、kcwiki 语音、自译包、wikiwiki 底本）、
 //         改造的表外素材（kcwiki-ships 改造栏 / remodel-facts；wikiwiki-remodel 只用来提示「重新生成第一方表即可」）
-//   装备：中文名；改修配方（equip-improve）、逐星数值（kcwiki 明石工厂）、装备加成（kcwiki）各按收到的最大编号之后算缺
+//   装备：中文名；改修配方（equip-improve）、逐星数值（kcwiki 明石工厂）、装备加成（kcwiki 加上第一方补充表 fit-bonus-supplement）各按收到的最大编号之后算缺
 //   深海：数值推定（abyssal-stats）、中文名
 //   道具、远征、常规海域的掉落与敌编成
 //   任务（给了账本副本才查）：见过的任务里，任务库没有的、没有精确要求的、没有追踪器的
@@ -14,6 +14,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import { FIT_BONUS_SUPPLEMENT } from '../src/shared/fit-bonus-supplement.ts'
 import { loadLode, masterRawOf } from './lib/quest-engine.mjs'
 
 const args = process.argv.slice(2)
@@ -129,17 +130,18 @@ const akashi = lode('kcwiki-akashi-improve')
 const fitBonus = lode('fit-bonus')
 const kcFit = lode('kcwiki-fit-bonus')
 // 玩家看到的都是随包的：改修配方（二号舰、星期、消耗）是第一方 equip-improve；逐星数值是 kcwiki 明石工厂；
-// 装备加成是 kcwiki（EO 那份 fit-bonus 不随包）。各包都只收「有」的装备，编号以内没收的多半是本来就没有，只算编号之后的
+// 装备加成是 kcwiki 加第一方补充表（EO 那份 fit-bonus 不随包）。各包都只收「有」的装备，编号以内没收的多半是本来就没有，只算编号之后的
 const recipeMax = Math.max(0, ...Object.values(equipImprove.data).map((e) => Number(e?.eq_id) || 0))
 const improveMax = maxKey(akashi.data.items)
-const fitMax = maxKey(kcFit.data.equips)
+const fitPackMax = maxKey(kcFit.data.equips)
+const fitMax = Math.max(fitPackMax, ...FIT_BONUS_SUPPLEMENT.map((entry) => entry.equipId))
 const equipNoZh = equips.filter((e) => !locOf('equip', e.api_id))
 const equipAfterRecipe = equips.filter((e) => e.api_id > recipeMax)
 const equipAfterImprove = equips.filter((e) => e.api_id > improveMax)
 const equipAfterFit = equips.filter((e) => e.api_id > fitMax)
 out(`## 装备（${equips.length} 件）`)
 out()
-out(`资料包：改修配方 equip-improve（第一方）${fetched(equipImprove)}（到编号 ${recipeMax}）· 逐星数值 kcwiki ${fetched(akashi)}（到编号 ${improveMax}）· 装备加成 kcwiki ${fetched(kcFit)}（到编号 ${fitMax}；EO 那份 ${fetched(fitBonus)} 不随包）`)
+out(`资料包：改修配方 equip-improve（第一方）${fetched(equipImprove)}（到编号 ${recipeMax}）· 逐星数值 kcwiki ${fetched(akashi)}（到编号 ${improveMax}）· 装备加成 kcwiki ${fetched(kcFit)}（到编号 ${fitPackMax}，补充表接到 ${fitMax}；EO 那份 ${fetched(fitBonus)} 不随包）`)
 out()
 out(`### 缺中文名：${equipNoZh.length} 件`)
 list(equipNoZh, (e) => `${e.api_name}（${e.api_id}）`)

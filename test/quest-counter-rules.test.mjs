@@ -85,7 +85,7 @@ await build({
         ({ path: moduleName }) => {
           const modules = {
             electron: `
-              export const BrowserWindow = { getAllWindows: () => [] }
+              export const BrowserWindow = { getAllWindows: () => globalThis.__qpWindows ?? [] }
               export const ipcMain = {
                 handle: (name, handler) => { globalThis.__qpHandlers[name] = handler }
               }
@@ -212,7 +212,15 @@ globalThis.__qpStore = {
     },
   },
 }
+// 把装配层那只分钟级定时器的回调接出来：跨日重播要连「谁去调它」一起验
+let minuteTick = null
+const realSetInterval = globalThis.setInterval
+globalThis.setInterval = (fn, ms, ...rest) => {
+  if (ms === 60_000) minuteTick = fn
+  return realSetInterval(fn, ms, ...rest)
+}
 const engine = require(engineOutput)
+globalThis.setInterval = realSetInterval
 
 test('当日演习跨 05:00 清计数和旧粗档，受领刷新后从一重计；任务周期不变', () => {
   const oldLodes = globalThis.__qpLodes
@@ -276,12 +284,74 @@ test('当日演习跨 05:00 清计数和旧粗档，受领刷新后从一重计�
   }
 })
 
+test('待领取的任务单列一种原因：不计数，也不混成「没领取」；上一周期的完成不作数', () => {
+  const oldStore = globalThis.__qpStore
+  const player = { ...oldStore.player, questActiveTs: Date.now(), quests: structuredClone(oldStore.player.quests) }
+  globalThis.__qpStore = { ...oldStore, player }
+  const tracker = () => globalThis.__qpHandlers['qp:get']().trackers[504]
+  const charge = () => engine.onQuestApi('/kcsapi/api_req_hokyu/charge', {}, { api_id_items: '1' })
+  const count = () => globalThis.__qpHandlers['qp:get']().progress[504]
+  try {
+    engine.initQuestCounter()
+    // questActiveIds 有没有都得认：旧快照没有这一格，只剩 state
+    for (const activeIds of [null, [201]]) {
+      player.questActiveIds = activeIds
+      player.quests[504].state = 3
+      assert.equal(tracker().blocked, 'completed')
+      const before = count()
+      charge()
+      assert.deepEqual(count(), before, '待领取的任务不该再涨')
+      player.quests[504].state = 1
+      assert.equal(tracker().blocked, 'notReceived')
+    }
+    player.quests[504].state = 3
+    player.questActiveTs = Date.now() - 3 * 86_400_000
+    assert.equal(tracker().blocked, 'periodStale')
+  } finally {
+    globalThis.__qpStore = oldStore
+    engine.initQuestCounter()
+  }
+})
+
 test.after(() => {
   delete globalThis.__qpHandlers
   delete globalThis.__qpLodes
   delete globalThis.__qpSnapshot
   delete globalThis.__qpStore
   fs.rmSync(tempDir, { recursive: true, force: true })
+})
+
+test('跨过 05:00 时主动把受领门的新结论播出去：没有报文会替它触发', () => {
+  const oldStore = globalThis.__qpStore
+  const oldNow = Date.now
+  let now = Date.parse('2026-10-15T04:58:30+09:00') // 游戏日仍是 14 日，与引擎启动同一天
+  const player = { ...oldStore.player, questsTs: now, questActiveTs: now, quests: structuredClone(oldStore.player.quests) }
+  player.quests[504].state = 3
+  const states = []
+  globalThis.__qpStore = { ...oldStore, player }
+  globalThis.__qpWindows = [{
+    isDestroyed: () => false,
+    webContents: { send: (channel, payload) => { if (channel === 'qp:state') states.push(payload) } },
+  }]
+  const minute = () => { now += 60_000; minuteTick() }
+  try {
+    Date.now = () => now
+    engine.initQuestCounter()
+    assert.equal(globalThis.__qpHandlers['qp:get']().trackers[504].blocked, 'completed')
+    states.length = 0
+    minute() // 04:59:30
+    assert.equal(states.length, 0, '没跨日就不该每分钟重播整份状态')
+    minute() // 05:00:30
+    assert.equal(states.length, 1)
+    assert.equal(states[0].trackers[504].blocked, 'periodStale')
+    minute()
+    assert.equal(states.length, 1, '跨一次日只播一次')
+  } finally {
+    Date.now = oldNow
+    globalThis.__qpStore = oldStore
+    delete globalThis.__qpWindows
+    engine.initQuestCounter()
+  }
 })
 
 test('base practice quests get local counters even when EO has no tracker', () => {
@@ -727,6 +797,23 @@ test('出击编成检查跳过联合与七舰队，编成及演习任务仍检�
       ])
     }
     assert.deepEqual(checks()[9954].decks, [3, 4])
+    // 沙盘随查询带过来，结论单放一栏：decks／diffs 说的都是游戏里真有的舰队，一个字不能变
+    const sandboxOf = (fleet, id) => globalThis.__qpHandlers['qp:check-fleet']({}, fleet)[id]
+    const roster = (ids) => ids.map((id) => ({ mstId: player.ships[id].shipId, lv: player.ships[id].lv, soku: 0 }))
+    for (const id of Object.keys(requirements)) {
+      const { sandbox: _sandbox, ...rest } = sandboxOf(roster([1000]), id)
+      assert.deepEqual(rest, checks()[id], id)
+      assert.equal(checks()[id].sandbox, undefined, `${id}：没带沙盘却出了沙盘结论`)
+    }
+    assert.equal(sandboxOf(roster([1000, 1001]), 9950).sandbox.ok, true)
+    assert.equal(sandboxOf(roster([1001, 1000]), 9950).sandbox.ok, false, '旗舰不对')
+    assert.equal(sandboxOf(roster([1000, 1001]), 9952).sandbox.ok, true, 'task.fleetGoal 分支')
+    assert.equal(sandboxOf(roster([1001]), 9952).sandbox.ok, false)
+    assert.equal(sandboxOf(roster([1000]), 9954).sandbox, undefined, '没有编成条件的任务不出沙盘一栏')
+    // 沙盘没有舰队号：限定第 3 舰队的任务照实判不满足，提示说明要放到哪一队
+    const limited = sandboxOf(roster([1000]), 9957).sandbox
+    assert.equal(limited.ok, false)
+    assert.deepEqual(limited.diff.lines.filter((line) => !line.ok).map((line) => line.issue), ['仅限第3舰队'])
     for (const id of [9951, 9953]) {
       assert.deepEqual(checks()[id].decks, [1])
       assert.deepEqual(checks()[id].diffs.map((diff) => diff.deckId), [1, 2, 3, 4])

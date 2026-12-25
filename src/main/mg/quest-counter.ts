@@ -34,7 +34,7 @@ import { buildMissionRuleContext, deriveMissionRule } from './quest-mission-rule
 import { derivePracticeRule } from './quest-practice-rules'
 import { buildScrapRuleContext, deriveScrapPreparation, deriveScrapRule } from './quest-scrap-rules'
 import { buildSortieRuleContext, deriveSortieRule } from './quest-sortie-rules'
-import { applyQuestSourceConflicts } from './quest-source-conflicts'
+import { applyQuestFleetConflicts, applyQuestSourceConflicts, dropFillerGroups, pinFactorySecretary } from './quest-source-conflicts'
 import { QUEST_TEXT_NOTES } from './quest-text-notes'
 import { actionIncrement, buildEquipTypeNameIndex, deriveFallbackTracker } from './quest-counter-rules'
 import { questAnnualMonth, questCodeFamily, questPeriodFromCode, questPeriodKey, questSameDayClause } from '../../shared/quest-period'
@@ -58,6 +58,7 @@ import type {
   QpFleetCheck,
   QpFleetGoal,
   QpPowerupCond,
+  QpSandboxShip,
   QpStateGoal,
   QpStateGoalDiff,
   QpStockGoal,
@@ -107,10 +108,12 @@ export interface QuestEngine {
     context?: QuestApiContext,
   ) => void
   state: () => QpState
-  checkFleet: () => QpFleetCheck
+  checkFleet: (sandbox?: QpSandboxShip[]) => QpFleetCheck
   reconcile: () => void
   /** 只跑周期重置那一段（宿主的分钟级定时器用）。 */
   resetExpired: (now?: number) => void
+  /** 每分钟一次：清掉过期计数；跨过 05:00 时把受领门的新结论也播出去 */
+  tick: (now?: number) => void
   /** 主数据索引重建；start2 之外的场景（回放器灌快照）用。 */
   rebuildMasterIndex: (raw: any) => void
 }
@@ -480,6 +483,11 @@ export const createQuestEngine = (host: QuestEngineHost): QuestEngine => {
     const patched = applyQuestSourceConflicts(trackers, (conflict, reason) => {
       console.warn(`[kuma] qp: 源修正台账 ${conflict.questId}/${conflict.code} 未生效——${reason}`)
     })
+    dropFillerGroups(trackers)
+    applyQuestFleetConflicts(trackers, (conflict, reason) => {
+      console.warn(`[kuma] qp: 编成修正台账 ${conflict.questId}/${conflict.code} 未生效——${reason}`)
+    })
+    pinFactorySecretary(trackers, (questId) => `${(scn?.data as any)?.[questId]?.code ?? ''}`)
 
     // 四类任务详情标签的中文化——**全仓唯一的那个出口**，位置就定在这里。
     //
@@ -642,6 +650,17 @@ export const createQuestEngine = (host: QuestEngineHost): QuestEngine => {
     }
   }
 
+  // 跨过 05:00 的那一刻没有报文会来，受领门的结论却变了：昨天的「待领取」「进行中」
+  // 都成了上一周期。只清计数不重播，开着的抽屉会一直停在昨天那份「已完成」上。
+  let tickedDay = questPeriodKey('daily', Date.now())
+  const tick = (now = Date.now()) => {
+    resetExpiredProgress(now)
+    const today = questPeriodKey('daily', now)
+    if (today === tickedDay) return
+    tickedDay = today
+    broadcastState()
+  }
+
   // 本地已经宣称“全部计满”，但之后的权威受领集合仍把任务标成进行中，
   // 说明本地曾在未受领窗口误计。清掉错误的“精确数”，UI 会自动降级到游戏 progressFlag
   // 的可证明下限。
@@ -710,7 +729,10 @@ export const createQuestEngine = (host: QuestEngineHost): QuestEngine => {
     const active = player.questActiveIds
       ? player.questActiveIds.includes(tracker.questId)
       : player.quests[tracker.questId]?.state === 2
-    return active ? null : 'notReceived'
+    if (active) return null
+    // 达成后 api_state 变 3，也会离开受领集合。它不是「没领取」——
+    // 混成一种，待领取的任务就会被催着再去领一次
+    return player.quests[tracker.questId]?.state === 3 ? 'completed' : 'notReceived'
   }
 
   const activeTracked = (): Tracker[] => {
@@ -771,19 +793,22 @@ export const createQuestEngine = (host: QuestEngineHost): QuestEngine => {
       }))
   }
 
+  /** 编成判定吃的那几项。航速优先用实例值，旧快照没有时退回主数据。 */
+  const goalView = (ship: FleetShip) => ({
+    ...ship,
+    name: master.names.get(ship.mstId),
+    stype: master.stype.get(ship.mstId) ?? 0,
+    ctype: master.ctype.get(ship.mstId) ?? 0,
+    soku: ship.soku || master.soku.get(ship.mstId) || 0,
+  })
+
   const condOk = (
     t: Tracker,
     fleet: FleetShip[],
     deckId: number,
     task?: QpTask,
   ): boolean => {
-    const fleetView = fleet.map((ship) => ({
-        ...ship,
-        name: master.names.get(ship.mstId),
-        stype: master.stype.get(ship.mstId) ?? 0,
-        ctype: master.ctype.get(ship.mstId) ?? 0,
-        soku: ship.soku || master.soku.get(ship.mstId) || 0,
-      }))
+    const fleetView = fleet.map(goalView)
     if (t.fleetGoal && !evaluateFleetGoal(t.fleetGoal, fleetView, deckId).ok) return false
     if (task?.fleetGoal && !evaluateFleetGoal(task.fleetGoal, fleetView, deckId).ok) return false
     return true
@@ -1268,12 +1293,15 @@ export const createQuestEngine = (host: QuestEngineHost): QuestEngine => {
   // 按现有各舰队实时判定「这条任务的编成条件谁满足」。
   // 计数时本来就要过这道门（condOk），这里只是把同一道门开放成可查询——
   // 判定逻辑只此一份，钦的「当前编成可直接做」不会和实际计数口径打架。
+  // sandbox 是渲染层带来的沙盘编成（没有舰队号），结论单独放一栏，不进 decks／diffs。
   // 返回 questId → { hasCond, decks }：
   //   hasCond=false 无编成限制（任何编成都算）；decks = 满足条件的舰队 id
   // 只筛出击类：A82 是第三舰队编成任务，编成／工厂／远征／演习仍检查所有舰队。
   // 联合 = 1+2（store 的 combinedFlag，chronicle / ship-life 同口径）；
   // 游击 = 单队 7 个有效舰位（shared/sortie-escape）。计数门 condOk 保持原判据。
-  const checkFleet = (): QpFleetCheck => {
+  // 沙盘没有舰队号：「仅限第 N 舰队」的任务照实判不满足，提示会说明要放到哪一队
+  const SANDBOX_FLEET_ID = -1
+  const checkFleet = (sandbox: QpSandboxShip[] = []): QpFleetCheck => {
     const player = store.getState().player
     const out: QpFleetCheck = {}
     // 每队的 FleetShip 只算一次，别在任务循环里反复重建
@@ -1306,28 +1334,19 @@ export const createQuestEngine = (host: QuestEngineHost): QuestEngine => {
         const diffs = candidateDecks.map((deck) =>
           evaluateFleetGoal(
             tracker.fleetGoal!,
-            deck.ships
-              .filter((id) => id > 0)
-              .map((id) => {
-                const ship = player.ships[id]
-                const mstId = ship?.shipId ?? 0
-                return {
-                  mstId,
-                  name: master.names.get(mstId),
-                  stype: master.stype.get(mstId) ?? 0,
-                  ctype: master.ctype.get(mstId) ?? 0,
-                  soku: ship?.soku || master.soku.get(mstId) || 0,
-                  lv: ship?.lv ?? 0,
-                }
-              }),
+            sortieFleet(deck.id).map(goalView),
             deck.id,
           ),
         )
+        const sandboxDiff = sandbox.length
+          ? evaluateFleetGoal(tracker.fleetGoal, sandbox.map(goalView), SANDBOX_FLEET_ID)
+          : null
         out[qid] = {
           hasCond: true,
           approx: tracker.approx,
           decks: stateAllows ? diffs.filter((diff) => diff.ok).map((diff) => diff.deckId) : [],
           diffs,
+          ...(sandboxDiff ? { sandbox: { ok: stateAllows && sandboxDiff.ok, diff: sandboxDiff } } : {}),
           ...exclusions,
           ...(stateGoal ? { stateGoal } : {}),
         }
@@ -1343,6 +1362,14 @@ export const createQuestEngine = (host: QuestEngineHost): QuestEngine => {
               tracker.tasks.some((task) => condOk(tracker, fleet.ships, fleet.id, task)),
             )
             .map((fleet) => fleet.id) : [],
+          ...(sandbox.length
+            ? {
+                sandbox: {
+                  ok: stateAllows &&
+                    tracker.tasks.some((task) => condOk(tracker, sandbox, SANDBOX_FLEET_ID, task)),
+                },
+              }
+            : {}),
           ...exclusions,
           ...(stateGoal ? { stateGoal } : {}),
         }
@@ -1367,6 +1394,7 @@ export const createQuestEngine = (host: QuestEngineHost): QuestEngine => {
     checkFleet,
     reconcile: reconcileQuestProgress,
     resetExpired: resetExpiredProgress,
+    tick,
     rebuildMasterIndex,
   }
 

@@ -716,8 +716,8 @@ test('九个模块的异步回程与 qp 回调都从统一被动提交口落地'
   const biMountData = cut(bi, '    void (async () => {', '    onTick(() => {', '镖的装配与订阅')
   assert.equal(
     (biMountData.match(/deferPassive\(pane, 'bi', render\)/g) ?? []).length,
-    3,
-    '镖的装配链、qp 回调与 onMgChange 主分支都必须过闸',
+    4,
+    '镖的装配链、qp 回调、沙盘变化与 onMgChange 主分支都必须过闸',
   )
 
   const shi = read('renderer/modules/shi.ts')

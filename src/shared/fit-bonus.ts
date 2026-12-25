@@ -137,14 +137,6 @@ export interface FitBonusData {
   equipGroups: Record<string, { zh: string; tokens: string[] }>
   equips: Record<string, FitEquipEntry>
   unresolved: unknown[]
-  /**
-   * 第一方自补层（`fit-bonus-supplement.ts`）挂上来的「**这几件有加成，但我们还没落地**」。
-   *
-   * 自补层一旦补进 588 号，`fitPackCoverageMax` 就跳到 588，于是那几件**取到了票却转写不进来**的
-   * （国籍类目表达不了、表格没解析出来）会从「暂无预期数据」悄悄变成「它就是没加成」——
-   * 那是把一个已知的缺口说成了结论。列在这里的 id 一律仍按 `uncovered` 显示。
-   */
-  supplementPending?: readonly number[]
 }
 
 /** 一艘舰在判定里用得上的几个维度。多余的字段一律不要——纯函数好测。 */
@@ -320,6 +312,27 @@ const checkWith = (
   return { ok: pendingGroups.length === 0, pendingGroups }
 }
 
+/** 参与分层的行：无条件的基础行。逐档追加、协同、按海域与修正行都在分层之外。 */
+const isLayered = (rule: FitRule): boolean =>
+  !rule.correction && !rule.need?.with && !rule.need?.star && rule.gain.kind !== 'byArea'
+
+/**
+ * 只留真正生效的行：同一个 `layer` 组里，比最具体那一层低的基础行都被压掉。
+ *
+ * 分层按 `rule.layer` 分组各算各的下限：有的装备把加成写成并列两张表并明说相加
+ * （577 号「※単体ボーナス＝単体ボーナス1＋単体ボーナス2」），共用一个下限会让一张表的
+ * 舰种行被另一张表的形态行压掉。缺省组是 ''，上游随包的行都不写 layer，那边行为不变。
+ */
+const effectiveRows = <T extends { rule: FitRule; level: number }>(matched: readonly T[]): T[] => {
+  const floors = new Map<string, number>()
+  for (const { rule, level } of matched) {
+    if (!isLayered(rule)) continue
+    const key = rule.layer ?? ''
+    floors.set(key, Math.max(floors.get(key) ?? -1, level))
+  }
+  return matched.filter(({ rule, level }) => !isLayered(rule) || level >= floors.get(rule.layer ?? '')!)
+}
+
 /**
  * 这艘舰、这套配装的**预期加成**。
  *
@@ -354,28 +367,8 @@ export const expectedFitBonus = (
     const matched = entry.rules
       .map((rule) => ({ rule, level: fitRuleLevel(rule, ship) }))
       .filter((row) => row.level >= 0)
-    const layered = matched.filter(
-      (row) =>
-        !row.rule.correction &&
-        !row.rule.need?.with &&
-        !row.rule.need?.star &&
-        row.rule.gain.kind !== 'byArea',
-    )
-    // 分层按 `rule.layer` 分组各算各的下限：上游偶尔把同一件的加成写成并列两张表
-    // 并明说相加（577 号「※単体ボーナス＝単体ボーナス1＋単体ボーナス2」），
-    // 共用一个下限会让一张表的舰种行被另一张表的形态行压掉。缺省组是 ''，
-    // 上游随包的行都不写 layer，所以那边行为一格不变。
-    const baseFloorOf = new Map<string, number>()
-    for (const row of layered) {
-      const key = row.rule.layer ?? ''
-      baseFloorOf.set(key, Math.max(baseFloorOf.get(key) ?? -1, row.level))
-    }
 
-    for (const { rule, level } of matched) {
-      const layeredHere =
-        !rule.correction && !rule.need?.with && !rule.need?.star && rule.gain.kind !== 'byArea'
-      if (layeredHere && level < (baseFloorOf.get(rule.layer ?? '') ?? -1)) continue
-
+    for (const { rule, level } of effectiveRows(matched)) {
       // 本装备自己的改修门槛：不到门槛的那几件不算数
       const minStar = rule.need?.star ?? 0
       let eligible = instances.filter((one) => (one.star ?? 0) >= minStar)
@@ -472,8 +465,6 @@ export const fitPackUncovered = (
   equipId: number,
 ): boolean => {
   if (data?.equips?.[`${equipId}`]) return false
-  // 自补层明说「这件有加成、只是我们还没落地」的，即使 id 落在覆盖范围之内也仍算未覆盖
-  if (data?.supplementPending?.includes(equipId)) return true
   return equipId > fitPackCoverageMax(data)
 }
 
@@ -484,11 +475,11 @@ export const fitEquipsForShip = (
 ): { entry: FitEquipEntry; rules: { rule: FitRule; level: number }[]; topLevel: number }[] => {
   const out: { entry: FitEquipEntry; rules: { rule: FitRule; level: number }[]; topLevel: number }[] = []
   for (const entry of Object.values(data?.equips ?? {})) {
-    const rules: { rule: FitRule; level: number }[] = []
-    for (const rule of entry.rules) {
-      const level = fitRuleLevel(rule, ship)
-      if (level >= 0) rules.push({ rule, level })
-    }
+    const rules = effectiveRows(
+      entry.rules
+        .map((rule) => ({ rule, level: fitRuleLevel(rule, ship) }))
+        .filter((row) => row.level >= 0),
+    )
     if (rules.length) {
       out.push({ entry, rules, topLevel: Math.max(...rules.map((row) => row.level)) })
     }

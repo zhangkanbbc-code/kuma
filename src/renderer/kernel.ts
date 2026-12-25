@@ -36,7 +36,7 @@ import type {
   SortieView,
   UseitemHistoryChange,
 } from '../shared/mg-types'
-import type { QpFleetCheck, QpState } from '../shared/qp-types'
+import type { QpFleetCheck, QpSandboxShip, QpState } from '../shared/qp-types'
 import type { BattleReplayView } from '../shared/battle-replay-request'
 import type { MapBgmSpan } from '../shared/map-bgm-history'
 import type { ImproveObservation } from '../shared/improve-observed'
@@ -983,7 +983,8 @@ export const onQpChange = (cb: () => void) => {
 }
 
 // 编成条件实时判定（钦的「当前编成可直接做」）。随编队变化重查，不做缓存。
-export const queryFleetCheck = (): Promise<QpFleetCheck> => ipcRenderer.invoke('qp:check-fleet')
+export const queryFleetCheck = (sandbox?: QpSandboxShip[]): Promise<QpFleetCheck> =>
+  ipcRenderer.invoke('qp:check-fleet', sandbox)
 
 // 矿脉数据包（缓存按 id）
 export interface LodeMeta {

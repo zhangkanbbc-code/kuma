@@ -13,6 +13,7 @@ import { isEscapedInSortie, mg, queryLode } from './kernel'
 
 import type { PlayerShip } from '../shared/mg-types'
 import { los33Of } from '../shared/fleet-los33'
+import { slotitemById } from '../shared/sandbox-loadout'
 import { TP_GENERAL, transportPointOf } from '../shared/transport-point'
 
 import type { TransportPoint, TransportTable } from '../shared/transport-point'
@@ -99,7 +100,7 @@ export const fleetAirPower = (ships: AirSlots[], landbase = 0): AirPower => {
       if (instId <= 0) return
       const onslot = ship.onslot[slotIdx] ?? 0
       if (onslot < 1) return // 没搭载就不参加制空争夺
-      const inst = mg.slotitems[instId]
+      const inst = slotitemById(mg.slotitems, instId)
       const mst = inst ? mg.master.slotitems[inst.mstId] : undefined
       if (!inst || !mst) return
 
@@ -173,7 +174,7 @@ export const fleetLos33 = (
     const allSlots = ship.slotEx > 0 ? [...ship.slot, ship.slotEx] : ship.slot
     const items = allSlots.flatMap((instId) => {
       if (instId <= 0) return []
-      const inst = mg.slotitems[instId]
+      const inst = slotitemById(mg.slotitems, instId)
       const mst = inst ? mg.master.slotitems[inst.mstId] : undefined
       if (!inst || !mst) return []
       return [{ saku: mst.saku, type2: mst.type2, level: inst.level || 0 }]
@@ -196,7 +197,7 @@ const transportUnitOf = (ship: PlayerShip) => ({
   wrecked: ship.maxhp > 0 && ship.nowhp / ship.maxhp <= 0.25,
   equips: [...ship.slot, ship.slotEx].flatMap((instId) => {
     if (instId <= 0) return []
-    const inst = mg.slotitems[instId]
+    const inst = slotitemById(mg.slotitems, instId)
     if (!inst) return []
     const em = mg.master.slotitems[inst.mstId]
     return em ? [{ mstId: inst.mstId, name: em.name }] : []
@@ -258,7 +259,7 @@ export type { FitObserved as PanelBonusResult } from '../shared/fit-bonus'
 
 /** 这艘舰上的装备（含补强增设），过滤掉空槽与查不到实例的。 */
 export const shipEquipInstances = (ship: PlayerShip) =>
-  [...ship.slot, ship.slotEx].filter((id) => id > 0).map((id) => mg.slotitems[id]).filter(Boolean)
+  [...ship.slot, ship.slotEx].filter((id) => id > 0).flatMap((id) => slotitemById(mg.slotitems, id) ?? [])
 
 // 逐舰机制（对空CI / 先制对潜）的共用判据视图。装备连补强增设一起数。
 export const abilityShipOf = (ship: PlayerShip): SpecialAbilityShip | null => {
@@ -279,7 +280,7 @@ export const abilityEquipsOf = (ship: PlayerShip): SpecialAbilityEquip[] => {
   const equips: SpecialAbilityEquip[] = []
   for (const instId of [...ship.slot, ship.slotEx]) {
     if (instId <= 0) continue
-    const inst = mg.slotitems[instId]
+    const inst = slotitemById(mg.slotitems, instId)
     const mst = inst ? mg.master.slotitems[inst.mstId] : undefined
     if (!inst || !mst) continue
     equips.push({

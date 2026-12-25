@@ -68,6 +68,8 @@ import type {
   ExpeditionStatShip,
 } from '../../shared/expedition-stats'
 import { questName } from './qn'
+import { SANDBOX_DECK_ID, deckShips, onSandboxChange, sandboxDeck } from '../sandbox-fleet'
+import { slotitemById } from '../../shared/sandbox-loadout'
 
 import type { LodeMeta } from '../kernel'
 import type { Deck, ExpeditionHistoryReport, PlayerShip } from '../../shared/mg-types'
@@ -343,9 +345,6 @@ const EXPEDITION_STAT_KEYS: Record<string, ExpeditionStatKey> = {
   索敌: 'lineOfSight',
 }
 
-const fleetShipsOf = (deck: Deck): PlayerShip[] =>
-  deck.ships.filter((id) => id > 0).map((id) => mg.ships[id]).filter(Boolean)
-
 const stypeOf = (ship: PlayerShip) => mg.master.ships[ship.shipId]?.stype ?? 0
 
 // 护卫空母判别：主数据 api_tais 恰好只长在护卫空母身上（大鷹 35/鳳翔改二戦 34，
@@ -357,7 +356,7 @@ const compViewOf = (ships: PlayerShip[]): CompShipView[] =>
   ships.map((ship) => ({ stype: stypeOf(ship), cve: isCveShip(ship) }))
 
 const drumCount = (ship: PlayerShip) =>
-  [...ship.slot, ship.slotEx].filter((inst) => inst > 0 && mg.slotitems[inst]?.mstId === DRUM_MST).length
+  [...ship.slot, ship.slotEx].filter((inst) => inst > 0 && slotitemById(mg.slotitems, inst)?.mstId === DRUM_MST).length
 
 let airborneTypeCache: { source: unknown; types: Set<number> } | null = null
 const expeditionAirborneTypes = (): Set<number> => {
@@ -378,7 +377,7 @@ const expeditionStatShipsOf = (ships: PlayerShip[]): ExpeditionStatShip[] => {
     },
     equipment: [...ship.slot, ship.slotEx].flatMap((instanceId) => {
       if (!(instanceId > 0)) return []
-      const instance = mg.slotitems[instanceId]
+      const instance = slotitemById(mg.slotitems, instanceId)
       const master = instance ? mg.master.slotitems[instance.mstId] : null
       if (!instance || !master) return []
       return [{
@@ -427,7 +426,7 @@ const compositionBranches = (w: any) => {
 // 条件检查：返回行列表 + 汇总（fails 不含 wait）
 // 按「舰只列表」判定而非按舰队——这样自动生成的编成方案能走同一套口径，
 // 不会出现「方案说满足、条件检查说不满足」的两套标准。
-const checkExpedition = (e: Exped, deck: Deck) => checkShips(e, fleetShipsOf(deck))
+const checkExpedition = (e: Exped, deck: Deck) => checkShips(e, deckShips(deck))
 
 const checkShips = (e: Exped, ships: PlayerShip[]): { rows: CheckRow[]; fails: number; unknowns: number } => {
   const rows: CheckRow[] = []
@@ -1122,7 +1121,20 @@ const freeDecks = (): Deck[] =>
       !(d.mission?.[0] > 0),
   )
 
+/** 沙盘挑了人就能拿来对条件：想试一套远征编成，不用先在游戏里真拖出来。 */
+const sandboxCheckDeck = (): Deck | null => {
+  const deck = sandboxDeck()
+  return deck.ships.length ? deck : null
+}
+
+const deckName = (deck: Deck): string =>
+  deck.id === SANDBOX_DECK_ID ? '沙盘' : `第${deck.id}舰队`
+
 const pickDeck = (): Deck | null => {
+  if (state.deckId === SANDBOX_DECK_ID) {
+    const sandbox = sandboxCheckDeck()
+    if (sandbox) return sandbox
+  }
   const decks = expeditionDecks()
   if (state.deckId) {
     const chosen = decks.find((d) => d.id === state.deckId)
@@ -1133,7 +1145,7 @@ const pickDeck = (): Deck | null => {
 
 const costReferenceShips = (): PlayerShip[] => {
   const deck = pickDeck()
-  return deck ? fleetShipsOf(deck) : []
+  return deck ? deckShips(deck) : []
 }
 
 interface DeckSupplyState {
@@ -1143,7 +1155,7 @@ interface DeckSupplyState {
 }
 
 const deckSupplyState = (deck: Deck): DeckSupplyState => {
-  const ships = fleetShipsOf(deck)
+  const ships = deckShips(deck)
   if (!ships.length) return { kind: 'wait', label: '?', title: '无法判定补给：空舰队' }
 
   const fuelLow = new Set<number>()
@@ -1436,7 +1448,7 @@ const gainCellHtml = (e: Exped): string => {
   const secondLine = second
     ? `<span class="sub9">${entityTermHtml('material', second[3] - 1, second[0])}${second[1]}/时</span>`
     : ''
-  return `<span class="gain" title="${reference.length ? `按第${pickDeck()?.id ?? '?'}舰队满载补给估算净收益` : '基础总收益'}"><span class="ph ${top[2]}">${materialIconHtml(top[3], { className: 'sm', title: top[0] })}${top[1]}/时</span>${
+  return `<span class="gain" title="${reference.length ? `按${deckName(pickDeck()!)}满载补给估算净收益` : '基础总收益'}"><span class="ph ${top[2]}">${materialIconHtml(top[3], { className: 'sm', title: top[0] })}${top[1]}/时</span>${
     isItemSort(pin) ? rewardLine || secondLine : secondLine || rewardLine
   }</span>`
 }
@@ -1553,7 +1565,7 @@ const expeditionHistoryHtml = (e: Exped): string => {
     failed: ['失败', 'bad'],
   } as const
   const selectedDeck = pickDeck()
-  const selectedShips = selectedDeck ? fleetShipsOf(selectedDeck) : []
+  const selectedShips = selectedDeck ? deckShips(selectedDeck) : []
   const supplyCost = selectedShips.length ? expeditionSupplyCost(e, selectedShips) : null
   const observedAverage = report.averageMaterials?.successful
   const formatAverage = (values: number[]) =>
@@ -1567,7 +1579,7 @@ const expeditionHistoryHtml = (e: Exped): string => {
     : null
   const averageNetHtml = observedAverage
     ? `<div class="exp-h-net">
-        <div class="exp-h-net-head"><b>历史平均净收益</b><span>${supplyCost ? `按当前第${selectedDeck!.id}舰队补给成本估算` : '未选择舰队 · 仅显示实际总收益'}</span></div>
+        <div class="exp-h-net-head"><b>历史平均净收益</b><span>${supplyCost ? `按当前${deckName(selectedDeck!)}补给成本估算` : '未选择舰队 · 仅显示实际总收益'}</span></div>
         <div class="exp-h-net-main">
           <span><small>成功时平均实际收益</small>${formatAverage(observedAverage)}</span>
           ${historicalNet ? `<span class="result"><small>扣除本队补给后</small>${formatAverage(historicalNet)}</span>` : ''}
@@ -1693,6 +1705,10 @@ const detailHtml = (e: Exped, now: number): string => {
         return `<span class="fs${d.id === deck.id ? ' on' : ''}${busy || escort || onSortie ? ' busy' : ''}" data-deck="${d.id}">第${d.id}舰队<i>${esc(note)}</i></span>`
       })
       .join('')
+    const sandbox = sandboxCheckDeck()
+    const sandboxChip = sandbox
+      ? `<span class="fs${deck.id === SANDBOX_DECK_ID ? ' on' : ''}" data-deck="${SANDBOX_DECK_ID}">沙盘<i>${sandbox.ships.length} 舰</i></span>`
+      : ''
     const ck = rows
       .map(
         (r) => `<div class="ck-row${r.mark === 'no' ? ' no2' : ''}"${
@@ -1710,7 +1726,7 @@ const detailHtml = (e: Exped, now: number): string => {
           : `<b style="color:var(--ok)">✓ 全条件满足</b>`
     checkSec = `<div class="sec">
       <div class="sec-h">条件检查<span class="sp"></span></div>
-      <div class="fsel">${fsel}</div>
+      <div class="fsel">${fsel}${sandboxChip}</div>
       <div class="ck">${ck || '<div class="ck-row"><span class="mk ok">✓</span><span class="w">无特殊条件</span><span class="r"></span></div>'}</div>
       <div class="ck-sum">检查结果：${verdict}${
         deck.mission?.[0] > 0
@@ -1737,8 +1753,8 @@ const detailHtml = (e: Exped, now: number): string => {
   let gainSec = ''
   if (w?.rewards) {
     const r = w.rewards
-    const deckShips = deck ? fleetShipsOf(deck) : []
-    const net = deckShips.length ? estimatedNet(e, deckShips) : null
+    const chosen = deck ? deckShips(deck) : []
+    const net = chosen.length ? estimatedNet(e, chosen) : null
     const card = (label: string, pair: [number, number | null] | null, cls: string, materialIndex: number) =>
       pair?.[0]
         ? `<div class="gcard ${cls}"><div class="k">${entityTermHtml('material', materialIndex, label)}</div><div class="v">${pair[0]}<small>${pair[1] ? `${pair[1]}/时` : '基础'}</small></div></div>`
@@ -1750,7 +1766,7 @@ const detailHtml = (e: Exped, now: number): string => {
       : [...(r.greatItems ?? []).map((it: any) => `${entityTermHtml('useitem', undefined, rewardItemName(it.name))}×${it.count}`)].join('、')
     const netLine = net
       ? `<div class="net-gain">
-          <b>第${deck!.id}舰队估算净收益</b>
+          <b>${deckName(deck!)}估算净收益</b>
         <span>基础收益 燃${net.gross[0]} / 弹${net.gross[1]} / 钢${net.gross[2]} / 铝${net.gross[3]}</span>
           <span class="cost">补给成本 −燃${net.cost[0]} / −弹${net.cost[1]}</span>
           <span class="result">单次净值 燃${net.net[0]} / 弹${net.net[1]} / 钢${net.net[2]} / 铝${net.net[3]}</span>
@@ -2043,7 +2059,7 @@ const render = () => {
         ${headHtml}
         ${fleetStatusHtml()}
         <div class="elist">${list.map((e) => listRowHtml(e, now)).join('') || '<div style="padding:20px;color:var(--dim)">暂无匹配远征</div>'}</div>
-        <div class="index-foot"><span class="index-foot-copy">${referenceShips.length ? `按第${pickDeck()!.id}舰队满载补给估算 · 条件同队` : `每小时基础总收益 · 按${pickDeck() ? `第${pickDeck()!.id}舰队` : '—'}检查条件`}</span>${
+        <div class="index-foot"><span class="index-foot-copy">${referenceShips.length ? `按${deckName(pickDeck()!)}满载补给估算 · 条件同队` : `每小时基础总收益 · 按${pickDeck() ? deckName(pickDeck()!) : '—'}检查条件`}</span>${
           mg.missionStatesTs != null
             ? `<span class="index-foot-state" title="远征状态更新于 ${fmtTime(mg.missionStatesTs).slice(0, 5)} · 打开游戏远征页刷新">状态更新于 ${fmtTime(mg.missionStatesTs).slice(0, 5)}</span>`
             : ''
@@ -2297,6 +2313,9 @@ registerModule({
       deferPassive(pane, 'bi', render)
     })()
     onQpChange(() => {
+      if (pane.classList.contains('active')) deferPassive(pane, 'bi', render)
+    })
+    onSandboxChange(() => {
       if (pane.classList.contains('active')) deferPassive(pane, 'bi', render)
     })
     onMgChange((keys) => {

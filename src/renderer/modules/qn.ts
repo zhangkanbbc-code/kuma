@@ -126,6 +126,7 @@ import {
 } from '../task-entity-match'
 
 import type { EntityTarget } from '../link'
+import { onSandboxChange, sandboxQuestFleet } from '../sandbox-fleet'
 import type {
   QuestChainBranch,
   QuestChainEntry,
@@ -168,6 +169,7 @@ let missionNameIndex: EntityNameIndex[] = []
 let furnitureNameIndex: EntityNameIndex[] = []
 let mapIds: Set<number> = new Set() // 海域反查（api_id = 区×10+号）
 let equiptypeNames: Map<number, string> = new Map() // 装备分类名（api_mst_slotitem_equiptype）
+let scrapFamilies = new Map<string, number[]>() // 'card:3' / 'icon:23' → 这一族包含的装备分类
 // 索引重建代号：吃索引的派生缓存（奖励装备图标、更多筛选计数）按它失效
 let entityIndexVersion = 0
 let qp: QpState | null = null // 精确计数（铭引擎镜像）
@@ -188,7 +190,7 @@ let quickCountEpoch = 0
 
 const refreshFleetCheck = async () => {
   try {
-    fleetCheck = await queryFleetCheck()
+    fleetCheck = await queryFleetCheck(sandboxQuestFleet())
     fleetCheckFailed = false
   } catch (error) {
     // 失效不丢数据：旧结论留着显示，失败本身摆到检查区里说，不静默吞
@@ -1006,7 +1008,7 @@ const progressHtml = (row: QRow) => {
     ? '精确计数尚未就绪'
     : !tracker
       ? '暂无当前任务判定资料 · 无法精确计数'
-      : tracker.blocked
+      : tracker.blocked && tracker.blocked !== 'completed'
         ? `${QP_BLOCK_TEXT[tracker.blocked].label} · ${QP_BLOCK_TEXT[tracker.blocked].how}`
         : ''
   return `<span class="q-prog"${why ? ` title="${esc(why)}"` : ''}><span class="pb"><i style="width:${pct}%"></i></span>
@@ -1433,6 +1435,31 @@ const expeditionDisplayName = (missionId: number): string => {
   return expeditionLabel(missionId, mg.master.missions)
 }
 
+/**
+ * 「卡面类型」「图标类型」是主数据里的编号，玩家看不懂：换成这一族实际包含的装备分类
+ * （卡面 3 = 鱼雷 + 潜水舰鱼雷）。深海装备 api_sortno 为 0、废弃不了，不算进来，
+ * 与 quest-scrap-rules 认族时同一口径。
+ */
+const buildScrapFamilies = (items: any[]): Map<string, number[]> => {
+  const families = new Map<string, number[]>()
+  for (const item of items) {
+    const type = item?.api_type
+    if (item?.api_sortno === 0 || !Array.isArray(type)) continue
+    for (const key of [`card:${type[1]}`, `icon:${type[3]}`]) {
+      const categories = families.get(key) ?? []
+      if (!categories.includes(type[2])) families.set(key, [...categories, type[2]].sort((a, b) => a - b))
+    }
+  }
+  return families
+}
+
+const scrapTypeLabel = (categories: number[]): string =>
+  categories.length
+    ? `废弃${categories
+        .map((id) => `「${elink('equipTypeCatalog', id, entityNamePlain('equipType', id, equiptypeNames.get(id) ?? `分类${id}`))}」`)
+        .join('或')}类装备`
+    : '废弃指定类别的装备'
+
 // 追踪任务的可读标签（海域/装备走 elink 反查）。
 // bare = 不带计数机制的注解，只留「要做什么」——列表行顶掉正文的那一行用它，
 // 机制归详情抽屉的计数器区说。
@@ -1473,11 +1500,11 @@ const qpTaskLabel = (task: QpTask, options: { bare?: boolean } = {}): string => 
       return `废弃 ${availabilityWrap(equipOwned(task.equipId), '尚未持有', elink('mstEquip', task.equipId, name))}`
     }
     case 'scrapCategory':
-      return `废弃「${elink('equipTypeCatalog', task.category, entityNamePlain('equipType', task.category, equiptypeNames.get(task.category) ?? `分类${task.category}`))}」类装备`
+      return scrapTypeLabel([task.category])
     case 'scrapCardType':
-      return `废弃 卡面类型 ${task.cardType} 装备`
+      return scrapTypeLabel(scrapFamilies.get(`card:${task.cardType}`) ?? [])
     case 'scrapIconType':
-      return `废弃 图标类型 ${task.iconType} 装备`
+      return scrapTypeLabel(scrapFamilies.get(`icon:${task.iconType}`) ?? [])
     case 'nodeReach':
       return `${mapChip(task.map)} 到达${task.name ? ` ${esc(task.name)} 点` : `指定点(${task.nodes.join('/')})`}`
     case 'mapFirstClear':
@@ -1529,7 +1556,8 @@ const qpFleetNeedItems = (goal: QpFleetGoal): string[] => {
       const label = group.stypes.length > 0 && !(Array.isArray(group.ships) && group.ships.length)
         ? elinkHtml('shipTypeGroup', group.stypes.join(','), esc(group.label))
         : esc(group.label)
-      return `${head}${label}${group.lv ? ` Lv${group.lv}↑` : ''}${
+      return `${head}${label}${
+        group.lv ? group.lvMax ? ` Lv${group.lv}～${group.lvMax}` : ` Lv${group.lv}↑` : ''}${
         group.amount > 1 ? ` ×${group.amount}` : ''
       }`
     })
@@ -1630,18 +1658,24 @@ const qpStockLabel = (goal: QpStockGoal): string => {
     : elink('equipTypeGroup', goal.label, goal.label)
 }
 
+/** 这一条已经交掉了：由后续任务推定，或不在任务表里而前置都满足（行尾标「已完成／本期已完成」）。 */
+const isDelivered = (row: QRow): boolean =>
+  isInferredCompleted(row) || (!row.observed && questVerdicts().get(row.id)?.status === 'done')
+
 // 审计 C4「为什么没在计数」。被动只读的边界本来就该摆给用户看——
 // 静默地不动，用户只能猜是坏了还是没到时候。
 //
 // 结论一律取自铭的 tracker.blocked，那是派发时用的同一道门；
 // 这里只负责把它翻成人话，不在渲染端重算（重算迟早和实际计数对不上）。
-const blockedHtml = (tracker: QpState['trackers'][number]): string => {
+const blockedHtml = (row: QRow, tracker: QpState['trackers'][number]): string => {
   // 「没有可计数动作」是结构事实（tasks 为空），不必绕主进程；
   // 受领门那两种才必须取引擎的结论。
   if (!tracker.tasks.length) {
     return '<div class="counter-why plain"><b>暂无可计数动作</b></div>'
   }
-  if (!tracker.blocked) return ''
+  // 做完的任务不计数是理所当然，再说「未确认处于进行中、请去领取」就跟抬头打架。
+  // 已交付那一档不会误吞「上一周期」：questVerdicts 的 done 本身就对齐过周期
+  if (!tracker.blocked || tracker.blocked === 'completed' || isDelivered(row)) return ''
   const { label, how } = QP_BLOCK_TEXT[tracker.blocked]
   return `<div class="counter-why why"><b>当前不计数：${esc(label)}</b><span>${esc(how)}</span></div>`
 }
@@ -1657,17 +1691,21 @@ const noCounterHtml = (row: QRow): string => {
 
 // 编成检查／秘书舰检查取的是引擎对**领取中**任务的判定（qp:check-fleet 只判
 // 领取中的那些）：任务没领取时它本来就不会有结果，写「正在读取……」等于把
-// 「不会来」说成「马上就来」。四种情形各说各的，不拿加载态糊过去。
+// 「不会来」说成「马上就来」。几种情形各说各的，不拿加载态糊过去。
 const fleetCheckPendingHtml = (row: QRow, what: string): string => {
   if (isObservedActive(row)) {
     return fleetCheckFailed
       ? `<div class="d-note">${what}读取失败 · 打开游戏任务页后重试</div>`
       : `<div class="d-note">${what}读取中</div>`
   }
+  const blocked = qp?.trackers[row.id]?.blocked
+  if (blocked === 'completed' || isDelivered(row)) return '<div class="d-note">任务已完成</div>'
   // 「没领取」也得先有根据：任务页一次都没同步过时，那是不知道，不是没领
   if (!row.observed && mg.questActiveTs == null) {
     return '<div class="d-note">尚未从游戏任务页同步过这条任务的领取情况</div>'
   }
+  // 上一轮领过、做完过都不算这一轮的，说「未领取」同样没根据
+  if (blocked === 'periodStale') return `<div class="d-note">${QP_BLOCK_TEXT.periodStale.label}</div>`
   return '<div class="d-note">当前任务未领取</div>'
 }
 
@@ -1685,9 +1723,13 @@ const qpDetailHtml = (row: QRow): string => {
   const counts = qp.progress[row.id] ?? []
   const serverFloor = qp.serverFloors[row.id]
   const floors = serverFloor?.counts ?? []
+  // 游戏已判达成（或已经交掉），每个子项就必然都满了：本地少记的那几次、
+  // 交付时清空的计数，都不该再显示成没做完
+  const claimable = tracker.blocked === 'completed'
+  const completed = claimable || isDelivered(row)
   const lines = qpTaskGroups(tracker.tasks).map(({ slot, entries }) => {
     const cap = (entries[0].task as any).count || 1
-    const local = counts[slot] ?? 0
+    const local = completed ? cap : counts[slot] ?? 0
     const floored = (floors[slot] ?? 0) > local
     const n = Math.min(cap, Math.max(local, floors[slot] ?? 0))
     const done = local >= cap
@@ -1727,7 +1769,7 @@ const qpDetailHtml = (row: QRow): string => {
   // 「本地计数」四字已在列表行的条上，这里不再重复口径，只留「源」与游戏自报档
   const counterMeta = [
     qp.packCredit ? `<span class="credit-mark" title="${esc(qp.packCredit)}">源</span>` : '',
-    row.observed ? `游戏显示 ${FLAG_TEXT(row.observed.progressFlag)}` : '',
+    row.observed ? `游戏显示 ${claimable ? '已完成' : FLAG_TEXT(row.observed.progressFlag)}` : '',
   ]
     .filter(Boolean)
     .join(' · ')
@@ -1739,13 +1781,13 @@ const qpDetailHtml = (row: QRow): string => {
   const syncNote = mg.questActiveTs != null
     ? `<div class="d-note">领取状态确认于 ${fmtTime(mg.questActiveTs)}</div>`
     : '<div class="d-note">领取状态尚未从游戏任务页同步</div>'
-  const partial = tracker.partial
+  const partial = tracker.partial && !completed
     ? '<div class="counter-paused">另有非计数条件 · 计数完成不等于可交付</div>'
     : ''
   const counter = tracker.tasks.length
     ? `<section class="q-section q-counter"><h4>计数器</h4>
         ${counterMeta ? `<div class="d-note">${counterMeta}</div>` : ''}
-        ${blockedHtml(tracker)}${syncNote}${paused}${partial}${lines.join('')}
+        ${blockedHtml(row, tracker)}${syncNote}${paused}${partial}${lines.join('')}
       </section>`
     : ''
   const excludedDecks = fleetCheck[row.id]?.excludedDecks ?? []
@@ -1766,12 +1808,20 @@ const qpDetailHtml = (row: QRow): string => {
         )}">口径</span></div>
         ${
           fleetCheck[row.id]?.diffs
-            ? fleetCheckStaleHtml() + fleetCheck[row.id].diffs!.map((diff) => {
+            ? fleetCheckStaleHtml() + [
+                ...fleetCheck[row.id].diffs!.map((diff) => ({ name: `第${diff.deckId}舰队`, diff })),
+                // 沙盘排在真实舰队之后：先答「现在能不能做」，再答「试搭的这套行不行」
+                ...(fleetCheck[row.id].sandbox?.diff
+                  ? [{ name: '沙盘', diff: fleetCheck[row.id].sandbox!.diff! }]
+                  : []),
+              ].map(({ name, diff }) => {
                 // evaluateFleetGoal 先放可选的舰队限制行，再按 groups 原序放各组，末尾才是总量限制。
                 // 按位置关联可区分同名但要求不同的组；不从标签反解舰种。
                 const selectedGoal = expandFleetGoal(tracker.fleetGoal!)[diff.alternative ?? 0]
                 const groupOffset = diff.lines[0]?.kind === 'fleet' ? 1 : 0
                 const details = diff.lines.map((line, index) => {
+                  // 舰队号不是数量，写成「第2舰队 1/2」读不出意思；沙盘没有舰队号，更没有数可写
+                  if (line.kind === 'fleet') return esc(line.issue ?? line.label)
                   const group = selectedGoal.groups[index - groupOffset]
                   const label = group?.stypes.length > 0 && !(Array.isArray(group.ships) && group.ships.length)
                     ? elinkHtml('shipTypeGroup', group.stypes.join(','), esc(line.label))
@@ -1789,7 +1839,7 @@ const qpDetailHtml = (row: QRow): string => {
                 const selected = tracker.fleetGoal!.anyOf?.length && selectedLabel
                   ? `按“${esc(selectedLabel)}”这一种；`
                   : ''
-                return `<div class="fleet-goal-row ${diff.ok ? 'ok' : 'no'}"><b>第${diff.deckId}舰队</b><span>${selected}${details}</span></div>`
+                return `<div class="fleet-goal-row ${diff.ok ? 'ok' : 'no'}"><b>${name}</b><span>${selected}${details}</span></div>`
               }).join('')
             : tracker.fleetGoal ? fleetCheckPendingHtml(row, '当前编成') : fleetCheckStaleHtml()
         }
@@ -1825,7 +1875,7 @@ const qpDetailHtml = (row: QRow): string => {
     : ''
   const sections = counter + stateGoal + stock + goal
   // 有追踪器、但既没有可计数动作也没有任何条件区：别留空白，说清它靠什么判定
-  return sections || `<section class="q-section q-counter"><h4>计数器</h4>${blockedHtml(tracker)}</section>`
+  return sections || `<section class="q-section q-counter"><h4>计数器</h4>${blockedHtml(row, tracker)}</section>`
 }
 
 // kcwiki 任务文本的道具名是简中意译（新型火炮兵装资材 ↔ 新型砲熕兵装資材、
@@ -2451,9 +2501,17 @@ const detailHtml = (row: QRow) => {
           ? qpOf(row)
             ? '已暂停 · 进度保留'
             : '尚未领取'
-          : '任务资料'
-  const inferredNote = isInferredCompleted(row)
-    ? '<section class="q-section"><h4>完成依据</h4><div class="d-note">推定已完成 · 依据后续任务解锁状态</div></section>'
+          // 与列表行尾的标签同一套说法，别让抬头写「任务资料」、正文却全部打勾
+          : isDelivered(row)
+            ? questVerdicts().get(row.id)?.cyclic ? '本期已完成' : '已完成'
+            : '任务资料'
+  const basis = isInferredCompleted(row)
+    ? '推定已完成 · 依据后续任务解锁状态'
+    : isDelivered(row)
+      ? '前置任务已完成 · 当前任务不在任务列表 · 推定已交付'
+      : ''
+  const inferredNote = basis
+    ? `<section class="q-section"><h4>完成依据</h4><div class="d-note">${basis}</div></section>`
     : ''
   const counter = qpDetailHtml(row) || noCounterHtml(row)
   const chain = questChainHtml(row)
@@ -3028,6 +3086,7 @@ const buildEntityIndexes = (
   rewardEquipCache.clear() // 装备索引重建：奖励图标里的装备兜底跟着重算
   mapIds = new Set(mapNameIndex.map((map) => map.id))
   equiptypeNames = new Map((data.api_mst_slotitem_equiptype ?? []).map((t: any) => [t.api_id, t.api_name]))
+  scrapFamilies = buildScrapFamilies(data.api_mst_slotitem ?? [])
   entityIndexVersion += 1
   quickCountCache = null // 「有舰娘奖励」那一项是拿索引数出来的
 }
@@ -3120,6 +3179,7 @@ registerModule({
       await refreshFleetCheck()
       deferPassive(pane, 'qn', render)
     })()
+    onSandboxChange(scheduleFleetCheck)
     onMgChange((keys) => {
       if (keys.includes('quests')) rebuildQuestLibrary()
       // 主数据换了（首次落地、或活动开幕的新 start2）→ 九张反查索引整体重建。

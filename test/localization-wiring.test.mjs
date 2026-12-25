@@ -334,5 +334,5 @@ test('独立 renderer 与直读资料包的装配边界都安装或复用简化�
   assert.match(rosterModule, /simplifyKcwikiShipsData\(kcwiki\.data\)/)
   assert.match(fleetModule, /simplifyKcwikiShipsData\(lode\.data\)/)
   assert.match(catalogModule, /simplifyKcwikiShipsData\(kcwikiLode\.data\)/)
-  assert.match(catalogModule, /simplifyFitBonusData\(f\.data as FitBonusData\)/)
+  assert.match(catalogModule, /simplifyFitBonusData\(f\.data\)/)
 })

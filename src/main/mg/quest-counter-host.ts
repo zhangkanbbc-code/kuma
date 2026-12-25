@@ -28,9 +28,9 @@ export const onQuestApi = engine.onApi
 export const reconcileQuestProgress = engine.reconcile
 
 ipcMain.handle('qp:get', () => engine.state())
-ipcMain.handle('qp:check-fleet', () => engine.checkFleet())
+ipcMain.handle('qp:check-fleet', (_event, sandbox) => engine.checkFleet(sandbox))
 
 engine.init()
-// 分钟级只跑周期重置：repair 那一段要等权威受领集合，交给 reconcile 的调用点。
-const resetTimer = setInterval(() => engine.resetExpired(), 60_000)
+// 分钟级只跑周期重置（含跨日重播）：repair 那一段要等权威受领集合，交给 reconcile 的调用点。
+const resetTimer = setInterval(() => engine.tick(), 60_000)
 resetTimer.unref()

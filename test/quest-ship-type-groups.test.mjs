@@ -122,7 +122,7 @@ test('编成检查按引擎原组关联：舰队限制、同名组、具名舰�
   const qp = { trackers: { 1: { tasks: [], fleetGoal } }, progress: {}, serverFloors: {} }
   const diff = runtime.evaluateFleetGoal(fleetGoal, [], 1)
   const detail = compile(qn, 'const qpDetailHtml =', '// kcwiki 任务文本的道具名', 'qpDetailHtml', {
-    qp, qpTaskGroups: () => [], mg: {}, esc, elinkHtml,
+    qp, qpTaskGroups: () => [], isDelivered: () => false, mg: {}, esc, elinkHtml,
     expandFleetGoal: runtime.expandFleetGoal,
     fleetCheck: { 1: { diffs: [diff] } }, fleetCheckStaleHtml: () => '',
   })
@@ -140,7 +140,7 @@ test('编成检查的「还差 N 艘」不再把长名单印第二遍，其它�
   const label = '第七驱逐队/夕立改二/时雨改二/改三/秋月/初月/敷波/矶风/祥凤/大泊/平安丸/贝阿恩/秃鹫/莫加多尔'
   const render = (fleetGoal, fleet) => compile(qn, 'const qpDetailHtml =', '// kcwiki 任务文本的道具名', 'qpDetailHtml', {
     qp: { trackers: { 1: { tasks: [], fleetGoal } }, progress: {}, serverFloors: {} },
-    qpTaskGroups: () => [], mg: {}, esc, elinkHtml,
+    qpTaskGroups: () => [], isDelivered: () => false, mg: {}, esc, elinkHtml,
     expandFleetGoal: runtime.expandFleetGoal,
     fleetCheck: { 1: { diffs: [runtime.evaluateFleetGoal(fleetGoal, fleet, 1)] } }, fleetCheckStaleHtml: () => '',
   })({ id: 1 })
@@ -159,7 +159,7 @@ test('qn 编成检查只渲染候选舰队，灰字只随引擎实际剔除结�
   const render = (check, goal = fleetGoal) => {
     const detail = compile(qn, 'const qpDetailHtml =', '// kcwiki 任务文本的道具名', 'qpDetailHtml', {
       qp: { trackers: { 1: { tasks: [], fleetGoal: goal } }, progress: {}, serverFloors: {} },
-      qpTaskGroups: () => [], mg: {}, esc, elinkHtml,
+      qpTaskGroups: () => [], isDelivered: () => false, mg: {}, esc, elinkHtml,
       expandFleetGoal: runtime.expandFleetGoal,
       fleetCheck: check ? { 1: check } : {}, fleetCheckStaleHtml: () => '',
       fleetCheckPendingHtml: () => '当前编成读取中',
@@ -179,6 +179,17 @@ test('qn 编成检查只渲染候选舰队，灰字只随引擎实际剔除结�
     assert.equal(html.includes('<div class="d-note">第 1／2 舰队为联合舰队，不参与常规出击判定</div>'), excludedDecks.includes(combined[0]))
     assert.equal(html.includes('<div class="d-note">第 3 舰队为游击部队（7 舰），不参与常规出击判定</div>'), excludedDecks.includes(guerrilla[0]))
   }
+  // 沙盘单成一行排在真实舰队之后；舰队号限制只写要求，不把沙盘的占位号写出来
+  const limited = { ...fleetGoal, fleetId: 3 }
+  const withSandbox = render({
+    diffs: diffs.map((diff) => ({ ...diff })),
+    sandbox: { ok: false, diff: runtime.evaluateFleetGoal(limited, [], -1) },
+  })
+  assert.ok(withSandbox.indexOf('<b>沙盘</b>') > withSandbox.indexOf('<b>第4舰队</b>'))
+  assert.equal((withSandbox.match(/fleet-goal-row/g) ?? []).length, 5)
+  assert.match(withSandbox, /<b>沙盘<\/b><span>仅限第3舰队；/)
+  assert.doesNotMatch(withSandbox, /-1/)
+  assert.doesNotMatch(render({ diffs }), /沙盘/)
   const empty = render({ diffs: [], excludedDecks: [...combined, ...guerrilla] })
   assert.doesNotMatch(empty, /读取中|fleet-goal-row/)
   assert.match(empty, /不参与常规出击判定/)

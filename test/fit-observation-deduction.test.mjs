@@ -129,7 +129,7 @@ const harness = (options = {}) => {
     fitLode: { data: fixture.data },
     mg: { master: { slotitems: {} } },
     fitGroupState: () => 'unknown',
-    fitShipView: (formId) => ({ formId, ctype: 1, stype: 11 }),
+    fitShipViewOf: (formId) => ({ formId, ctype: 1, stype: 11 }),
     fitLoadoutOf: (ship) => ship.equips.map((one) => ({ mstId: one.mstId, star: one.level ?? 0 })),
     equipCarrierIndex: () => new Map([[589, fixture.carriers]]),
     shipEquipInstances: (ship) => ship.equips,

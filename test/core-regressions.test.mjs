@@ -34,7 +34,8 @@ test('图鉴装备与舰娘的加成显示共用形态合并线，修正只进�
   const ji = fs.readFileSync(new URL('../src/renderer/modules/ji.ts', import.meta.url), 'utf8')
   const equip = ji.slice(ji.indexOf('const equipFitHtml ='), ji.indexOf('const shipFitHtml ='))
   const ship = ji.slice(ji.indexOf('const shipFitHtml ='), ji.indexOf('const bonusPanelHtml ='))
-  assert.match(equip, /fitDisplayLines\(entry\.rules\)\s*\.slice\(0, 24\)/)
+  // 装备页列全：12.7cm单装高角炮改三有 33 行，截断会悄悄漏掉后面的舰
+  assert.match(equip, /fitDisplayLines\(entry\.rules\)\s*\.map\(/)
   assert.match(ship, /fitDisplayLines\(rules\.map\(\(r\) => r\.rule\), \{ formId: mstId \}\)\.slice\(0, 4\)/)
   for (const source of [equip, ship]) {
     assert.match(source, /fitDisplayGainHtml\(line\)/)
@@ -2962,7 +2963,7 @@ test('fleet view stays complete during expeditions and only hints forward remode
   assert.match(fleet, /sokuMin >= 15 \? '<b class="g">高速\+统一<\/b>'/)
   assert.doesNotMatch(fleet, /Math\.min\(sokuMin, master\.soku\)/)
   assert.match(counter, /soku: s\.ships\[id\]\?\.soku \?\? 0/)
-  assert.match(counter, /soku: ship\?\.soku \|\| master\.soku\.get\(mstId\) \|\| 0/)
+  assert.match(counter, /soku: ship\.soku \|\| master\.soku\.get\(ship\.mstId\) \|\| 0/)
   assert.match(forecast, /firepower: ship\.karyoku/)
   assert.match(forecast, /evasion: ship\.kaihi/)
   // 33 式数学核搬进 shared/fleet-los33（主进程出击样本共用）；
@@ -3608,7 +3609,9 @@ test('nationality is one shared exact dimension across quests and catalog', () =
   // 于是槽也撤了（留一个永远空的槽只会误导）；同日晚些时候第一方自补层要转写
   // wikiwiki 的蓝字表，那边有「イギリス艦」「日駆逐」「イギリス空母」这类国籍类目，
   // 没有这一维就只能整行挂牌（567 整件 + 575/577/578 部分行）。所以槽回来了。
-  // **判据仍旧只此一份**：fit-bonus 自己不许再抄一套编号段，视图那一维由 ji 用共享判据填。
+  // **判据仍旧只此一份**：fit-bonus 自己不许再抄一套编号段，视图那一维由 fit-pack 用共享判据填
+  //（图鉴与沙盘换装备同取这一份）。
+  const fitPack = fs.readFileSync(new URL('../src/renderer/fit-pack.ts', import.meta.url), 'utf8')
   const fitBonus = fs.readFileSync(new URL('../src/shared/fit-bonus.ts', import.meta.url), 'utf8')
   assert.match(fitBonus, /nations\?: number\[\]/, '装备加成的国籍维度没了，自补层那几行会掉回挂牌')
   assert.doesNotMatch(
@@ -3616,7 +3619,8 @@ test('nationality is one shared exact dimension across quests and catalog', () =
     /\b3[0-9]000\b|api_sort_id/,
     '装备加成又自己抄了一套国籍编号段 —— 判据只准有 ship-nationality 一份',
   )
-  assert.match(catalog, /nationality: shipNationalityIdFromSortId\(/)
+  assert.match(fitPack, /nationality: shipNationalityIdFromSortId\(/)
+  assert.match(catalog, /fitShipViewOf\(/)
 })
 
 test('every renderer window uses the same dark scrollbar palette', () => {
@@ -4614,8 +4618,9 @@ test('daily decision links form a resource, expedition, quest, fleet, and event-
   assert.doesNotMatch(resources, /focusExpeditionsForResource\(/)
   assert.match(resources, /补充\$\{meta\?\.label/)
 
-  assert.match(fleet, /queryFleetCheck\(\)/)
-  assert.match(fleet, /check\.hasCond && check\.decks\.some\(\(id\) => deckIds\.includes\(id\)\)/)
+  assert.match(fleet, /queryFleetCheck\(sandboxQuestFleet\(\)\)/)
+  assert.match(fleet, /check\.decks\.some\(\(id\) => deckIds\.includes\(id\)\)/)
+  assert.match(fleet, /check\.hasCond && metBy\(check\)/)
   assert.match(fleet, /elink\('quest', id, questName\(id\)/)
   assert.match(html, /\.mod-du \.gm-step\.done/)
   assert.match(html, /\.mod-bi \.resource-focus/)
@@ -5410,6 +5415,49 @@ test('ship banner thumbnails keep the subject in frame', () => {
   assert.equal(openIndent, col, '展开态详情卡左缘要和头像列对齐')
 })
 
+// 窄框必须自带取景值：框一窄，默认 78% 的窗口整个落在脸右边，只剩半个脑袋
+//（2026-12-25 用户指着 22px 档报的）。这里按框宽真算窗口位置，不只比对百分比——
+// 改框宽不改取景值、或把取景值改回去，都会红。
+// 脸心中位 x≈141（1393 张带肤色横幅实测）；边框 1px，画面区要各减 2。
+test('narrow ship thumbs centre the face instead of cutting it in half', () => {
+  const css = rendererSource.replace(/\/\*[\s\S]*?\*\//g, '')
+  const rule = (selector, what) => {
+    const at = css.split(`${selector} {`)
+    assert.equal(at.length, 2, `${what} 应恰好有一条规则`)
+    return at[1].slice(0, at[1].indexOf('}'))
+  }
+  const size = (body, key) => Number(body.match(new RegExp(`${key}: (\\d+)px`))?.[1])
+  const position = (body) => Number(body.match(/object-position: (\d+)% center/)?.[1])
+  const battleHeight = size(css.match(/\.ship-thumb\.battle \{([^}]*)\}/)?.[1] ?? '', 'height')
+  assert.equal(battleHeight, 18, '战斗档的框高没读到')
+  // 22px 档的取景值只许在容器查询里生效：挪出来就连 38px 的宽框一起改了
+  const narrow = css.match(/@container \(max-width: 470px\) \{\n([\s\S]*?)\n\}/)?.[1] ?? ''
+  assert.match(narrow, /\.mod-di \.brow \.nm > \.ship-thumb \{ width: 22px; \}/)
+  assert.match(narrow, /\.mod-di \.brow \.nm > \.ship-thumb img \{/)
+  assert.match(narrow, /\.mod-di \.brow \.nm > \.ship-thumb\.abyss img \{/)
+  for (const selector of [
+    '.mod-di .brow .nm > .ship-thumb',
+    'body.kuma-distract .mod-di .brow .nm > .ship-thumb',
+    '.mod-qn .reward-ship .ship-thumb',
+  ]) {
+    // 前两条选择器互为后缀，按行首匹配才不会串
+    const lineStart = (text) => `\n${css.includes(`\n    ${text}`) ? '    ' : '  '}${text}`
+    const box = rule(lineStart(selector), selector)
+    const width = size(box, 'width') - 2
+    const height = (size(box, 'height') || battleHeight) - 2
+    const windowWidth = (60 * width) / height
+    assert.ok(windowWidth < 100, `${selector} 已不是窄框，这条该重看`)
+    const p = position(rule(lineStart(`${selector} img`), `${selector} 的取景`))
+    const centre = (p / 100) * (240 - windowWidth) + windowWidth / 2
+    assert.ok(Math.abs(centre - 141) <= 5, `${selector} 的窗口中心在 x=${centre.toFixed(1)}，脸心在 141`)
+  }
+  // 深海舰构图偏右，同一处窄框另取 70%，否则炮台的红核、重巡的脸会被推出框外
+  for (const selector of [
+    '\n  .mod-di .brow .nm > .ship-thumb.abyss img',
+    '\n    body.kuma-distract .mod-di .brow .nm > .ship-thumb.abyss img',
+  ]) assert.equal(position(rule(selector, selector)), 70)
+})
+
 test('abyss occurrence maps request compact thumbnails with labeled confirmed nodes', () => {
   const source = fs.readFileSync(new URL('../src/renderer/modules/ji.ts', import.meta.url), 'utf8')
   assert.match(
@@ -5838,7 +5886,7 @@ test('native master and sortie fields stay connected to player-facing decisions'
   assert.match(catalog, /\$\{remodelNeedCredit\(\)\}/)
   assert.match(catalog, /credit-mark/)
   assert.match(catalog, /api_afterbull/)
-  assert.match(catalog, /api_mst_equip_limit_exslot/)
+  assert.match(catalog, /exslotRulesForShip\(mst, shipMstId\)/)
   assert.match(expedition, /游戏官方示例编成/)
   assert.match(expedition, /不代表成功条件或最优方案/)
   // 远征机制改由随包第一方层补齐；wikiwiki 只在维护者侧对照。
@@ -6997,7 +7045,7 @@ test('镝的舰名不被伤害列的常驻空位挤死（余量流向文字，�
   // 三、格子实在放不下时先收舰绘（它和名字说的是同一件事），一刀切按容器宽，
   //     不用 flex-shrink——那样是逐行收，六行舰绘宽窄不一、名字起点参差。
   assert.match(html, /\.mod-di \.battle-col \{ container-type: inline-size; \}/)
-  assert.match(html, /@container \(max-width: \d+px\) \{\s*\.mod-di \.brow \.nm > \.ship-thumb \{ width: \d+px; \}\s*\}/)
+  assert.match(html, /@container \(max-width: \d+px\) \{\s*\.mod-di \.brow \.nm > \.ship-thumb \{ width: \d+px; \}/)
   assert.doesNotMatch(html, /\.mod-di \.brow \.nm > \.ship-thumb \{[^}]*flex-shrink/)
 
   // 四、2026-08-12 拍板的优先级没被推翻：徽记与展开箭头永不收缩，缩的仍是名字自己
@@ -8972,10 +9020,10 @@ test('沙盘是本地推演：只读舰的真实状态，绝不写回游戏', ()
   const wire = ru.slice(wireAt, wireAt + 1200)
   assert.ok(!/api_req|ipcRenderer\.(send|invoke)/.test(wire), '沙盘的事件不该发游戏请求')
 
-  // 装备沿用那艘舰当前的真实状态，不假装能换装
-  // 2026-08-26 文案清扫：页脚两句去掉自表白（「不写回游戏」「取自这些舰当前的实际状态」），
-  // 「这一页不是真舰队」仍由页脚措辞区分开；不写回那件事由上面的结构护栏守着
-  assert.ok(ru.includes('装备与改修取当前状态'), '没说明装备取自何处')
+  // 2026-12-24 起沙盘里可以换装备：换的只是沙盘那一份，同样不许碰游戏
+  const equip = fs.readFileSync(new URL('../src/renderer/modules/sandbox-equip.ts', import.meta.url), 'utf8')
+  assert.ok(!/api_req|ipcRenderer/.test(equip), '沙盘换装备不该发任何游戏请求')
+  assert.ok(ru.includes('点开舰娘可换装备，不影响游戏'), '没说明装备怎么换、换了算不算数')
   assert.ok(ru.includes("sandboxActive ? '本地推演' : '与游戏状态实时同步'"), '页脚没跟真实舰队区分开')
 })
 
@@ -9550,8 +9598,8 @@ test('沙盘的移出入口要长在看得见的地方', () => {
   assert.ok(ru.includes('deck.id === SANDBOX_DECK_ID'), '移出按钮该只在沙盘出现')
   // 按钮长在可展开的行里，点它不该顺手把这行展开
   assert.ok(
-    ru.includes("closest('[data-sandbox-remove]')) return"),
-    '点移出会连带展开该行',
+    ru.includes("closest('[data-sandbox-remove], .sand-eqs')) return"),
+    '点移出、换装备会连带开合该行',
   )
 })
 

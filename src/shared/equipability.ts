@@ -3,6 +3,9 @@ export interface EquipabilityMaster {
   api_mst_stype?: any[]
   api_mst_slotitem?: any[]
   api_mst_equip_ship?: Record<string, any>
+  api_mst_equip_exslot?: any[]
+  api_mst_equip_limit_exslot?: Record<string, any> | null
+  api_mst_equip_exslot_ship?: Record<string, any> | null
 }
 
 export interface EquipableTypeRule {
@@ -128,6 +131,69 @@ export const shipCanEquipItem = (
   const rule = shipRulesOf(master, shipMstId).byType.get(typeId)
   if (!rule) return false
   return rule.only == null || rule.only.includes(equipMstId)
+}
+
+/** 补强增设的装备规则。三张表语义不同，不能混为一谈。 */
+export interface ExslotRules {
+  /** 可装的类别：全舰通用（api_mst_equip_exslot）扣掉该舰的例外 */
+  types: number[]
+  /** 该舰从通用类别里排除的（api_mst_equip_limit_exslot，键是**舰** mstId） */
+  excludedTypes: number[]
+  /**
+   * 单件特许（api_mst_equip_exslot_ship，键是**装备** mstId，不是舰 id）。
+   * 条件 api_ship_ids / api_stypes / api_ctypes 都是 Record<id,1> 而非数组；stype 99 = 全舰种。
+   */
+  extras: { id: number; reqLv: number }[]
+}
+
+export const exslotRulesForShip = (
+  master: EquipabilityMaster | null | undefined,
+  shipMstId: number,
+): ExslotRules => {
+  const excludedTypes = positiveIds(master?.api_mst_equip_limit_exslot?.[`${shipMstId}`])
+  const universal = Array.isArray(master?.api_mst_equip_exslot) ? master.api_mst_equip_exslot : []
+  const types = universal.filter((id) => !excludedTypes.includes(id))
+  const ship = master ? masterIndexOf(master).ships.get(shipMstId) : undefined
+  const table = master?.api_mst_equip_exslot_ship
+  const extras: ExslotRules['extras'] = []
+  if (ship && table && typeof table === 'object') {
+    const hit = (rec: any, id: number | undefined) =>
+      !!rec && typeof rec === 'object' && id != null && rec[`${id}`] != null
+    for (const [equipId, cond] of Object.entries<any>(table)) {
+      if (
+        hit(cond?.api_ship_ids, shipMstId) ||
+        hit(cond?.api_stypes, ship.api_stype) ||
+        hit(cond?.api_stypes, 99) || // 99 = 不限舰种
+        hit(cond?.api_ctypes, ship.api_ctype)
+      ) {
+        extras.push({ id: Number(equipId), reqLv: cond?.api_req_level ?? 0 })
+      }
+    }
+  }
+  return { types, excludedTypes, extras }
+}
+
+/**
+ * 补强增设能装的装备 → 至少要改修到几星。
+ *
+ * 前提是**常规格也装得上**：单件特许表里有「全舰种」这种写法（改良型涡轮），
+ * 照字面读会让海防舰也能装涡轮。拿账本里 1606 条真实的补强配装对过，没有反例。
+ */
+export const exslotEquipsForShip = (
+  master: EquipabilityMaster | null | undefined,
+  shipMstId: number,
+): Map<number, number> => {
+  const out = new Map<number, number>()
+  if (!master) return out
+  const rules = exslotRulesForShip(master, shipMstId)
+  const types = new Set(rules.types.map(Number))
+  for (const [id, equip] of masterIndexOf(master).equips) {
+    if (types.has(Number(equip?.api_type?.[2])) && shipCanEquipItem(master, shipMstId, id)) out.set(id, 0)
+  }
+  for (const extra of rules.extras) {
+    if (!out.has(extra.id) && shipCanEquipItem(master, shipMstId, extra.id)) out.set(extra.id, extra.reqLv)
+  }
+  return out
 }
 
 export const equipableFriendlyShipIds = (

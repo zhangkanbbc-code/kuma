@@ -48,6 +48,7 @@ export const render = (row, equips, expansions = {}, fallback = false) => {
 const model = compile('stock', `
 ${normalizerImport(forecast)}
 import { genericLoadoutByStype } from '../shared/practice-loadout'
+import { slotitemById } from '../shared/sandbox-loadout'
 let mg = { master: { slotitems: {}, ships: {} }, slotitems: {} }
 let pending
 const queryLode = () => pending

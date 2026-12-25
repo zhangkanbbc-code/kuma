@@ -1,4 +1,4 @@
-// 装备加成的第一方**自补层**（mstId 566–588，随包 kcwiki 底表整件没收的那 23 件）。
+// 装备加成的第一方**自补层**（mstId 566–589，随包 kcwiki 底表整件没收的那 24 件）。
 //
 // 与修正台账的自失效判据**反过来**：修正台账盯「上游那一行变了没」，
 // 自补层盯「上游开始收这件了没」——一旦收了就整条召回复审，不静默叠加也不静默丢弃。
@@ -16,7 +16,6 @@ import { applyFitBonusCorrections } from '../src/shared/fit-bonus-corrections.ts
 import {
   applyFitBonusSupplement,
   FIT_BONUS_SUPPLEMENT,
-  FIT_BONUS_SUPPLEMENT_PENDING,
 } from '../src/shared/fit-bonus-supplement.ts'
 
 const root = path.join(fileURLToPath(import.meta.url), '..', '..')
@@ -30,7 +29,7 @@ const ship = (formId, ctype = -1, stype = -1, nationality = 0) => ({
 
 // ---- ① 条目自洽 ----
 
-test('自补层：每条都给得出来源页、最后编辑日期与印证状态', () => {
+test('自补层：每条都给得出来源页与最后编辑日期，规则写得完整', () => {
   assert.ok(FIT_BONUS_SUPPLEMENT.length > 0, '自补层空了？那 applyFitBonusSupplement 就是死代码')
   const seen = new Set()
   for (const entry of FIT_BONUS_SUPPLEMENT) {
@@ -38,21 +37,12 @@ test('自补层：每条都给得出来源页、最后编辑日期与印证状�
     assert.ok(Number.isInteger(entry.equipId) && entry.equipId > 0, `${at} equipId 非法`)
     assert.ok(!seen.has(entry.equipId), `${at} 重复登记`)
     seen.add(entry.equipId)
-    assert.ok(entry.source.includes('wikiwiki'), `${at} 没写日文出处是哪一页`)
+    assert.ok(entry.source.endsWith('/Bonuses'), `${at} 没写出处是哪一页`)
     assert.match(entry.sourceUpdatedAt, /^\d{4}-\d{2}-\d{2}$/, `${at} 来源页最后编辑日期写法非法`)
-    // 只有 wikiwiki 一张票，EO 那份是 NOASSERTION 一格都不许抄 —— 状态必须如实标
-    assert.equal(entry.corroboration, '单源待印证', `${at} 印证状态被改了`)
-    assert.match(entry.addedAt, /^\d{4}-\d{2}-\d{2}$/, `${at} 落盘日期写法非法`)
-    // 没有规则的条目必须说清楚是「确认无」还是「挂牌」，不许既没规则又没交代
-    if (!entry.rules.length) {
-      assert.ok(
-        entry.confirmedNone || entry.deferred?.length,
-        `${at} 既没有规则也没说明为什么 —— 这就是静默丢`,
-      )
-    }
+    assert.ok(entry.rules.length > 0, `${at} 一条规则都没有 —— 会被当成「没有加成」显示`)
     for (const one of entry.rules) {
-      assert.ok(one.via.length > 0, `${at} 有一行没写「対象艦」原文与落地依据`)
-      const who = one.rule.who
+      assert.ok(one.via.length > 0, `${at} 有一行没写说的是哪些舰`)
+      const { who, stack, gain, layer } = one.rule
       assert.ok(
         who.forms?.length || who.classes?.length || who.types?.length || who.all || who.nations?.length,
         `${at} 有一行的 who 是空的`,
@@ -61,31 +51,21 @@ test('自补层：每条都给得出来源页、最后编辑日期与印证状�
       for (const id of who.nations ?? []) {
         assert.ok(Number.isInteger(id) && id >= 1 && id <= 12, `${at} 有个国籍 id 越界：${id}`)
       }
-      assert.ok(['perEquip', 'once', 'table'].includes(one.rule.stack), `${at} stack 非法`)
+      assert.ok(stack === (gain.kind === 'byCount' ? 'table' : stack) && ['perEquip', 'once', 'table'].includes(stack), `${at} stack 非法`)
+      if (gain.kind === 'byStar') {
+        assert.ok(gain.steps.every((step, index) => step.from <= (step.to ?? 10) && (!index || step.from > gain.steps[index - 1].to)), `${at} 分档重叠或倒序`)
+      }
+      // 全舰的改修加成要与专属加成相加；不挂 layer 就会被有专属加成的舰压掉
+      if (one.via.includes('改修加成')) assert.equal(layer, '改修', `${at} 的改修加成没挂 layer`)
     }
-    for (const text of entry.provisional ?? []) assert.ok(text.length > 4, `${at} 有条空的暫定标记`)
     for (const text of entry.deferred ?? []) assert.ok(text.length > 4, `${at} 有条空的挂牌记录`)
-  }
-})
-
-test('自补层：转写不进来的那几件如实登在 PENDING 上，不冒充「它没有加成」', () => {
-  const expected = FIT_BONUS_SUPPLEMENT.filter(
-    (entry) => !entry.rules.length && !entry.confirmedNone,
-  ).map((entry) => entry.equipId)
-  assert.deepEqual([...FIT_BONUS_SUPPLEMENT_PENDING], expected)
-  assert.ok(FIT_BONUS_SUPPLEMENT_PENDING.length > 0, 'PENDING 空了就该把那套机制一起删掉')
-  // 「确认无」的那件**不在** PENDING 里：它是查过的结论，不是缺口
-  const confirmedNone = FIT_BONUS_SUPPLEMENT.filter((entry) => entry.confirmedNone)
-  assert.ok(confirmedNone.length > 0, '「确认无」的记录没了 —— 那件会被下一轮重查一遍')
-  for (const entry of confirmedNone) {
-    assert.ok(!FIT_BONUS_SUPPLEMENT_PENDING.includes(entry.equipId))
   }
 })
 
 // ---- ② 召回复审：上游一收录就变红 ----
 
 test('自补层：上游开始收这件了就整条召回，绝不静默叠加到上游行上', () => {
-  const target = FIT_BONUS_SUPPLEMENT.find((entry) => entry.rules.length)
+  const [target] = FIT_BONUS_SUPPLEMENT
   // 造一份「kcwiki 已经覆盖了这个 id」的包
   const covered = pack({
     [`${target.equipId}`]: {
@@ -98,13 +78,10 @@ test('自补层：上游开始收这件了就整条召回，绝不静默叠加�
     },
   })
   const skipped = []
-  const result = applyFitBonusSupplement(covered, (entry, reason, detail) =>
-    skipped.push([entry.equipId, reason, detail]),
-  )
-  const recalled = skipped.filter(([, reason]) => reason === 'recall')
-  assert.equal(recalled.length, 1, '上游覆盖了却没召回 —— 那就是两层数会相加')
-  assert.equal(recalled[0][0], target.equipId)
-  assert.match(recalled[0][2], /人工比对/, '召回要说得出下一步该做什么')
+  const result = applyFitBonusSupplement(covered, (entry, detail) => skipped.push([entry.equipId, detail]))
+  assert.equal(skipped.length, 1, '上游覆盖了却没召回 —— 那就是两层数会相加')
+  assert.equal(skipped[0][0], target.equipId)
+  assert.match(skipped[0][1], /人工比对/, '召回要说得出下一步该做什么')
   // 上游那一行原封不动，自补的行一条都没挂上去
   assert.deepEqual(result.data.equips[`${target.equipId}`], covered.equips[`${target.equipId}`])
   assert.deepEqual(
@@ -112,20 +89,6 @@ test('自补层：上游开始收这件了就整条召回，绝不静默叠加�
     { fire: 1 },
     '召回失灵的话这里会变成「上游 1 + 自补的那一份」',
   )
-})
-
-test('自补层：没有规则的条目本来就不该往包里加，理由分「确认无」与「挂牌」', () => {
-  const skipped = []
-  applyFitBonusSupplement(pack({}), (entry, reason, detail) =>
-    skipped.push([entry.equipId, reason, detail]),
-  )
-  const empty = skipped.filter(([, reason]) => reason === 'empty')
-  assert.equal(
-    empty.length,
-    FIT_BONUS_SUPPLEMENT.filter((entry) => !entry.rules.length).length,
-  )
-  assert.ok(empty.some(([, , detail]) => detail.includes('确认无')))
-  assert.ok(empty.some(([, , detail]) => detail.includes('挂牌')))
 })
 
 test('自补层：加载顺序上它只补空位，已有的一格不碰', () => {
@@ -138,7 +101,7 @@ test('自补层：加载顺序上它只补空位，已有的一格不碰', () =>
     },
   })
   const { data, applied } = applyFitBonusSupplement(before)
-  assert.equal(applied, FIT_BONUS_SUPPLEMENT.filter((entry) => entry.rules.length).length)
+  assert.equal(applied, FIT_BONUS_SUPPLEMENT.length)
   assert.deepEqual(data.equips['1'], before.equips['1'], '不相干的条目被动过了')
   assert.deepEqual(before.equips['566'], undefined, '原对象被就地改了 —— 纯函数破了')
 })
@@ -172,35 +135,21 @@ test(
 )
 
 test(
-  '真包：自补层补上之后，覆盖边界推到 588，且仍挂牌的那几件算「暂无预期数据」',
+  '真包：自补层补上之后，覆盖边界推到主数据里最新的玩家装备',
   { skip: realPack ? false : '缺 assets/lodes/kcwiki-fit-bonus.json' },
   () => {
     assert.equal(fitPackCoverageMax(realPack), 565, '上游已经收到 566 以后了？自补层该重新比对')
-    const corrected = applyFitBonusCorrections(realPack).data
     const skipped = []
-    const { data, applied } = applyFitBonusSupplement(corrected, (entry, reason) =>
-      skipped.push([entry.equipId, reason]),
+    const { data, applied } = applyFitBonusSupplement(applyFitBonusCorrections(realPack).data, (entry) =>
+      skipped.push(entry.equipId),
     )
-    assert.equal(applied, FIT_BONUS_SUPPLEMENT.filter((entry) => entry.rules.length).length)
-    assert.deepEqual(
-      skipped.filter(([, reason]) => reason === 'recall'),
-      [],
-      '真包里已经有自补的某个 id 了 —— 该条必须重新核',
-    )
-    assert.equal(fitPackCoverageMax(data), 588)
-    // 覆盖边界一推，「取到票却转写不进来」的那几件会从「暂无预期数据」变成「它就是没加成」
-    // ——那是把一个已知缺口说成了结论。supplementPending 就是拦这个的。
-    assert.deepEqual([...(data.supplementPending ?? [])], [...FIT_BONUS_SUPPLEMENT_PENDING])
-    for (const id of FIT_BONUS_SUPPLEMENT_PENDING) {
-      assert.equal(fitPackUncovered(data, id), true, `${id} 有蓝字却被说成「没有加成」`)
-    }
-    for (const entry of FIT_BONUS_SUPPLEMENT) {
-      if (!entry.rules.length) continue
-      assert.equal(fitPackUncovered(data, entry.equipId), false, `${entry.equipId} 补进去了却还算未覆盖`)
-    }
-    // 「确认无」那件：查过了、它就是没有单体加成，不该再报「暂无预期数据」
-    for (const entry of FIT_BONUS_SUPPLEMENT.filter((one) => one.confirmedNone)) {
-      assert.equal(fitPackUncovered(data, entry.equipId), false)
+    assert.equal(applied, FIT_BONUS_SUPPLEMENT.length)
+    assert.deepEqual(skipped, [], '真包里已经有自补的某个 id 了 —— 该条必须重新核')
+    assert.equal(fitPackCoverageMax(data), 589)
+    // 中间不许漏号：边界一推，漏掉的那件会从「暂无预期数据」变成「它就是没加成」
+    for (let id = 566; id <= 589; id++) {
+      assert.equal(fitPackUncovered(data, id), false, `${id} 没补进去`)
+      assert.ok(data.equips[`${id}`], `${id} 没补进去，却会被说成「没有加成」`)
     }
   },
 )
@@ -218,7 +167,7 @@ test(
     assert.deepEqual(at(584, ship(1062, 140, 2), 2), { fire: 3, evasion: 2, accuracy: 1 })
     assert.deepEqual(at(584, ship(1062, 140, 2), 4), { fire: 3, evasion: 2, accuracy: 2 })
     //    Gotland 低一档；「上記以外の艦」只有 ★+2 起才有，且不含回避
-    assert.deepEqual(at(584, ship(574, 89, 3), 4), { fire: 2, evasion: 1, accuracy: 2 })
+    assert.deepEqual(at(584, ship(574, 89, 3, 10), 4), { fire: 2, evasion: 1, accuracy: 2 })
     assert.deepEqual(at(584, ship(17, 30, 2), 0), {}, '够不到 ★+2 就一点都没有')
     assert.deepEqual(at(584, ship(17, 30, 2), 4), { fire: 1, accuracy: 1 })
 
@@ -273,15 +222,15 @@ test(
     //    雪風改二 在 単体ボーナス2 的形态行里，同时吃 単体ボーナス1 的「上記以外の日駆逐」
     assert.deepEqual(
       at(577, ship(656, 30, 2, 1), 10),
-      { fire: 1, torpedo: 5, evasion: 1, accuracy: 1 },
+      { fire: 1, torpedo: 5, evasion: 1, armor: 1, accuracy: 2 },
       '単体ボーナス2 的形态行不许把 単体ボーナス1 的舰种行压掉',
     )
     //    時雨改三在両表都点过名，「上記以外の日駆逐」把她排除掉
-    assert.deepEqual(at(577, ship(961, 23, 2, 1), 10), { fire: 1, torpedo: 6, evasion: 2, accuracy: 2 })
+    assert.deepEqual(at(577, ship(961, 23, 2, 1), 10), { fire: 1, torpedo: 6, evasion: 2, armor: 1, accuracy: 3 })
     //    竹：単体ボーナス2 有她自己的行，単体ボーナス1 走日駆逐那一档
-    assert.deepEqual(at(577, ship(642, 121, 2, 1), 10), { torpedo: 13, evasion: 2, accuracy: 1 })
-    //    名单外的日本籍驱逐：只有 単体ボーナス1 的日駆逐行，且 ★+4 才起步
-    assert.deepEqual(at(577, jpDd, 0), {}, '★+4 以下一格都没有')
+    assert.deepEqual(at(577, ship(642, 121, 2, 1), 10), { torpedo: 13, evasion: 2, armor: 1, accuracy: 2 })
+    //    名单外的日本籍驱逐：只有 単体ボーナス1 的日駆逐行
+    assert.deepEqual(at(577, jpDd, 0), { torpedo: 1 })
     assert.deepEqual(at(577, jpDd, 4), { torpedo: 1 })
     assert.deepEqual(at(577, jpDd, 8), { torpedo: 2, accuracy: 1 })
 
@@ -312,3 +261,62 @@ test(
     assert.deepEqual(at(578, ship(943, 119, 17, 1), 9), { aa: 1, evasion: 1, accuracy: 1 }, '熊野丸同上')
   },
 )
+
+// ---- ⑥ 改修加成与专属加成相加 ----
+test(
+  '真包：全舰的改修加成不会被专属加成压掉，第一件与前两件各算各的',
+  { skip: realPack ? false : '缺 assets/lodes/kcwiki-fit-bonus.json' },
+  () => {
+    const { data } = applyFitBonusSupplement(applyFitBonusCorrections(realPack).data)
+    const at = (equipId, view, ...stars) =>
+      expectedFitBonus(data, view, stars.map((star) => ({ mstId: equipId, star }))).stats
+    const fubuki = ship(1035, 12, 2, 1) // 吹雪改三
+
+    // 572 12.7cm単装高角砲改三：专属 火力+5 对空+5…，★max 改修再各 +1
+    assert.deepEqual(at(572, fubuki, 0), { fire: 5, aa: 5, evasion: 4, asw: 2, accuracy: 2 })
+    assert.deepEqual(at(572, fubuki, 10), { fire: 6, aa: 6, evasion: 5, asw: 2, accuracy: 3 })
+    // 装两件时改修那份也跟着按件数算
+    assert.deepEqual(at(572, fubuki, 10, 0), { fire: 11, aa: 11, evasion: 9, asw: 4, accuracy: 5 })
+    // 北上改三：第一件另加 回避+1，第二件没有
+    const kitakami = ship(1071, 4, 4, 1)
+    assert.deepEqual(at(572, kitakami, 0), { fire: 7, aa: 7, evasion: 6, asw: 2, accuracy: 2 })
+    assert.deepEqual(at(572, kitakami, 0, 0), { fire: 14, aa: 14, evasion: 11, asw: 4, accuracy: 4 })
+    // 585 PL101(偵察)：侦察机通用的改修加成只算一次，与名单外那一行相加
+    assert.deepEqual(at(585, ship(90, 17, 11, 1), 10), { fire: 3, evasion: 1, los: 4, accuracy: 1 })
+    // 582 20.3cm/50 連装砲 Modèle 1931、589 XF6F-6：8 月时还没有资料的两件
+    assert.deepEqual(at(582, ship(1056, 138, 5, 6), 0), { fire: 2, accuracy: 2 })
+    assert.deepEqual(at(582, ship(1056, 138, 5, 6), 1), { fire: 3, accuracy: 2 })
+    assert.deepEqual(at(589, ship(545, 84, 11, 4), 0), {}, '★1 才起步')
+    assert.deepEqual(at(589, ship(545, 84, 11, 4), 4), { fire: 1, aa: 1, evasion: 1, accuracy: 1 })
+    assert.deepEqual(at(589, ship(90, 17, 11, 1), 10), {}, '日本籍空母没有')
+  },
+)
+
+// ---- ⑦ 逐格底稿 ----
+//
+// 每件装备按「命中哪几条规则」给舰分类，每类取一艘装得上的代表，1～3 件、★0～10 全列。
+// 底稿是 2026-12-25 与英文 wiki 原表、另一份独立整理的表逐格比过之后落下的；改规则改到了别的格会在这里变红。
+// 键是「舰名|形态|舰级|舰种|国籍」，每行三项依次是装 1、2、3 件。
+test('逐格底稿：566～589 每一类舰的加成都没有变', () => {
+  const cells = JSON.parse(fs.readFileSync(new URL('./fixtures/fit-bonus-supplement-cells.json', import.meta.url), 'utf8'))
+  const { data } = applyFitBonusSupplement(pack({}))
+  const LABEL = { fire: '火', torpedo: '雷', aa: '空', armor: '甲', asw: '潜', los: '索', evasion: '回', accuracy: '命' }
+  assert.deepEqual(Object.keys(cells).map(Number), FIT_BONUS_SUPPLEMENT.map((entry) => entry.equipId))
+  for (const [equipId, ships] of Object.entries(cells)) {
+    for (const [key, rows] of Object.entries(ships)) {
+      const [, formId, ctype, stype, nationality] = key.split('|')
+      rows.forEach((row, index) => {
+        const steps = []
+        let last
+        for (let star = 0; star <= 10; star++) {
+          const loadout = Array.from({ length: index + 1 }, () => ({ mstId: Number(equipId), star }))
+          const { stats } = expectedFitBonus(data, ship(Number(formId), Number(ctype), Number(stype), Number(nationality)), loadout)
+          const text = Object.keys(LABEL).filter((stat) => stats[stat]).map((stat) => LABEL[stat] + stats[stat]).join(' ') || '无'
+          if (text !== last) steps.push(`★${star} ${text}`)
+          last = text
+        }
+        assert.equal(steps.join('；'), row, `${equipId} ${key} 装 ${index + 1} 件`)
+      })
+    }
+  }
+})

@@ -495,6 +495,20 @@ test('反查：哪些装备对这艘舰有加成，按命中层级从具体到�
   )
 })
 
+test('反查：被更具体一层压掉的行不列，另挂 layer 的照列', () => {
+  const flat = (fire) => ({ kind: 'flat', flat: { fire } })
+  const data = pack(one(1, [
+    { row: 1, who: { forms: [100] }, gain: flat(5), stack: 'perEquip' },
+    { row: 2, who: { types: [2] }, gain: flat(2), stack: 'perEquip' },
+    { row: 3, who: { all: true }, gain: flat(1), stack: 'perEquip', layer: '改修' },
+  ]))
+  const rowsOf = (formId) => fitEquipsForShip(data, ship(formId, 30, 2))[0].rules.map(({ rule }) => rule.row)
+  assert.deepEqual(rowsOf(100), [1, 3], '驱逐那一行对她不生效，不该列出来')
+  assert.deepEqual(rowsOf(101), [2, 3])
+  // 列出来的行加起来，就是实际会算的
+  assert.deepEqual(expectedFitBonus(data, ship(100, 30, 2), [{ mstId: 1, star: 0 }]).stats, { fire: 6 })
+})
+
 // ---- ⑤ 双轨对照 ----
 
 test('双轨：diff = 实测 − 预期，正数说明资料里还缺一层', () => {
